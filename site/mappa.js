@@ -1254,7 +1254,8 @@ function timeText(latestTime, nowMs){
 // porta la direzione: nel testo il nome, in dir il segno
 const KEY_LABELS = { PREC24:'Pioggia 24 h', VVENTO:'Vento', UMID:'Umidità', TEMP:'Temperatura',
                      LIVIDRO:'Livello', PORTATA:'Portata', TEMPACQUA:'Acqua', MAREA:'Marea', ONDE:'Onde',
-                     PM10:'PM10', NO2:'NO₂', O3:'O₃', PRESS:'Pressione', LIVNEVE:'Neve' };
+                     PM10:'PM10', NO2:'NO₂', O3:'O₃', PRESS:'Pressione', LIVNEVE:'Neve',
+                     AFFLUSSO:'Afflusso', DEFLUSSO:'Deflusso' };
 const KEY_VARS = Object.keys(KEY_LABELS);
 function keyValues(p, main){
   const lt = p.latest || {};
@@ -1286,10 +1287,14 @@ function cardModel(p){
     end = fmtHM(snap.T[snap.k]);
     keys = [];
   }
+  // dati giornalieri (aria, indici del giorno, falde): gli ultimi 7 giorni invece delle 24 ore
+  const days = !cardFrame() && !!main && (/^AQ_/.test(p._region) || DAILY_CARD.has(main.v));
   const src = SOURCES[p._region];
   return { name: prettyName(p.name || p.scode), where: src ? src.name : regionLabel(p._region),
-           time, end, main, delta, keys: keys || keyValues(p, main && main.v) };
+           time, days, axis: days ? ['−7 g', 'ieri'] : ['−24 h', end], main, delta,
+           keys: keys || keyValues(p, main && main.v) };
 }
+const DAILY_CARD = new Set([...MAP_DAILY, 'FREATICA']);
 // Andamento delle ultime 24 h dai file orari del Cursore (<REG>/snap/<VAR>.json): scaricati alla prima
 // scheda, poi restano in memoria; dopo dati nuovi (voce a null) si ricontrollano sul server
 const _cardSnap = {};
@@ -1348,15 +1353,67 @@ function sparkSvg(vals, bars){
 }
 // sempre 24 ore sull'asse: le ore che mancano all'inizio (prime ore del Cursore, stazione nuova) sono vuote
 const last24 = vals => { const v = vals.slice(-24); return Array(24 - v.length).fill(null).concat(v); };
-// L'andamento di ogni riga quando arriva il suo file orario (la pioggia dalle barre di 1 h), se la scheda (o
-// il foglio) mostra ancora la stessa stazione; l'asse sotto compare col primo andamento
+// Dalla serie della stazione, per le grandezze senza file orari (livelli, portate, aria, falde): le 24 ore
+// fino all'ora di endCiv (l'ultima lettura di ogni ora), o i 7 giorni fino a ieri (degli inquinanti il massimo
+// del giorno, se no l'ultima lettura). Il ritardo del dato (lag) lo riporta al suo momento.
+const DAY_MAX = new Set(['NO2', 'O3', 'O3_8H', 'EAQI', 'SO2', 'CO']);
+function seriesHours(p, v, endCiv){
+  const t = p._table, ys = t && t.cols[v], out = Array(24).fill(null);
+  if(!ys) return out;
+  const end = Math.floor(endCiv / HOUR) * HOUR, lag = 60 * ((p.lag || {})[v] || 0);
+  t.x.forEach((x, i) => {
+    if(x == null || ys[i] == null) return;
+    const k = 23 + Math.ceil((civT(x) - lag - end) / HOUR);
+    if(k >= 0 && k < 24) out[k] = ys[i];
+  });
+  return out;
+}
+function seriesDays(p, v, endCiv){
+  const t = p._table, ys = t && t.cols[v], out = Array(7).fill(null);
+  if(!ys) return out;
+  const today = Math.floor(endCiv / DAY_S), lag = 60 * ((p.lag || {})[v] || 0), max = DAY_MAX.has(v);
+  t.x.forEach((x, i) => {
+    if(x == null || ys[i] == null) return;
+    const k = Math.floor((civT(x) - lag) / DAY_S) - today + 7;
+    if(k >= 0 && k < 7) out[k] = max && out[k] != null ? Math.max(out[k], ys[i]) : ys[i];
+  });
+  return out;
+}
+// fine delle 24 ore e dei 7 giorni: l'ultimo dato della regione (come i file orari), mai oltre adesso
+function regionEnd(reg){
+  let last = 0;
+  allFeatures.forEach(f => {
+    const c = f.properties._region === reg ? civSec(f.properties.latest_time) : null;
+    if(c > last) last = c;
+  });
+  const now = civT(Date.now() / 1000);
+  return last ? Math.min(last, now) : now;
+}
+// Andamento di una riga: 24 ore dai file orari del Cursore (la pioggia dalle barre di 1 h) o, se la stazione
+// non c'e', dalla sua serie; 7 giorni dalla serie
+async function rowTrend(p, v, days, frame){
+  const rain = isRainVar(v);
+  if(!days && (rain || SNAP_VARS.has(v))){
+    const S = await cardSeries(p, rain ? 'PREC1' : v, frame);
+    if(S || frame) return S && last24(S.vals);
+  }
+  if(frame) return null;
+  await ensureTable(p);
+  if(!p._table) return null;
+  const end = regionEnd(p._region);
+  return days ? seriesDays(p, v, end) : seriesHours(p, rain ? 'PREC1' : v, end);
+}
+// L'andamento di ogni riga quando arrivano i suoi dati, se la scheda (o il foglio) mostra ancora la stessa
+// stazione; l'asse sotto compare col primo andamento. Barre per la pioggia e per i dati giornalieri dell'aria
+// e degli indici
 async function fillTrend(box, p, M, still){
   const rows = [M.main].concat(M.keys).filter(Boolean), frame = cardFrame();
   const cells = box.querySelectorAll('.hc-spark');
   let any = false;
   await Promise.all(rows.map(async (r, i) => {
-    const rain = isRainVar(r.v), S = await cardSeries(p, rain ? 'PREC1' : r.v, frame && i === 0);
-    const svg = S && still() ? sparkSvg(last24(S.vals), rain) : '';
+    const vals = await rowTrend(p, r.v, M.days, frame && i === 0);
+    const bars = isRainVar(r.v) || (M.days && (/^AQ_/.test(p._region) || MAP_DAILY.has(r.v)));
+    const svg = vals && still() ? sparkSvg(vals, bars) : '';
     if(!svg || !cells[i]) return;
     cells[i].innerHTML = svg;
     box.querySelector('.hc-axis').hidden = false;
@@ -1387,7 +1444,7 @@ function cardHtml(M){
          '<div class="hc-where">' + e(M.where) + '</div>' +
          (rows.length ? '<div class="hc-rows">' + rows.map(row).join('') + '</div>' : '') +
          '<div class="hc-axis" hidden><span></span>' +
-           '<span><span>−24 h</span><span>' + e(M.end) + '</span></span></div>';
+           '<span><span>' + e(M.axis[0]) + '</span><span>' + e(M.axis[1]) + '</span></span></div>';
 }
 // Ostacoli che la scheda non deve coprire: ricerca, pillole, menu e pannelli aperti, pulsanti della mappa,
 // plancia

@@ -314,8 +314,8 @@ function latestText(p, v){
   return val + (u ? ' ' + u : '');
 }
 // Valore principale di una stazione: la variabile scelta se la misura ("n.d." senza dato recente),
-// altrimenti la prima fra temperatura, livello, pioggia 24 h, indice dell'aria.
-const MAIN_VARS = ['TEMP', 'LIVIDRO', 'PREC24', 'EAQI'];
+// altrimenti la prima fra temperatura, livello (fiume, lago, falda), pioggia 24 h, indice dell'aria.
+const MAIN_VARS = ['TEMP', 'LIVIDRO', 'LIVLAGO', 'FREATICA', 'PREC24', 'EAQI'];
 const hasVal = (lt, v) => lt[v] != null && lt[v] !== '';
 // Il valore di v come sulla mappa: col suo riferimento (pioggia di oggi, aria di ieri...), la marea in cm
 // sullo zero di Punta della Salute, il resto com'e' letto (i livelli in quota); null se non c'e'

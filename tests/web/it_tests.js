@@ -794,6 +794,41 @@
     log(typeof last24 === 'function' && JSON.stringify([last24([1, 2, 3]).length, last24([1, 2, 3]).slice(-3), last24([1, 2, 3])[0],
         last24(Array.from({ length:30 }, (_, i) => i)).slice(0, 2)]) === JSON.stringify([24, [1, 2, 3], null, [6, 7]]),
         'andamento: sempre 24 ore, i dati che mancano in testa', '');
+    {                                                 // andamenti dalla serie della stazione: 24 ore, o 7 giorni fino a ieri
+      const end = Date.UTC(2026, 10, 2, 11, 0) / 1000;                            // 12:00 italiane, letture ogni 15 min
+      const xs = Array.from({ length:120 }, (_, i) => end - (119 - i) * 900);
+      const T = { header:['datetime', 'LIVIDRO'], x:xs, cols:{ LIVIDRO:xs.map((_, i) => i) } };
+      const h = typeof seriesHours === 'function' ? seriesHours({ _table:T }, 'LIVIDRO', civT(end)) : [];
+      eq('serie: 24 valori orari, l\'ultimo all\'ora finale', [h.length, h[23], h[22], h[0]], [24, 119, 115, 27]);
+      const day = [], pm = [], no2 = [];
+      for(let d = 0; d < 10; d++){
+        const noon = end - (9 - d) * 86400;
+        day.push(noon, noon + 3600); pm.push(d, null); no2.push(1, 10 + d);
+      }
+      const D = { header:['datetime', 'PM10', 'NO2'], x:day, cols:{ PM10:pm, NO2:no2 } };
+      const sd = (v, lag) => typeof seriesDays === 'function' ? seriesDays({ _table:D, lag }, v, civT(end)) : [];
+      eq('serie: 7 giorni fino a ieri', sd('PM10', {}), [2, 3, 4, 5, 6, 7, 8]);
+      eq('serie: NO₂ col massimo del giorno', sd('NO2', {}), [12, 13, 14, 15, 16, 17, 18]);
+      eq('serie: il ritardo del dato sposta il giorno', sd('PM10', { PM10:1380 }), [3, 4, 5, 6, 7, 8, 9]);
+      const A0 = allFeatures.map(f => f.properties).find(p => /^AQ_/.test(p._region) && hasVal(p.latest || {}, 'PM10'));
+      if(A0){
+        const box = document.createElement('div'), M0 = cardModel(A0);
+        box.innerHTML = cardHtml(M0);
+        await fillTrend(box, A0, M0, () => true);
+        const ax = [...box.querySelectorAll('.hc-axis > span + span > span')].map(s => s.textContent);
+        const pr = box.querySelector('.hc-row[data-v="PM10"] .hc-spark');
+        log(JSON.stringify(ax) === '["−7 g","ieri"]' && !!pr && !!pr.querySelector('rect') && !pr.querySelector('polyline'),
+            'aria: 7 giorni a barre fino a ieri, PM10 compreso', JSON.stringify([ax, pr && pr.innerHTML.slice(0, 60)]));
+      } else log(false, 'aria: nessuna stazione col PM10', '');
+      const LK = allFeatures.map(f => f.properties).find(p => p._region === 'LAGHI' && hasVal(p.latest || {}, 'LIVLAGO'));
+      if(LK){                                         // lago senza variabile scelta: livello, afflusso, deflusso
+        const ML = cardModel(LK), box = document.createElement('div');
+        eq('lago: livello, afflusso e deflusso', [ML.main && ML.main.v, ML.keys.map(k => k.v)], ['LIVLAGO', ['AFFLUSSO', 'DEFLUSSO']]);
+        box.innerHTML = cardHtml(ML);
+        await fillTrend(box, LK, ML, () => true);
+        log(!!box.querySelector('.hc-row.main .hc-spark polyline'), 'lago: andamento delle 24 ore', box.innerHTML.slice(0, 120));
+      } else log(false, 'lago: nessuna stazione', '');
+    }
     const U = unitsByRegion.FVG.TEMP;
     eq('al massimo due decimali', ['20.8333333333333', 16.9, '12.70', 0.54].map(x => latestText({ _region:'FVG', latest:{ TEMP:x } }, 'TEMP')),
        ['20.83 ' + U, '16.9 ' + U, '12.70 ' + U, '0.54 ' + U]);
@@ -843,7 +878,7 @@
           if(!tops.size || tops.size > 2) tall.add(d.textContent);
         });
       };
-      const LV = { name:'Fiume', where:'X', time:'12:00', end:'ora', delta:{ text:'↑ 12 cm in 3 ore', cls:'up' },
+      const LV = { name:'Fiume', where:'X', time:'12:00', axis:['−24 h', 'ora'], delta:{ text:'↑ 12 cm in 3 ore', cls:'up' },
                    main:{ v:'LIVIDRO', label:'Livello idrometrico', text:'1320.96 m s.m.m.' },
                    keys:[{ v:'PORTATA', label:'Portata', text:'12.4 m³/s', value:'12.4 m³/s', dir:'' }] };
       for(const box of [card, sh]){
@@ -919,9 +954,10 @@
       } else log(true, 'asse con un file che non arriva: niente seconda riga con andamento (prova saltata)', '');
     }
     const L = markerRefs.find(r => r.p._region === 'PC_FVG' && r.p.latest.LIVIDRO != null && r.p.latest.TEMP == null && lone(r));   // solo livello
-    if(L){ map.panTo(L.m.getLatLng(), { animate:false }); await sleep(150); hoverAt(mk(L.p)); await sleep(600); }
-    log(!!L && vis(card) && !(mainSpark() && mainSpark().querySelector('svg')) && !(card.querySelector('.hc-delta') || {}).textContent,
-        'livello: niente andamento', L && L.p.scode);
+    if(L){ map.panTo(L.m.getLatLng(), { animate:false }); await sleep(150); hoverAt(mk(L.p)); }
+    await until(() => vis(card) && mainSpark() && mainSpark().querySelector('polyline'), 5000);
+    log(!!L && vis(card) && !!(mainSpark() && mainSpark().querySelector('polyline')) && JSON.stringify(axis()) === '["−24 h","ora"]',
+        'livello: andamento delle 24 ore dalla serie della stazione', L && L.p.scode);
     setMapVar('PREC24'); await until(() => filterVar === 'PREC24'); await sleep(200);
     map.panTo(mk(AP).m.getLatLng(), { animate:false }); await sleep(150);
     hoverAt(mk(AP)); await until(() => vis(card) && mainSpark() && mainSpark().querySelector('rect'), 5000);
