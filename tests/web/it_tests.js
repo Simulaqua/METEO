@@ -795,31 +795,71 @@
         last24(Array.from({ length:30 }, (_, i) => i)).slice(0, 2)]) === JSON.stringify([24, [1, 2, 3], null, [6, 7]]),
         'andamento: sempre 24 ore, i dati che mancano in testa', '');
     {                                                 // andamenti dalla serie della stazione: 24 ore, o 7 giorni fino a ieri
-      const end = Date.UTC(2026, 10, 2, 11, 0) / 1000;                            // 12:00 italiane, letture ogni 15 min
+      const end = Date.UTC(2026, 10, 2, 11, 0) / 1000, H = 3600;                  // 12:00 italiane, letture ogni 15 min
       const xs = Array.from({ length:120 }, (_, i) => end - (119 - i) * 900);
       const T = { header:['datetime', 'LIVIDRO'], x:xs, cols:{ LIVIDRO:xs.map((_, i) => i) } };
-      const h = typeof seriesHours === 'function' ? seriesHours({ _table:T }, 'LIVIDRO', civT(end)) : [];
-      eq('serie: 24 valori orari, l\'ultimo all\'ora finale', [h.length, h[23], h[22], h[0]], [24, 119, 115, 27]);
-      const day = [], pm = [], no2 = [];
-      for(let d = 0; d < 10; d++){
-        const noon = end - (9 - d) * 86400;
-        day.push(noon, noon + 3600); pm.push(d, null); no2.push(1, 10 + d);
-      }
-      const D = { header:['datetime', 'PM10', 'NO2'], x:day, cols:{ PM10:pm, NO2:no2 } };
-      const sd = (v, lag) => typeof seriesDays === 'function' ? seriesDays({ _table:D, lag }, v, civT(end)) : [];
-      eq('serie: 7 giorni fino a ieri', sd('PM10', {}), [2, 3, 4, 5, 6, 7, 8]);
-      eq('serie: NO₂ col massimo del giorno', sd('NO2', {}), [12, 13, 14, 15, 16, 17, 18]);
-      eq('serie: il ritardo del dato sposta il giorno', sd('PM10', { PM10:1380 }), [3, 4, 5, 6, 7, 8, 9]);
-      const A0 = allFeatures.map(f => f.properties).find(p => /^AQ_/.test(p._region) && hasVal(p.latest || {}, 'PM10'));
-      if(A0){
-        const box = document.createElement('div'), M0 = cardModel(A0);
-        box.innerHTML = cardHtml(M0);
-        await fillTrend(box, A0, M0, () => true);
-        const ax = [...box.querySelectorAll('.hc-axis > span + span > span')].map(s => s.textContent);
-        const pr = box.querySelector('.hc-row[data-v="PM10"] .hc-spark');
-        log(JSON.stringify(ax) === '["−7 g","ieri"]' && !!pr && !!pr.querySelector('rect') && !pr.querySelector('polyline'),
-            'aria: 7 giorni a barre fino a ieri, PM10 compreso', JSON.stringify([ax, pr && pr.innerHTML.slice(0, 60)]));
-      } else log(false, 'aria: nessuna stazione col PM10', '');
+      const h = typeof seriesHours === 'function' ? seriesHours({ _table:T, lag:{ LIVIDRO:310 } }, 'LIVIDRO', civT(end)) : [];
+      eq('serie: 24 valori orari, l\'ultimo all\'ora finale; il ritardo del dato non sposta le letture',
+         [h.length, h[23], h[22], h[0]], [24, 119, 115, 27]);
+      const today = Math.floor((end + H) / 86400), at = (d, hh) => (today - d) * 86400 - H + hh * H;   // ora solare
+      const days = (reg, v, pts, lag) => typeof seriesDays === 'function' ? seriesDays({ _region:reg, lag,
+        _table:{ header:['datetime', v], x:pts.map(q => q[0]), cols:{ [v]:pts.map(q => q[1]) } } }, v, today) : [];
+      const hourly = (d, n, val) => Array.from({ length:n }, (_, k) => [at(d, k) + 1800, val(k)]);
+      const none = [null, null, null, null, null];
+      eq('aria: NO₂, il massimo del giorno con almeno 18 ore',
+         days('AQ_LOM', 'NO2', [...hourly(2, 10, k => k), ...hourly(1, 24, k => k)]), [...none, null, 23]);
+      eq('aria: PM10 di Bolzano, la media delle orarie se sono almeno 18',
+         days('AQ_BZ', 'PM10', [...hourly(2, 10, () => 30), ...hourly(1, 20, k => k < 10 ? 10 : 20)]), [...none, null, 15]);
+      eq('aria: PM10 del Veneto, l\'ultima media del giorno, senza spostarla',
+         days('AQ_VEN', 'PM10', [[at(1, 9), 5], [at(1, 18), 7.4]], { PM10:1380 }), [...none, null, 7]);
+      eq('aria: PM10 dell\'Emilia-Romagna, segnato alle 00:00 del giorno dopo', days('AQ_ER', 'PM10', [[at(0, 0), 12]]),
+         [...none, null, 12]);
+      eq('aria: PM10 della Lombardia, un valore al giorno', days('AQ_LOM', 'PM10', [[at(2, 12), 9], [at(1, 12), 8.6]]),
+         [...none, 9, 9]);
+      eq('falda: l\'ultima lettura del giorno', days('BZ', 'FREATICA', [[at(3, 0), 2.4], [at(3, 12), 2.5], [at(1, 12), 2.6]]),
+         [null, null, null, null, 2.5, null, 2.6]);
+      if(typeof trendEnd === 'function'){             // fine delle 24 ore
+        const keep = _cardSnap['ZZ/TEMP'];
+        _cardSnap['ZZ/TEMP'] = Promise.resolve({ t:[civT(end) - H, civT(end)], s:{} });
+        const e1 = await trendEnd({ _region:'ZZ', scode:'Z1' }, { days:false, main:{ v:'TEMP' }, keys:[{ v:'LIVIDRO' }] });
+        if(keep === undefined) delete _cardSnap['ZZ/TEMP']; else _cardSnap['ZZ/TEMP'] = keep;
+        const lk = allFeatures.map(f => f.properties).filter(p => p._region === 'LAGHI').map(p => civSec(p.latest_time)).filter(Boolean);
+        const e2 = await trendEnd({ _region:'LAGHI' }, { days:false, main:{ v:'LIVLAGO' }, keys:[] });
+        eq('serie: allineata all\'ultimo fotogramma dei file orari, se no all\'ultimo dato arrotondato all\'ora dopo', [e1, e2],
+           [civT(end), Math.min(Math.ceil(Math.max(...lk) / H) * H, Math.ceil(civT(Date.now() / 1000) / H) * H)]);
+      } else log(false, 'serie: fine delle 24 ore', 'trendEnd manca');
+      const realNow = Date.now, realFetch = window.fetch;
+      Date.now = () => Date.UTC(2026, 9, 11, 13, 0);                              // i dati locali finiscono l'11/10
+      try {
+        const A0 = allFeatures.map(f => f.properties).find(p => /^AQ_/.test(p._region) && hasVal(p.latest || {}, 'PM10'));
+        if(A0){
+          const box = document.createElement('div'), M0 = cardModel(A0);
+          let nCsv = 0;
+          window.fetch = (u, o) => { if(String(u).includes('/series/' + A0.scode + '.csv')) nCsv++; return realFetch(u, o); };
+          A0._table = null; A0._tableAt = 0;
+          box.innerHTML = cardHtml(M0);
+          await fillTrend(box, A0, M0, () => true);
+          window.fetch = realFetch;
+          const ax = [...box.querySelectorAll('.hc-axis > span + span > span')].map(s => s.textContent);
+          const pr = box.querySelector('.hc-row[data-v="PM10"] .hc-spark');
+          log(JSON.stringify(ax) === '["−7 g","ieri"]' && !!pr && !!pr.querySelector('rect') && !pr.querySelector('polyline'),
+              'aria: 7 giorni a barre fino a ieri, PM10 compreso', JSON.stringify([ax, pr && pr.innerHTML.slice(0, 60)]));
+          eq('aria: la serie della stazione si scarica una volta sola', nCsv, 1);
+        } else log(false, 'aria: nessuna stazione col PM10', '');
+        const E0 = allFeatures.map(f => f.properties).find(p => p._region === 'VEN' && hasVal(p.latest || {}, 'ET0')
+                                                          && hasVal(p.latest || {}, 'VVENTO'));
+        if(E0){
+          const keepF = filterVar;
+          filterVar = 'ET0';
+          const ME = cardModel(E0), bx = document.createElement('div');
+          filterVar = keepF;
+          bx.innerHTML = cardHtml(ME);
+          await fillTrend(bx, E0, ME, () => true);
+          const sv = v => !!bx.querySelector('.hc-row[data-v="' + v + '"] .hc-spark svg');
+          log(ME.days && sv('ET0') && ME.keys.length > 0 && ME.keys.every(k => !sv(k.v)),
+              'ET0 sulla mappa: 7 giorni solo per le grandezze del giorno', JSON.stringify([ME.days, sv('ET0'), ME.keys.map(k => [k.v, sv(k.v)])]));
+        } else log(false, 'ET0: nessuna stazione', '');
+      } finally { Date.now = realNow; window.fetch = realFetch; }
       const LK = allFeatures.map(f => f.properties).find(p => p._region === 'LAGHI' && hasVal(p.latest || {}, 'LIVLAGO'));
       if(LK){                                         // lago senza variabile scelta: livello, afflusso, deflusso
         const ML = cardModel(LK), box = document.createElement('div');

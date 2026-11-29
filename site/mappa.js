@@ -1353,65 +1353,85 @@ function sparkSvg(vals, bars){
 }
 // sempre 24 ore sull'asse: le ore che mancano all'inizio (prime ore del Cursore, stazione nuova) sono vuote
 const last24 = vals => { const v = vals.slice(-24); return Array(24 - v.length).fill(null).concat(v); };
-// Dalla serie della stazione, per le grandezze senza file orari (livelli, portate, aria, falde): le 24 ore
-// fino all'ora di endCiv (l'ultima lettura di ogni ora), o i 7 giorni fino a ieri (degli inquinanti il massimo
-// del giorno, se no l'ultima lettura). Il ritardo del dato (lag) lo riporta al suo momento.
-const DAY_MAX = new Set(['NO2', 'O3', 'O3_8H', 'EAQI', 'SO2', 'CO']);
+// Dalla serie della stazione, per le grandezze senza file orari (livelli, portate, aria, falde). Le 24 ore:
+// l'ultima lettura di ogni ora fino a endCiv, contando le ore vere (UTC) come i fotogrammi orari.
 function seriesHours(p, v, endCiv){
   const t = p._table, ys = t && t.cols[v], out = Array(24).fill(null);
   if(!ys) return out;
-  const end = Math.floor(endCiv / HOUR) * HOUR, lag = 60 * ((p.lag || {})[v] || 0);
+  const end = civToUtc(endCiv);
   t.x.forEach((x, i) => {
     if(x == null || ys[i] == null) return;
-    const k = 23 + Math.ceil((civT(x) - lag - end) / HOUR);
+    const k = 23 + Math.ceil((x - end) / HOUR);
     if(k >= 0 && k < 24) out[k] = ys[i];
   });
   return out;
 }
-function seriesDays(p, v, endCiv){
-  const t = p._table, ys = t && t.cols[v], out = Array(7).fill(null);
-  if(!ys) return out;
-  const today = Math.floor(endCiv / DAY_S), lag = 60 * ((p.lag || {})[v] || 0), max = DAY_MAX.has(v);
-  t.x.forEach((x, i) => {
+// I 7 giorni fino a ieri, in giorni solari come la mappa. L'aria con le regole dell'export (aq_yesterday):
+// le polveri come le da' ogni fonte (Veneto l'ultima media del giorno, Emilia-Romagna e Lombardia la media,
+// Bolzano e Trento la media delle orarie se sono almeno 18), ozono, NO2 e indice il massimo orario con almeno
+// 18 ore; l'Emilia-Romagna segna la fine del giorno (le 00:00 dopo). Le altre grandezze del giorno: l'ultima
+// lettura.
+const AQ_MAX = new Set(['NO2', 'O3', 'EAQI']), AQ_MEAN = new Set(['PM10', 'PM25']);
+function seriesDays(p, v, today){
+  const t = p._table, ys = t && t.cols[v], reg = p._region;
+  const days = Array.from({ length:7 }, () => ({ vals:[], hours:new Set() }));
+  if(ys) t.x.forEach((x, i) => {
     if(x == null || ys[i] == null) return;
-    const k = Math.floor((civT(x) - lag) / DAY_S) - today + 7;
-    if(k >= 0 && k < 7) out[k] = max && out[k] != null ? Math.max(out[k], ys[i]) : ys[i];
+    const s = x + HOUR - (reg === 'AQ_ER' ? 60 : 0), k = Math.floor(s / DAY_S) - today + 7;
+    if(k < 0 || k > 6) return;
+    days[k].vals.push(ys[i]);
+    days[k].hours.add(Math.floor(s / HOUR));
   });
-  return out;
+  const aq = /^AQ_/.test(reg) && (AQ_MAX.has(v) || AQ_MEAN.has(v));
+  return days.map(({ vals, hours }) => {
+    if(!vals.length) return null;
+    if(!aq) return vals[vals.length - 1];
+    const full = hours.size >= 18, mean = () => vals.reduce((a, b) => a + b, 0) / vals.length;
+    const x = AQ_MAX.has(v) ? (full ? Math.max(...vals) : null)
+      : reg === 'AQ_VEN' ? vals[vals.length - 1]
+      : reg === 'AQ_ER' || reg === 'AQ_LOM' || full ? mean() : null;
+    return x == null ? null : Math.floor(x + 0.5);
+  });
 }
-// fine delle 24 ore e dei 7 giorni: l'ultimo dato della regione (come i file orari), mai oltre adesso
-function regionEnd(reg){
+// in un andamento di 7 giorni entrano solo le grandezze del giorno: aria, indici giornalieri, falde
+const dailyVar = (p, v) => (/^AQ_/.test(p._region) && (AQ_MAX.has(v) || AQ_MEAN.has(v))) || DAILY_CARD.has(v);
+// Fine delle 24 ore: l'ultimo fotogramma dei file orari se la scheda ne usa uno (righe allineate), se no
+// l'ultimo dato della regione arrotondato all'ora dopo; mai oltre l'ora in corso. Ora civile "come UTC"
+async function trendEnd(p, M){
+  const r = [M.main].concat(M.keys).filter(Boolean).find(x => isRainVar(x.v) || SNAP_VARS.has(x.v));
+  const d = r && !M.days ? await snapFile(p._region, isRainVar(r.v) ? 'PREC1' : r.v) : null;
+  if(d && d.t && d.t.length) return d.t[d.t.length - 1];
   let last = 0;
   allFeatures.forEach(f => {
-    const c = f.properties._region === reg ? civSec(f.properties.latest_time) : null;
+    const c = f.properties._region === p._region ? civSec(f.properties.latest_time) : null;
     if(c > last) last = c;
   });
-  const now = civT(Date.now() / 1000);
-  return last ? Math.min(last, now) : now;
+  const now = Math.ceil(civT(Date.now() / 1000) / HOUR) * HOUR;
+  return last ? Math.min(Math.ceil(last / HOUR) * HOUR, now) : now;
 }
 // Andamento di una riga: 24 ore dai file orari del Cursore (la pioggia dalle barre di 1 h) o, se la stazione
 // non c'e', dalla sua serie; 7 giorni dalla serie
-async function rowTrend(p, v, days, frame){
+async function rowTrend(p, v, M, frame, end){
   const rain = isRainVar(v);
-  if(!days && (rain || SNAP_VARS.has(v))){
+  if(!M.days && (rain || SNAP_VARS.has(v))){
     const S = await cardSeries(p, rain ? 'PREC1' : v, frame);
     if(S || frame) return S && last24(S.vals);
   }
-  if(frame) return null;
+  if(frame || (M.days && !dailyVar(p, v))) return null;
   await ensureTable(p);
   if(!p._table) return null;
-  const end = regionEnd(p._region);
-  return days ? seriesDays(p, v, end) : seriesHours(p, rain ? 'PREC1' : v, end);
+  if(M.days) return seriesDays(p, v, Math.floor((Date.now() / 1000 + HOUR) / DAY_S));
+  return seriesHours(p, rain ? 'PREC1' : v, await end);
 }
 // L'andamento di ogni riga quando arrivano i suoi dati, se la scheda (o il foglio) mostra ancora la stessa
 // stazione; l'asse sotto compare col primo andamento. Barre per la pioggia e per i dati giornalieri dell'aria
 // e degli indici
 async function fillTrend(box, p, M, still){
   const rows = [M.main].concat(M.keys).filter(Boolean), frame = cardFrame();
-  const cells = box.querySelectorAll('.hc-spark');
+  const cells = box.querySelectorAll('.hc-spark'), end = trendEnd(p, M);
   let any = false;
   await Promise.all(rows.map(async (r, i) => {
-    const vals = await rowTrend(p, r.v, M.days, frame && i === 0);
+    const vals = await rowTrend(p, r.v, M, frame && i === 0, end);
     const bars = isRainVar(r.v) || (M.days && (/^AQ_/.test(p._region) || MAP_DAILY.has(r.v)));
     const svg = vals && still() ? sparkSvg(vals, bars) : '';
     if(!svg || !cells[i]) return;

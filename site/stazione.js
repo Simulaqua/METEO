@@ -352,14 +352,22 @@ function altClose(refocus){
   }
 }
 
+// Una sola richiesta per stazione anche se piu' righe della scheda la chiedono insieme; una serie gia' in
+// memoria si ricontrolla sul server, come i file orari accanto
 async function ensureTable(p){
   if(p._table && p._tableAt && Date.now() - p._tableAt < 5 * 60 * 1000) return;
-  try {
-    const csv = await (await fdata(`${p._region}/${p.series}`)).text();
-    p._table = parseCSV(csv);
-    p._csv = csv;
-    p._tableAt = Date.now();
-  } catch(e){}
+  if(!p._tableP) p._tableP = (async () => {
+    try {
+      const path = `${p._region}/${p.series}`, r = await (p._table ? freshData(path) : fdata(path));
+      if(!r.ok) throw new Error('serie ' + r.status);
+      const csv = await r.text();
+      p._table = parseCSV(csv);
+      p._csv = csv;
+      p._tableAt = Date.now();
+    } catch(e){}
+    p._tableP = null;
+  })();
+  return p._tableP;
 }
 // La serie di p di nuovo dal server (che risponde vuoto se non e' cambiata): true se e' cambiata
 async function freshTable(p){
