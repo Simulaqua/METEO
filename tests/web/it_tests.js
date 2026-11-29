@@ -719,14 +719,12 @@
   async function suiteHover(){                        // scheda al passaggio (mouse) e foglio basso (tocco), rilascio 2
     const vis = e => !!e && e.getClientRects().length > 0 && e.getBoundingClientRect().width > 0;
     const now = Date.UTC(2026, 10, 2, 11, 10);                                    // 12:10 ora italiana (CET)
-    eq('da quanto', ['2026-11-02T12:10', '2026-11-02T12:00', '2026-11-02T09:10', '2026-10-30T12:10', '', 'x'].map(s => ageText(s, now)),
-       ['adesso', '10 min fa', '3 h fa', '3 g fa', '', '']);
-    eq('ora del dato', [timeText('2026-11-02T12:00', now), timeText('2026-10-30T12:10', now), timeText(undefined, now)],
-       ['12:00, 10 min fa', '30/10 12:10, 3 g fa', '']);
+    eq('ora del dato, senza «fa»', [timeText('2026-11-02T12:00', now), timeText('2026-10-30T12:10', now), timeText(undefined, now)],
+       ['12:00', '30/10 12:10', '']);
     const P = { name:'Arba', scode:'X1', _region:'FVG', variables:['TEMP','PREC24','VVENTO','DVENTO','UMID','PRESS'],
                 latest:{ TEMP:'16.9', PREC24:2.4, VVENTO:'12', DVENTO:'135', UMID:'71', PRESS:'1012' }, latest_time:'2026-11-02T12:00' };
     const K = keyValues(P, 'TEMP');
-    eq('valori chiave', K.map(k => [k.v, k.label]), [['PREC24', 'Pioggia 24 h'], ['VVENTO', 'Vento'], ['UMID', 'Umidità']]);
+    eq('valori chiave: due', K.map(k => [k.v, k.label]), [['PREC24', 'Pioggia 24 h'], ['VVENTO', 'Vento']]);
     log(/ SE$/.test(K[1].text), 'vento con la direzione', K[1].text);
     {                                                 // freccia del vento: la sigla e' la provenienza, la freccia va dove va il vento
       const probe = html => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden';
@@ -745,8 +743,9 @@
         log(probe(windDirHtml(135))[4], 'freccia: un segno visibile', '');
       }
       const kv = K.find(k => k.v === 'VVENTO'), host = document.createElement('div'); host.innerHTML = cardHtml(cardModel(P));
-      const w = host.querySelector('.hc-keys .wdir');
-      log(!!w && w.firstChild.textContent === 'SE' && w.title === 'vento da SE' && /^12 /.test(host.querySelector('.hc-keys b').parentNode.nextSibling.querySelector('b').textContent), 'freccia: nella scheda (vento 12, da SE)', host.querySelector('.hc-keys') && host.querySelector('.hc-keys').innerHTML);
+      const wr = host.querySelector('.hc-row[data-v="VVENTO"]'), w = wr && wr.querySelector('.wdir');
+      log(!!w && w.firstChild.textContent === 'SE' && w.title === 'vento da SE' && /^12 /.test(wr.querySelector('.hc-val').textContent),
+          'freccia: nella scheda (vento 12, da SE)', wr && wr.innerHTML);
       log(!!kv && !/undefined|\[object/.test(kv.text), 'freccia: testo semplice intatto', kv && kv.text);
       const xs = Array.from({ length:12 }, (_, i) => 1794700000 + i * 600), save = currentStation;     // 12 osservazioni da E
       const cs = { header:['datetime', 'DVENTO', 'VVENTO'], x:xs, cols:{ DVENTO:Array(12).fill(90), VVENTO:Array(12).fill(3) } };
@@ -757,11 +756,25 @@
           'rosa dei venti: freccia del vento medio verso la provenienza (E), "da E" al passaggio', tt + ' ' + (ln && ln.outerHTML));
     }
     const M = cardModel(P);
-    eq('modello', [M.name, M.where, M.main && M.main.v, M.keys.length], ['Arba', regionLabel('FVG') + ' · ' + SOURCES.FVG.name, 'TEMP', 3]);
+    eq('modello', [M.name, M.where, M.main && M.main.v, M.keys.length], ['Arba', SOURCES.FVG.name, 'TEMP', 2]);
     const E = cardModel({ name:'Vuota', scode:'X2', _region:'ZZ', variables:[], latest:{ TEMP:'' } });
     eq('stazione senza dati', [E.name, E.where, E.main, E.keys, E.time], ['Vuota', 'ZZ', null, [], '']);
     const Q = { name:'Aria', scode:'X3', _region:'ZZ', variables:['EAQI'], latest:{ EAQI:'3' } };
-    eq('nome della variabile solo per un valore senza unità', [cardHtml(M).includes('hc-lab'), cardHtml(cardModel(Q)).includes('hc-lab')], [false, true]);
+    {                                                 // tre righe al massimo, la principale per prima, ognuna col suo nome
+      const h = document.createElement('div');
+      h.innerHTML = cardHtml(M);
+      const rows = [...h.querySelectorAll('.hc-row')], r0 = rows[0];
+      eq('tre righe: la principale, poi i valori chiave', rows.map(r => [r.dataset.v, r.classList.contains('main')]),
+         [['TEMP', true], ['PREC24', false], ['VVENTO', false]]);
+      eq('tre righe: nome, numero e unità a parte', r0 && [r0.querySelector('.hc-lab').textContent,
+         r0.querySelector('.hc-val b').textContent, r0.querySelector('.hc-u').textContent.trim()],
+         ['Temperatura', '16.9', unitsByRegion.FVG.TEMP]);
+      eq('in alto solo la fonte e l\'ora', [(h.querySelector('.hc-where') || {}).textContent,
+         /fa$/.test((h.querySelector('.hc-time') || {}).textContent || '')], [SOURCES.FVG.name, false]);
+      h.innerHTML = cardHtml(cardModel(Q));
+      log((h.querySelector('.hc-row .hc-lab') || {}).textContent === varLabel('EAQI') && !h.querySelector('.hc-u'),
+          'indice senza unità: il nome nella riga', h.innerHTML);
+    }
     const U = unitsByRegion.FVG.TEMP;
     eq('al massimo due decimali', ['20.8333333333333', 16.9, '12.70', 0.54].map(x => latestText({ _region:'FVG', latest:{ TEMP:x } }, 'TEMP')),
        ['20.83 ' + U, '16.9 ' + U, '12.70 ' + U, '0.54 ' + U]);
@@ -797,11 +810,13 @@
         box.hidden = false; box.style.visibility = 'hidden';
         for(const r of markerRefs){
           (box === sh ? sh.querySelector('.sh-body') : box).innerHTML = cardHtml(cardModel(r.p));
-          box.querySelectorAll('.hc-keys span, .hc-keys b').forEach(e => { if(e.scrollWidth > e.clientWidth) cut.add(e.textContent); });
+          box.querySelectorAll('.hc-row, .hc-lab, .hc-val').forEach(e => {
+            if(e.scrollWidth > e.clientWidth + 1) cut.add(e.textContent);
+          });
         }
         box.hidden = true; box.style.visibility = '';
       }
-      log(!cut.size, 'valori chiave interi, mai tagliati', cut.size + ': ' + [...cut].slice(0, 8).join(' | '));
+      log(!cut.size, 'nomi e valori interi, mai tagliati', cut.size + ': ' + [...cut].slice(0, 8).join(' | '));
       { const t = document.createElement('div'); let bad = 0, n = 0;
         markerRefs.forEach(r => { t.innerHTML = cardHtml(cardModel(r.p)); t.querySelectorAll('.wdir').forEach(w => { n++; if(w.title !== 'vento da ' + w.firstChild.textContent || !w.querySelector('.wd-ar')) bad++; }); });
         log(bad === 0 && n > 0, 'freccia: ogni direzione ha il suo "vento da"', n + ' viste, ' + bad + ' storte'); }
@@ -834,25 +849,25 @@
     showMapView();
     // andamento 24 h dai file orari, variazione in 1 h, pioggia a barre, Cursore
     move(5, innerHeight / 2); map.panTo(mk(AP).m.getLatLng(), { animate:false }); await sleep(150);
-    eq('andamento: linea con area, barre', [sparkSvg([1, 2, null, 3], false).includes('<polyline'), sparkSvg([1, 2, 3], false).includes('class="ar"'),
-                                          sparkSvg([0, 1.2, 0], true).includes('<rect'), sparkSvg([5], false)], [true, true, true, '']);
-    hoverAt(mk(AP)); await until(() => vis(card) && card.querySelector('.hc-spark svg'), 5000);   // visibile: la scheda nascosta tiene il contenuto vecchio
-    log(!!card.querySelector('.hc-spark svg') && /^min .+ · max .+$/.test(card.querySelector('.hc-mm').textContent) &&
-        (card.querySelector('.hc-span') || {}).textContent === '24 h', 'temperatura: andamento, "24 h" e min/max', card.textContent);
-    {                                                                             // accanto al valore, freccia e niente unita'
-      const tv = ST.s[AP.scode].slice(-25); let i = tv.length - 1;
-      while(i > 0 && (tv[i] == null || tv[i - 1] == null)) i--;
-      const d = i > 0 ? Math.round((tv[i] - tv[i - 1]) * 10) / 10 : 0, dl = card.querySelector('.hc-main .hc-delta');
-      eq('variazione in 1 h accanto al valore', dl && dl.textContent, d === 0 ? '' : (d > 0 ? '↑ ' : '↓ ') + Math.abs(d).toFixed(1) + ' in 1 h');
-    }
+    eq('andamento: linea col punto finale, barre su una base', [sparkSvg([1, 2, null, 3], false).includes('<polyline'),
+       sparkSvg([1, 2, 3], false).includes('<circle'), sparkSvg([0, 1.2, 0], true).includes('<rect'),
+       sparkSvg([0, 1.2, 0], true).includes('<line'), sparkSvg([5], false)], [true, true, true, true, '']);
+    const mainSpark = (box = card) => box.querySelector('.hc-row.main .hc-spark');
+    const axis = () => [...card.querySelectorAll('.hc-axis > span + span > span')].map(s => s.textContent);
+    hoverAt(mk(AP)); await until(() => vis(card) && mainSpark() && mainSpark().querySelector('svg'), 5000);
+    log(!!mainSpark().querySelector('circle') && !card.querySelector('.hc-axis').hidden && JSON.stringify(axis()) === '["−24 h","ora"]',
+        'temperatura: andamento col punto sull\'ultimo valore, asse da −24 h a ora', card.textContent);
+    log(!card.querySelector('.hc-delta') && !/in 1 h|min |max /.test(card.textContent), 'niente variazione oraria né min e max',
+        card.textContent);
     const L = markerRefs.find(r => r.p._region === 'PC_FVG' && r.p.latest.LIVIDRO != null && r.p.latest.TEMP == null && lone(r));   // solo livello
     if(L){ map.panTo(L.m.getLatLng(), { animate:false }); await sleep(150); hoverAt(mk(L.p)); await sleep(600); }
-    log(!!L && vis(card) && !card.querySelector('.hc-spark svg') && !card.querySelector('.hc-delta').textContent, 'livello: niente andamento', L && L.p.scode);
+    log(!!L && vis(card) && !(mainSpark() && mainSpark().querySelector('svg')) && !(card.querySelector('.hc-delta') || {}).textContent,
+        'livello: niente andamento', L && L.p.scode);
     setMapVar('PREC24'); await until(() => filterVar === 'PREC24'); await sleep(200);
     map.panTo(mk(AP).m.getLatLng(), { animate:false }); await sleep(150);
-    hoverAt(mk(AP)); await until(() => vis(card) && card.querySelector('.hc-spark rect'), 5000);
-    log(/^max .+ in 1 h$/.test(card.querySelector('.hc-mm').textContent) && !card.querySelector('.hc-delta').textContent,
-        'pioggia: barre orarie e massimo in 1 h', card.querySelector('.hc-mm').textContent + ' | ' + card.querySelector('.hc-delta').textContent);
+    hoverAt(mk(AP)); await until(() => vis(card) && mainSpark() && mainSpark().querySelector('rect'), 5000);
+    log(!!mainSpark() && !mainSpark().querySelector('polyline') && !!mainSpark().querySelector('line'), 'pioggia: barre orarie su una base',
+        mainSpark() && mainSpark().innerHTML.slice(0, 80));
     await openSlider(); await until(() => snap.on && snap.T.length, 20000);
     setFrame(snap.kmax - 3); map.panTo(mk(AP).m.getLatLng(), { animate:false }); await sleep(150); hoverAt(mk(AP)); await sleep(150);
     const sv = snapVal(AP), fr = () => card.querySelector('.hc-time').textContent;
@@ -865,20 +880,19 @@
       const dom = s => { const d = document.createElement('div'); d.innerHTML = s; return d.innerHTML; };   // come lo riscrive il browser
       let kr = snap.kmax, best = -1;                                              // l'ora con la pioggia piu' forte nelle 24 h prima
       for(let k = snap.k0 + 24; k <= snap.kmax; k++){ const m = Math.max(...win(ar, k).map(x => x || 0)); if(m > best){ best = m; kr = k; } }
-      setFrame(kr); const mmR = 'max ' + n2(best) + (SP.u ? ' ' + SP.u : '') + ' in 1 h';
-      await until(() => vis(card) && card.querySelector('.hc-mm').textContent === mmR, 3000);
-      eq('Cursore: pioggia delle 24 h fino al fotogramma', [card.querySelector('.hc-mm').textContent, card.querySelector('.hc-spark').innerHTML],
-         [mmR, dom(sparkSvg(win(ar, kr), true))]);
-      eq('Cursore: niente valori chiave dell\'ultimo dato', card.querySelectorAll('.hc-keys > div').length, 0);
+      setFrame(kr); const spR = dom(sparkSvg(win(ar, kr), true));
+      await until(() => vis(card) && mainSpark() && mainSpark().innerHTML === spR, 3000);
+      eq('Cursore: pioggia delle 24 h fino al fotogramma', mainSpark() && mainSpark().innerHTML, spR);
+      eq('Cursore: niente valori chiave dell\'ultimo dato', card.querySelectorAll('.hc-row').length, 1);
+      eq('Cursore: l\'asse finisce all\'ora del fotogramma', axis(), ['−24 h', fmtHM(snap.T[snap.k])]);
       closeSlider(); setMapVar('TEMP'); await until(() => filterVar === 'TEMP');     // cambio pagina: il Cursore si chiude
       await openSlider(); await until(() => snap.on && snap.var === 'TEMP' && snap.T.length, 20000);
-      const kt = snap.kmax - 30, wt = win(ST.s[AP.scode], kt), xt = wt.filter(x => x != null);
+      const kt = snap.kmax - 30, wt = win(ST.s[AP.scode], kt), spT = dom(sparkSvg(wt, false));
       setFrame(kt); map.panTo(mk(AP).m.getLatLng(), { animate:false }); await sleep(150);
       move(5, innerHeight / 2); await sleep(60); hoverAt(mk(AP));
-      const mmT = 'min ' + n2(Math.min(...xt)) + ' · max ' + n2(Math.max(...xt));
-      await until(() => vis(card) && card.querySelector('.hc-mm').textContent === mmT, 3000);
-      eq('Cursore: temperatura delle 24 h fino al fotogramma', [vis(card) && fr(), card.querySelector('.hc-mm').textContent, card.querySelector('.hc-spark').innerHTML],
-         [fmtFrame(snap.T[kt]), mmT, dom(sparkSvg(wt, false))]);
+      await until(() => vis(card) && mainSpark() && mainSpark().innerHTML === spT, 3000);
+      eq('Cursore: temperatura delle 24 h fino al fotogramma', [vis(card) && fr(), mainSpark() && mainSpark().innerHTML],
+         [fmtFrame(snap.T[kt]), spT]);
     }
     closeSlider(); setMapVar(''); move(5, innerHeight / 2); await sleep(150);
     // foglio basso al tocco (telefono e schermi touch)
@@ -929,19 +943,21 @@
     let release; const slow = () => { _cardSnap['FVG/TEMP'] = new Promise(r => { release = r; }); };
     slow(); map.panTo(mk(AP).m.getLatLng(), { animate:false }); await sleep(150);
     tapAt(mk(AP), 'touch'); await sleep(100);                                     // foglio sulla temperatura, file in attesa
-    setMapVar('PREC24'); await until(() => filterVar === 'PREC24' && vis(sheetEl()) && sheetEl().querySelector('.hc-spark rect'), 3000);
+    setMapVar('PREC24');
+    await until(() => filterVar === 'PREC24' && vis(sheetEl()) && mainSpark(sheetEl()) && mainSpark(sheetEl()).querySelector('rect'), 3000);
     release(ST); await sleep(100);
-    log(!sheetEl().querySelector('.hc-spark polyline') && /^max .+ in 1 h$/.test(sheetEl().querySelector('.hc-mm').textContent),
-        'foglio: un file lento non sovrascrive la variabile nuova', sheetEl().querySelector('.hc-mm').textContent);
+    log(!!mainSpark(sheetEl()) && !mainSpark(sheetEl()).querySelector('polyline') && !!mainSpark(sheetEl()).querySelector('rect'),
+        'foglio: un file lento non sovrascrive la variabile nuova', mainSpark(sheetEl()) && mainSpark(sheetEl()).innerHTML.slice(0, 80));
     closeSheet(); setMapVar(''); await until(() => filterVar === ''); await sleep(100);
     slow(); map.panTo(mk(AP).m.getLatLng(), { animate:false }); await sleep(150);
     move(5, innerHeight / 2); await sleep(60); hoverAt(mk(AP)); await sleep(150);  // scheda sulla temperatura, file in attesa
     setMapVar('PREC24'); await until(() => filterVar === 'PREC24'); await sleep(100);
     map.panTo(mk(AP).m.getLatLng(), { animate:false }); await sleep(150);
-    move(5, innerHeight / 2); await sleep(60); hoverAt(mk(AP)); await until(() => vis(card) && card.querySelector('.hc-spark rect'), 3000);
+    move(5, innerHeight / 2); await sleep(60); hoverAt(mk(AP));
+    await until(() => vis(card) && mainSpark() && mainSpark().querySelector('rect'), 3000);
     release(ST); await sleep(100);
-    log(vis(card) && !card.querySelector('.hc-spark polyline') && /^max .+ in 1 h$/.test(card.querySelector('.hc-mm').textContent),
-        'scheda: un file lento non sovrascrive la variabile nuova', card.querySelector('.hc-mm').textContent);
+    log(vis(card) && !!mainSpark() && !mainSpark().querySelector('polyline') && !!mainSpark().querySelector('rect'),
+        'scheda: un file lento non sovrascrive la variabile nuova', mainSpark() && mainSpark().innerHTML.slice(0, 80));
     move(5, innerHeight / 2); setMapVar('');
     {                                                  // direzione del vento al cursore: sigla e freccia ruotata, "vento da"
       const W = allFeatures.map(f => f.properties).find(p => (p.variables || []).includes('DVENTO') && hasVal(p.latest || {}, 'DVENTO'));

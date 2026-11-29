@@ -609,32 +609,41 @@ body.stacked #chart, body.strips #chart { flex:1 1 auto; height:auto; min-height
 .pm-h:empty { margin:6px 0 2px; padding:0; }
 .pill.dim { opacity:.55; }                        /* radar acceso ma nascosto o non disponibile */
 /* ---- SCHEDA AL PASSAGGIO (mouse): accanto al puntino, lontana da barra, pulsanti e plancia ---- */
-#hoverCard { position:absolute; z-index:1115; width:260px; padding:10px 12px; pointer-events:none;
-      background:var(--pbg); border:1px solid var(--pl); border-radius:12px; box-shadow:var(--psh);
+#hoverCard { position:absolute; z-index:1115; width:290px; padding:12px 14px 9px; pointer-events:none;
+      background:var(--pbg); border:1px solid var(--pl); border-radius:10px; box-shadow:var(--psh);
       color:var(--fg); font:13px var(--font); }
 #hoverCard[hidden] { display:none; }
-.hc-name { font-size:13px; font-weight:600; }
-.hc-where { margin-top:2px; font-size:11px; color:var(--muted); }
-.hc-main { display:flex; align-items:baseline; gap:8px; margin-top:8px; }
-.hc-val { font-size:24px; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
-.hc-lab { font-size:12px; color:var(--muted); }
-.hc-delta { font-size:11px; white-space:nowrap; }
+.hc-head { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
+.hc-name { font-size:14px; font-weight:600; letter-spacing:-.005em; }
+.hc-time { font-size:11px; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.hc-where { margin-top:1px; font-size:11px; color:var(--muted); }
+/* una riga per misura: nome, valore allineato a destra con l'unita' piu' piccola, andamento sempre nella
+   stessa colonna; un nome lungo va a capo, il valore resta intero */
+.hc-rows { margin-top:10px; }
+.hc-row { display:grid; grid-template-columns:minmax(0, 1fr) auto 100px; column-gap:10px; align-items:center;
+          min-height:32px; border-top:1px solid var(--pl2); }
+.hc-row:last-child { border-bottom:1px solid var(--pl2); }
+.hc-lab { font-size:12px; color:var(--ink); overflow-wrap:break-word; }
+.hc-delta { display:block; font-size:11px; }
 .hc-delta.up { color:var(--rise); }
 .hc-delta.dn { color:var(--cool); }
+.hc-val { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.hc-val b { font-size:14px; font-weight:600; }
+.hc-row.main .hc-val b { font-size:17px; }
+.hc-u { font-size:11px; color:var(--muted); }
+.hc-val .wdir { padding-right:.35em; }                /* la freccia ruotata resta dentro la sua cella */
 .hc-spark { color:var(--cool); }
 .hc-spark.warm { color:var(--warm); }
-.hc-spark svg { display:block; width:100%; height:36px; margin-top:4px; }
-.hc-spark polyline { fill:none; stroke:currentColor; stroke-width:1.6; vector-effect:non-scaling-stroke;
-                     stroke-linejoin:round; }
-.hc-spark .ar { fill:currentColor; opacity:.2; }
-.hc-spark rect { fill:currentColor; opacity:.75; }
-.hc-cap { display:flex; justify-content:space-between; gap:8px; font-size:11px; color:var(--muted); }
-.hc-keys { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; margin-top:8px; }
-/* testi interi: un valore lungo ("12 km/h SSE", "192.59 m s.m.m.") va a capo invece di essere tagliato */
-.hc-keys span { display:block; font-size:11px; color:var(--muted); overflow-wrap:break-word; }
-.hc-keys b { display:block; font-size:12px; font-weight:600; font-variant-numeric:tabular-nums;
-             overflow-wrap:break-word; }
-.hc-delta:empty, .hc-spark:empty, .hc-keys:empty { display:none; }
+.hc-spark svg { display:block; width:100px; height:24px; }
+.hc-spark polyline { fill:none; stroke:currentColor; stroke-width:1.4; stroke-linejoin:round;
+                     stroke-linecap:round; }
+.hc-spark circle { fill:currentColor; stroke:var(--card); stroke-width:1; }
+.hc-spark rect { fill:currentColor; opacity:.8; }
+.hc-spark line { stroke:var(--ctl); stroke-width:.8; }
+.hc-axis { display:grid; grid-template-columns:minmax(0, 1fr) 100px; column-gap:10px; margin-top:3px;
+           font-size:10px; color:var(--muted); }
+.hc-axis[hidden] { display:none; }
+.hc-axis > span + span { display:flex; justify-content:space-between; padding:0 2px; }
 /* ---- FOGLIO BASSO (tocco): in basso a sinistra (telefono: largo quanto lo schermo);
    la plancia si nasconde ---- */
 #sheet { position:absolute; left:12px; bottom:12px; z-index:1110; display:flex; flex-direction:column;
@@ -656,9 +665,8 @@ body.stacked #chart, body.strips #chart { flex:1 1 auto; height:auto; min-height
 .sh-x:hover { background:var(--soft2); }
 .sh-open { display:block; width:100%; height:36px; margin-top:12px; border:1px solid var(--cool);
       border-radius:10px; background:none; color:var(--cool); cursor:pointer; font:600 13px var(--font); }
+#sheet .hc-head { padding-right:34px; }               /* accanto c'e' la × */
 #sheet .hc-name { font-size:15px; }
-#sheet .hc-val { font-size:26px; }
-#sheet .hc-spark svg { height:40px; }
 body.sheet-open #dock, body.sheet-open #prodMenu { display:none; }
 
 /* ---- MOBILE / schermo verticale: tab scorrevoli; ricerca a tutta larghezza,

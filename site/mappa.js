@@ -1240,37 +1240,27 @@ function radarOff(restore){
   syncMapControls();
 }
 
-function ageText(latestTime, nowMs){
-  const c = civSec(latestTime);
-  if(c == null) return '';
-  const min = Math.floor((nowMs / 1000 - civToUtc(c)) / 60);
-  return min < 1 ? 'adesso' : min < 60 ? min + ' min fa'
-       : min < 2880 ? Math.floor(min / 60) + ' h fa' : Math.floor(min / 1440) + ' g fa';
-}
-// "12:00, 10 min fa" (oggi) o "30/10 12:10, 3 g fa"
+// "12:00" (oggi) o "30/10 12:10"
 function timeText(latestTime, nowMs){
   const c = civSec(latestTime);
   if(c == null) return '';
   const d = new Date(c * 1000), n = new Date(civT(nowMs / 1000) * 1000);
   const today = d.toISOString().slice(0, 10) === n.toISOString().slice(0, 10);
   return (today ? '' : pad(d.getUTCDate()) + '/' + pad(d.getUTCMonth() + 1) + ' ') +
-         pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) + ', ' + ageText(latestTime, nowMs);
+         pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes());
 }
-// I tre valori chiave dall'ultimo dato, in quest'ordine (meteo: pioggia, vento, umidita'; idrometro:
-// portata...; aria: PM10, NO2, O3)
+// I due valori chiave dall'ultimo dato, in quest'ordine (meteo: pioggia, vento, umidita'; idrometro:
+// portata...; aria: PM10, NO2, O3). Il vento porta la direzione: nel testo il nome, in dir il segno
 const KEY_LABELS = { PREC24:'Pioggia 24 h', VVENTO:'Vento', UMID:'Umidità', TEMP:'Temperatura',
                      LIVIDRO:'Livello', PORTATA:'Portata', TEMPACQUA:'Acqua', MAREA:'Marea', ONDE:'Onde',
                      PM10:'PM10', NO2:'NO₂', O3:'O₃', PRESS:'Pressione', LIVNEVE:'Neve' };
 const KEY_VARS = Object.keys(KEY_LABELS);
 function keyValues(p, main){
   const lt = p.latest || {};
-  return KEY_VARS.filter(v => v !== main && hasVal(lt, v)).slice(0, 3).map(v => {
-    let text = latestText(p, v), html = null;
-    if(v === 'VVENTO' && hasVal(lt, 'DVENTO') && !isNaN(+lt.DVENTO)){
-      html = escHtml(text) + ' ' + windDirHtml(+lt.DVENTO);
-      text += ' ' + _dirName(+lt.DVENTO);
-    }
-    return { v, label: KEY_LABELS[v], text, html };
+  return KEY_VARS.filter(v => v !== main && hasVal(lt, v)).slice(0, 2).map(v => {
+    const value = latestText(p, v), wind = v === 'VVENTO' && hasVal(lt, 'DVENTO') && !isNaN(+lt.DVENTO);
+    return { v, label: KEY_LABELS[v], value, text: wind ? value + ' ' + _dirName(+lt.DVENTO) : value,
+             dir: wind ? windDirHtml(+lt.DVENTO) : '' };
   });
 }
 // I puntini mostrano un fotogramma (Cursore, o radar con le stazioni sulla stessa variabile: come "slide" in
@@ -1278,7 +1268,7 @@ function keyValues(p, main){
 const cardFrame = () => !!(snap.on && snap.T.length && snap.var === filterVar && snapCapable(filterVar));
 function cardModel(p){
   let main = stationMainValue(p), time = timeText(varTimeIso(p, main && main.v), Date.now()), keys = null;
-  let delta = null;
+  let delta = null, end = 'ora';
   const hours = main && LEVEL_HOURS[main.v];
   const dz = hours && !cardFrame() ? Math.round(mapValue(p, main.v, 'cm')) : 0;
   if(dz) delta = { text:(dz > 0 ? '↑ ' : '↓ ') + Math.abs(dz) + ' cm in ' + hours + ' ore',
@@ -1288,12 +1278,12 @@ function cardModel(p){
     main = { v: snap.var, label: varLabel(snap.var),
              text: x == null ? 'n.d.' : x + (snap.unit ? ' ' + snap.unit : '') };
     time = fmtFrame(snap.T[snap.k]);
+    end = fmtHM(snap.T[snap.k]);
     keys = [];
   }
   const src = SOURCES[p._region];
-  return { name: prettyName(p.name || p.scode),
-           where: regionLabel(p._region) + (src ? ' · ' + src.name : ''),
-           time, main, delta, keys: keys || keyValues(p, main && main.v) };
+  return { name: prettyName(p.name || p.scode), where: src ? src.name : regionLabel(p._region),
+           time, end, main, delta, keys: keys || keyValues(p, main && main.v) };
 }
 // Andamento delle ultime 24 h dai file orari del Cursore (<REG>/snap/<VAR>.json): scaricati alla prima
 // scheda, poi restano in memoria; dopo dati nuovi (voce a null) si ricontrollano sul server
@@ -1322,76 +1312,74 @@ async function cardSeries(p, v, frame){
     u: mem ? u0 : (d.u || '')
   };
 }
-const n2 = x => String(Math.round(x * 100) / 100);
-// SVG 236x34: linea spezzata dove mancano dati, o barre (pioggia oraria, lo zero e' un trattino);
-// '' con meno di due valori
+// Andamento di una riga, SVG 100x24: linea spezzata dove mancano dati, col punto sull'ultimo valore, o barre
+// (pioggia oraria, lo zero e' un trattino) su una linea di base; '' con meno di due valori
 function sparkSvg(vals, bars){
   const xs = vals.filter(x => x != null);
   if(xs.length < 2) return '';
-  const W = 236, H = 34, n = vals.length, lo = bars ? 0 : Math.min(...xs), sp = (Math.max(...xs) - lo) || 1;
-  const Y = x => H - 2 - (x - lo) / sp * (H - 4), f = x => x.toFixed(1);
+  const n = vals.length, lo = bars ? 0 : Math.min(...xs), sp = (Math.max(...xs) - lo) || 1;
+  const Y = x => 20 - (x - lo) / sp * 17, f = x => x.toFixed(1);
   let s = '';
-  if(bars) vals.forEach((x, i) => {
-    if(x != null) s += '<rect x="' + f((i + 0.15) * W / n) + '" y="' + f(Math.min(Y(x), H - 3)) +
-                       '" width="' + f(0.7 * W / n) + '" height="' + f(Math.max(H - 2 - Y(x), 1)) + '"/>';
-  });
-  else {
-    let run = [];
-    const flush = () => {
-      if(run.length > 1) s += '<path class="ar" d="M' + run[0].split(',')[0] + ',' + H + 'L' + run.join('L') +
-                              'L' + run[run.length - 1].split(',')[0] + ',' + H + 'Z"/>' +
-                              '<polyline points="' + run.join(' ') + '"/>';
-      run = [];
-    };
-    vals.forEach((x, i) => { if(x == null) flush(); else run.push(f(i * W / (n - 1)) + ',' + f(Y(x))); });
+  if(bars){
+    const w = 93 / n;
+    s = '<line x1="3" y1="20.5" x2="96" y2="20.5"/>';
+    vals.forEach((x, i) => {
+      if(x != null) s += '<rect x="' + f(3 + (i + 0.15) * w) + '" y="' + f(Math.min(Y(x), 19.5)) +
+                         '" width="' + f(0.7 * w) + '" height="' + f(Math.max(20 - Y(x), 1)) + '"/>';
+    });
+  } else {
+    let run = [], last = '';
+    const flush = () => { if(run.length > 1) s += '<polyline points="' + run.join(' ') + '"/>'; run = []; };
+    vals.forEach((x, i) => {
+      if(x == null) return flush();
+      last = f(3 + i * 93 / (n - 1)) + ',' + f(Y(x));
+      run.push(last);
+    });
     flush();
+    const [cx, cy] = last.split(',');
+    s += '<circle cx="' + cx + '" cy="' + cy + '" r="2.3"/>';
   }
-  return '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">' +
-         s + '</svg>';
+  return '<svg viewBox="0 0 100 24" aria-hidden="true">' + s + '</svg>';
 }
-// Andamento, min/max e variazione nella scheda (o nel foglio) quando arriva il file orario, se mostra ancora
-// la stessa stazione
-async function fillTrend(box, p, mainV, still){
-  if(!mainV) return false;
-  const rain = isRainVar(mainV), frame = cardFrame(), S = await cardSeries(p, rain ? 'PREC1' : mainV, frame);
-  if(!S || !still()) return false;
-  const vals = S.vals.slice(-24), xs = vals.filter(x => x != null), q = s => box.querySelector(s);
-  q('.hc-spark').innerHTML = sparkSvg(vals, rain);
-  q('.hc-spark').classList.toggle('warm', mainV === 'TEMP');
-  if(xs.length < 2) return true;
-  q('.hc-span').textContent = '24 h';
-  if(rain){
-    q('.hc-mm').textContent = 'max ' + n2(Math.max(...xs)) + (S.u ? ' ' + S.u : '') + ' in 1 h';
-    return true;
-  }
-  q('.hc-mm').textContent = 'min ' + n2(Math.min(...xs)) + ' · max ' + n2(Math.max(...xs));
-  let i = S.vals.length - 1;                             // ultima coppia di ore consecutive con dato
-  while(i > 0 && (S.vals[i] == null || S.vals[i - 1] == null)) i--;
-  const d = i > 0 ? Math.round((S.vals[i] - S.vals[i - 1]) * 10) / 10 : 0;
-  if(!frame && d){
-    q('.hc-delta').textContent = (d > 0 ? '↑ ' : '↓ ') + Math.abs(d).toFixed(1) + ' in 1 h';
-    q('.hc-delta').classList.add(d > 0 ? 'up' : 'dn');
-  }
+// L'andamento di ogni riga quando arriva il suo file orario (la pioggia dalle barre di 1 h), se la scheda (o
+// il foglio) mostra ancora la stessa stazione; l'asse sotto compare col primo andamento
+async function fillTrend(box, p, M, still){
+  const rows = [M.main].concat(M.keys).filter(Boolean), frame = cardFrame();
+  const cells = box.querySelectorAll('.hc-spark');
+  let any = false;
+  await Promise.all(rows.map(async (r, i) => {
+    const rain = isRainVar(r.v), S = await cardSeries(p, rain ? 'PREC1' : r.v, frame && i === 0);
+    const svg = S && still() ? sparkSvg(S.vals.slice(-24), rain) : '';
+    if(svg && cells[i]){
+      cells[i].innerHTML = svg;
+      any = true;
+    }
+  }));
+  if(!any || !still()) return false;
+  box.querySelector('.hc-axis').hidden = false;
   return true;
 }
-// Disegno della scheda (anche nel foglio basso): nome; regione · fonte · ora; valore con la variazione;
-// andamento con "24 h" e min/max sotto; valori chiave. Il nome della variabile solo se il valore non ha
-// unita' (indice, n.d.)
+// Disegno della scheda (anche nel foglio basso): nome e ora, la fonte; poi una riga per misura (la principale
+// e i due valori chiave): nome, numero con l'unita' a parte e andamento delle 24 h (fillTrend); sotto l'asse.
+// Dei livelli la variazione sta sotto il nome.
+const splitValue = t => { const m = /^([+\-−]?[\d.]+) (.+)$/.exec(t); return m ? [m[1], m[2]] : [t, '']; };
 function cardHtml(M){
-  const e = escHtml, bare = M.main && !/\s/.test(M.main.text);
-  return '<div class="hc-name">' + e(M.name) + '</div>' +
-         '<div class="hc-where">' + e(M.where) +
-           (M.time ? ' · <span class="hc-time">' + e(M.time) + '</span>' : '') + '</div>' +
-         (M.main ? '<div class="hc-main"><span class="hc-val">' + e(M.main.text) +
-                   '</span><span class="hc-delta' + (M.delta ? ' ' + M.delta.cls : '') + '">' +
-                   (M.delta ? e(M.delta.text) : '') + '</span>' +
-                   (bare ? '<span class="hc-lab">' + e(M.main.label) + '</span>' : '') + '</div>' : '') +
-         '<div class="hc-spark"></div>' +
-         '<div class="hc-cap"><span class="hc-span"></span><span class="hc-mm"></span></div>' +
-         '<div class="hc-keys">' +
-           M.keys.map(k => '<div><span>' + e(k.label) + '</span><b>' +
-                           (k.html || e(k.text)) + '</b></div>').join('') +
-         '</div>';
+  const e = escHtml, rows = [M.main].concat(M.keys).filter(Boolean);
+  const row = (r, i) => {
+    const [num, unit] = splitValue(r.value || r.text), delta = !i && M.delta;
+    return '<div class="hc-row' + (i ? '' : ' main') + '" data-v="' + e(r.v) + '">' +
+      '<span class="hc-lab">' + e(KEY_LABELS[r.v] || r.label) +
+        (delta ? '<span class="hc-delta ' + delta.cls + '">' + e(delta.text) + '</span>' : '') + '</span>' +
+      '<span class="hc-val"><b>' + e(num) + '</b>' +
+        (unit ? '<span class="hc-u"> ' + e(unit) + '</span>' : '') + (r.dir ? ' ' + r.dir : '') + '</span>' +
+      '<span class="hc-spark' + (r.v === 'TEMP' ? ' warm' : '') + '"></span></div>';
+  };
+  return '<div class="hc-head"><span class="hc-name">' + e(M.name) + '</span>' +
+           (M.time ? '<span class="hc-time">' + e(M.time) + '</span>' : '') + '</div>' +
+         '<div class="hc-where">' + e(M.where) + '</div>' +
+         (rows.length ? '<div class="hc-rows">' + rows.map(row).join('') + '</div>' : '') +
+         '<div class="hc-axis" hidden><span></span>' +
+           '<span><span>−24 h</span><span>' + e(M.end) + '</span></span></div>';
 }
 // Ostacoli che la scheda non deve coprire: ricerca, pillole, menu e pannelli aperti, pulsanti della mappa,
 // plancia
@@ -1459,7 +1447,7 @@ function renderCard(){
   const c = el('hoverCard'), p = cardP, M = cardModel(p), tok = ++cardSeq;
   c.innerHTML = cardHtml(M);
   positionCard();
-  fillTrend(c, p, M.main && M.main.v, () => cardP === p && tok === cardSeq)
+  fillTrend(c, p, M, () => cardP === p && tok === cardSeq)
     .then(ok => { if(ok) positionCard(); });
 }
 function showCard(p, m){ cardP = p; cardM = m; renderCard(); }
@@ -1484,7 +1472,7 @@ function drawSheet(){
   const M = cardModel(p), box = el('sheet'), tok = ++sheetSeq;
   box.querySelector('.sh-body').innerHTML = cardHtml(M);
   sheetFit();
-  fillTrend(box, p, M.main && M.main.v, () => sheetP === p && tok === sheetSeq);
+  fillTrend(box, p, M, () => sheetP === p && tok === sheetSeq);
 }
 // Sempre sotto la barra in alto: sugli schermi bassi (telefono in orizzontale) si accorcia e scorre
 function sheetFit(){
