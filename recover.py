@@ -269,18 +269,19 @@ def region_lock(region):
         finally:
             fcntl.flock(f, fcntl.LOCK_UN)
 
-def patient(fn, *args, tries=5):
-    ''' fn(*args) con qualche ritentativo, sempre piu' distanziati (le fonti limitano le richieste). '''
-    for k in range(tries):
+def patient(fn, *args):
+    ''' fn(*args) con qualche ritentativo, sempre piu' distanziati: le fonti limitano le richieste e di
+        notte la rete del Pi cade per una decina di minuti. '''
+    for wait in (60, 120, 300, 600, 900, None):
         try:
             out = fn(*args)
             time.sleep(PAUSE)
             return out
         except Exception as e:
-            if k == tries - 1:
+            if wait is None:
                 raise
-            print(f'  riprovo fra {60 * (k + 1)} s: {e}', flush=True)
-            time.sleep(60 * (k + 1))
+            print(f'  riprovo fra {wait} s: {e}', flush=True)
+            time.sleep(wait)
 
 def compress_days(parse_dir, variables, days):
     ''' Comprime i file dei giorni dati; il .json appena fuso contiene gia' il .json.gz di prima. '''
@@ -308,6 +309,12 @@ def quarters(start, end):
 def load_state():
     return comune.load_json(STATE_PATH) or {}
 
+def mark_done(state, key, added):
+    ''' Riletto prima di scriverlo: due giri lunghi insieme (BZ e LOM) aggiornano lo stesso file. '''
+    state.update(load_state())
+    state[key] = added
+    comune.save_json(state, STATE_PATH)
+
 def backfill_bz(mod, start, end, state):
     ''' Bolzano: per trimestre e variabile una chiamata per sensore, poi scrittura. '''
     pairs, um_map = bz_pairs(mod)
@@ -332,8 +339,7 @@ def backfill_bz(mod, start, end, state):
             with region_lock('BZ'):
                 added += flush_points(mod.PARSE_DIR, {var: per}, {}, um_map)
                 compress_days(mod.PARSE_DIR, [var], days)
-        state[key] = added
-        comune.save_json(state, STATE_PATH)
+        mark_done(state, key, added)
         print(f'[BZ] {days[0]}..{days[-1]}: {added} letture', flush=True)
 
 def backfill_lom(mod, start, end, state):
@@ -352,8 +358,7 @@ def backfill_lom(mod, start, end, state):
         with region_lock('LOM'):
             added = flush_points(mod.PARSE_DIR, points, station_records, um_map)
             compress_days(mod.PARSE_DIR, list(points), [day])
-        state[key] = added
-        comune.save_json(state, STATE_PATH)
+        mark_done(state, key, added)
         print(f'[LOM] {day}: {added} letture', flush=True)
 
 # --- Recupero per regione

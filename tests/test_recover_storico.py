@@ -60,6 +60,7 @@ class LongBackfillTest(unittest.TestCase):
             row = lambda hm, v: {'idsensore': '1', 'data': t0.strftime('%Y-%m-%dT') + hm, 'valore': v,
                                  'idoperatore': '1'}
             return [row('00:10:00', '3.5'), row('00:20:00', '-9999')]
+        comune.save_json({'BZ 20220101': 7}, self.state_path)      # scritto intanto dal giro di BZ
         with mock.patch.object(recover, 'lom_registry', lambda mod: (registry, {'Temperatura': 'TEMP'})), \
                 mock.patch.object(recover, 'lom_rows', rows):
             recover.backfill_lom(mod, datetime.date(2023, 6, 1), datetime.date(2023, 6, 2), {})
@@ -68,7 +69,7 @@ class LongBackfillTest(unittest.TestCase):
             self.assertEqual((kind, data['S1']['MISURE']),
                              ('gz', {'ISTANTE': ['202306010010'], 'VALORE': ['3.5']}))
             state = comune.load_json(self.state_path)
-            self.assertEqual(state, {'LOM 20230601': 1, 'LOM 20230602': 1})
+            self.assertEqual(state, {'BZ 20220101': 7, 'LOM 20230601': 1, 'LOM 20230602': 1})
             recover.backfill_lom(mod, datetime.date(2023, 6, 1), datetime.date(2023, 6, 3), state)
             self.assertEqual(len(calls), 18)                          # solo il giorno nuovo
         self.assertIn('S1', comune.load_json(os.path.join(self.parse, 'stazioni.json')))
@@ -103,6 +104,23 @@ class LongBackfillTest(unittest.TestCase):
         recover.compress_days(self.parse, ['TEMP'], ['20200101', today])
         self.assertEqual(sorted(os.listdir(d)), ['TEMP-20200101.json.gz', 'TEMP-%s.json' % today])
         self.assertIn('A', comune.load_json(os.path.join(d, 'TEMP-20200101.json.gz')))
+
+    def test_patient_outlasts_half_an_hour_of_failures(self):
+        calls = []
+
+        def flaky():
+            calls.append(1)
+            if len(calls) < 4:
+                raise IOError('dns')
+            return 'ok'
+
+        def dead():
+            raise IOError('dns')
+        with mock.patch.object(recover.time, 'sleep') as sleep:
+            self.assertEqual(recover.patient(flaky), 'ok')
+            first = len(sleep.call_args_list)
+            self.assertRaises(IOError, recover.patient, dead)
+        self.assertGreaterEqual(sum(c[0][0] for c in sleep.call_args_list[first:]), 1800)   # mezz'ora
 
 
 if __name__ == '__main__':

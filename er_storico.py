@@ -151,7 +151,7 @@ def done(month):
 
 
 def download(month, path):
-    for k in range(4):
+    for wait in (60, 120, 300, 600, 900, None):         # di notte la rete del Pi cade per dieci minuti
         try:
             r = comune.get(URL % month)
             if r.status_code == 404:
@@ -161,10 +161,10 @@ def download(month, path):
                 f.write(r.content)
             return True
         except Exception as e:
-            if k == 3:
+            if wait is None:
                 raise
-            print('  riprovo fra %d s: %s' % (60 * (k + 1), e), file=sys.stderr, flush=True)
-            time.sleep(60 * (k + 1))
+            print('  riprovo fra %d s: %s' % (wait, e), file=sys.stderr, flush=True)
+            time.sleep(wait)
 
 
 def main():

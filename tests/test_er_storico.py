@@ -87,6 +87,17 @@ class ErStoricoTest(unittest.TestCase):
             t = json.load(f)
         self.assertEqual((t['d0'], t['m'], t['h']), ('20191230', [2.0, None, 5.0], [24, None, 1]))
 
+    def test_download_waits_out_a_network_gap(self):
+        ok = mock.Mock(status_code=200, content=b'x')
+        with mock.patch.object(comune, 'get', side_effect=[IOError('dns'), IOError('dns'), ok]), \
+                mock.patch.object(er_storico.time, 'sleep') as sleep:
+            self.assertTrue(er_storico.download('2020-01', os.path.join(self.tmp, 'm')))
+        self.assertEqual([c[0][0] for c in sleep.call_args_list], [60, 120])
+        with mock.patch.object(comune, 'get', side_effect=IOError('dns')), \
+                mock.patch.object(er_storico.time, 'sleep') as sleep:
+            self.assertRaises(IOError, er_storico.download, '2020-01', os.path.join(self.tmp, 'm'))
+        self.assertGreaterEqual(sum(c[0][0] for c in sleep.call_args_list), 1800)   # mezz'ora
+
 
 if __name__ == '__main__':
     unittest.main()
