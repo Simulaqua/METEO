@@ -774,7 +774,26 @@
       h.innerHTML = cardHtml(cardModel(Q));
       log((h.querySelector('.hc-row .hc-lab') || {}).textContent === varLabel('EAQI') && !h.querySelector('.hc-u'),
           'indice senza unità: il nome nella riga', h.innerHTML);
+      // pioggia sulla mappa: niente seconda riga di pioggia, nomi brevi; vento sulla mappa: la freccia
+      const keepF = filterVar, R = { name:'Pluvio', scode:'X9', _region:'FVG', variables:['PREC', 'PREC24', 'UMID', 'TEMP'],
+        latest:{ PREC:'1.2', PREC24:'3.4', UMID:'80', TEMP:'5' }, latest_time:'2026-11-02T12:00' };
+      filterVar = 'PREC';
+      const MR = cardModel(R);
+      h.innerHTML = cardHtml(MR);
+      const lab = (h.querySelector('.hc-row.main .hc-lab') || {}).textContent;
+      filterVar = 'VVENTO';
+      h.innerHTML = cardHtml(cardModel(P));
+      filterVar = keepF;
+      log(MR.keys.length > 0 && MR.keys.every(k => !isRainVar(k.v)), 'pioggia sulla mappa: niente seconda riga di pioggia',
+          JSON.stringify(MR.keys.map(k => k.v)));
+      eq('nomi brevi nelle righe', lab, 'Pioggia');
+      const wm = h.querySelector('.hc-row.main .wdir');
+      log(!!wm && wm.firstChild.textContent === 'SE', 'vento sulla mappa: la freccia anche nella riga principale',
+          h.innerHTML.slice(0, 200));
     }
+    log(typeof last24 === 'function' && JSON.stringify([last24([1, 2, 3]).length, last24([1, 2, 3]).slice(-3), last24([1, 2, 3])[0],
+        last24(Array.from({ length:30 }, (_, i) => i)).slice(0, 2)]) === JSON.stringify([24, [1, 2, 3], null, [6, 7]]),
+        'andamento: sempre 24 ore, i dati che mancano in testa', '');
     const U = unitsByRegion.FVG.TEMP;
     eq('al massimo due decimali', ['20.8333333333333', 16.9, '12.70', 0.54].map(x => latestText({ _region:'FVG', latest:{ TEMP:x } }, 'TEMP')),
        ['20.83 ' + U, '16.9 ' + U, '12.70 ' + U, '0.54 ' + U]);
@@ -805,18 +824,46 @@
     move(5, innerHeight / 2); await sleep(150);                                   // fuori dai puntini
     log(!vis(card), 'uscendo dal puntino sparisce', '');
     {                                                                             // ogni scheda (e foglio) della regione
-      const sh = el('sheet'), cut = new Set();
+      const sh = el('sheet'), cut = new Set(), split = new Set(), tall = new Set(), keepF = filterVar;
+      // una parola del nome su due righe = spezzata; la variazione dei livelli sta in due righe al massimo
+      const words = lab => {
+        const t = lab.firstChild;
+        if(!t || t.nodeType !== 3) return [];
+        let i = 0;
+        return t.textContent.split(' ').map(w => {
+          const r = document.createRange(); r.setStart(t, i); r.setEnd(t, i + w.length); i += w.length + 1;
+          return [w, new Set([...r.getClientRects()].map(q => Math.round(q.top))).size];
+        });
+      };
+      const check = box => {
+        box.querySelectorAll('.hc-row, .hc-lab, .hc-val').forEach(e => { if(e.scrollWidth > e.clientWidth + 1) cut.add(e.textContent); });
+        box.querySelectorAll('.hc-lab').forEach(l => words(l).forEach(([w, n]) => { if(n > 1) split.add(w); }));
+        box.querySelectorAll('.hc-delta').forEach(d => {
+          const tops = new Set([...d.querySelectorAll('span')].map(s => Math.round(s.getBoundingClientRect().top)));
+          if(!tops.size || tops.size > 2) tall.add(d.textContent);
+        });
+      };
+      const LV = { name:'Fiume', where:'X', time:'12:00', end:'ora', delta:{ text:'↑ 12 cm in 3 ore', cls:'up' },
+                   main:{ v:'LIVIDRO', label:'Livello idrometrico', text:'1320.96 m s.m.m.' },
+                   keys:[{ v:'PORTATA', label:'Portata', text:'12.4 m³/s', value:'12.4 m³/s', dir:'' }] };
       for(const box of [card, sh]){
+        const body = box === sh ? sh.querySelector('.sh-body') : box;
         box.hidden = false; box.style.visibility = 'hidden';
-        for(const r of markerRefs){
-          (box === sh ? sh.querySelector('.sh-body') : box).innerHTML = cardHtml(cardModel(r.p));
-          box.querySelectorAll('.hc-row, .hc-lab, .hc-val').forEach(e => {
-            if(e.scrollWidth > e.clientWidth + 1) cut.add(e.textContent);
-          });
+        for(const fv of ['', 'PREC', 'VVENTOMAX', 'ET0', 'RADSOL', 'PRESS', 'LIVIDRO']){
+          filterVar = fv;
+          for(const r of markerRefs){
+            body.innerHTML = cardHtml(cardModel(r.p));
+            check(box);
+          }
         }
+        filterVar = keepF;
+        body.innerHTML = cardHtml(LV);
+        check(box);
         box.hidden = true; box.style.visibility = '';
       }
       log(!cut.size, 'nomi e valori interi, mai tagliati', cut.size + ': ' + [...cut].slice(0, 8).join(' | '));
+      log(!split.size, 'nessuna parola spezzata a metà', split.size + ': ' + [...split].slice(0, 8).join(' | '));
+      log(!tall.size, 'variazione dei livelli in due righe al massimo', tall.size + ': ' + [...tall].slice(0, 4).join(' | '));
       { const t = document.createElement('div'); let bad = 0, n = 0;
         markerRefs.forEach(r => { t.innerHTML = cardHtml(cardModel(r.p)); t.querySelectorAll('.wdir').forEach(w => { n++; if(w.title !== 'vento da ' + w.firstChild.textContent || !w.querySelector('.wd-ar')) bad++; }); });
         log(bad === 0 && n > 0, 'freccia: ogni direzione ha il suo "vento da"', n + ' viste, ' + bad + ' storte'); }
@@ -859,6 +906,18 @@
         'temperatura: andamento col punto sull\'ultimo valore, asse da −24 h a ora', card.textContent);
     log(!card.querySelector('.hc-delta') && !/in 1 h|min |max /.test(card.textContent), 'niente variazione oraria né min e max',
         card.textContent);
+    {                                                                             // un file che non arriva: l'asse compare lo stesso
+      const M2 = cardModel(AP), lk = M2.keys[M2.keys.length - 1], sv = lk && (isRainVar(lk.v) ? 'PREC1' : lk.v);
+      if(sv && SNAP_VARS.has(sv) && sv !== 'TEMP'){
+        const k = 'FVG/' + sv, keep = _cardSnap[k];
+        _cardSnap[k] = new Promise(() => {});
+        move(5, innerHeight / 2); await sleep(100); hoverAt(mk(AP));
+        await until(() => vis(card) && mainSpark() && mainSpark().querySelector('svg'), 5000); await sleep(100);
+        log(!card.querySelector('.hc-axis').hidden, 'un file che non arriva non nasconde l\'asse', sv);
+        if(keep === undefined) delete _cardSnap[k]; else _cardSnap[k] = keep;
+        move(5, innerHeight / 2); await sleep(100);
+      } else log(true, 'asse con un file che non arriva: niente seconda riga con andamento (prova saltata)', '');
+    }
     const L = markerRefs.find(r => r.p._region === 'PC_FVG' && r.p.latest.LIVIDRO != null && r.p.latest.TEMP == null && lone(r));   // solo livello
     if(L){ map.panTo(L.m.getLatLng(), { animate:false }); await sleep(150); hoverAt(mk(L.p)); await sleep(600); }
     log(!!L && vis(card) && !(mainSpark() && mainSpark().querySelector('svg')) && !(card.querySelector('.hc-delta') || {}).textContent,

@@ -1250,14 +1250,16 @@ function timeText(latestTime, nowMs){
          pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes());
 }
 // I due valori chiave dall'ultimo dato, in quest'ordine (meteo: pioggia, vento, umidita'; idrometro:
-// portata...; aria: PM10, NO2, O3). Il vento porta la direzione: nel testo il nome, in dir il segno
+// portata...; aria: PM10, NO2, O3); con la pioggia principale niente altra pioggia (stesse barre). Il vento
+// porta la direzione: nel testo il nome, in dir il segno
 const KEY_LABELS = { PREC24:'Pioggia 24 h', VVENTO:'Vento', UMID:'Umidità', TEMP:'Temperatura',
                      LIVIDRO:'Livello', PORTATA:'Portata', TEMPACQUA:'Acqua', MAREA:'Marea', ONDE:'Onde',
                      PM10:'PM10', NO2:'NO₂', O3:'O₃', PRESS:'Pressione', LIVNEVE:'Neve' };
 const KEY_VARS = Object.keys(KEY_LABELS);
 function keyValues(p, main){
   const lt = p.latest || {};
-  return KEY_VARS.filter(v => v !== main && hasVal(lt, v)).slice(0, 2).map(v => {
+  const rain = isRainVar(main);
+  return KEY_VARS.filter(v => v !== main && hasVal(lt, v) && !(rain && isRainVar(v))).slice(0, 2).map(v => {
     const value = latestText(p, v), wind = v === 'VVENTO' && hasVal(lt, 'DVENTO') && !isNaN(+lt.DVENTO);
     return { v, label: KEY_LABELS[v], value, text: wind ? value + ' ' + _dirName(+lt.DVENTO) : value,
              dir: wind ? windDirHtml(+lt.DVENTO) : '' };
@@ -1269,6 +1271,9 @@ const cardFrame = () => !!(snap.on && snap.T.length && snap.var === filterVar &&
 function cardModel(p){
   let main = stationMainValue(p), time = timeText(varTimeIso(p, main && main.v), Date.now()), keys = null;
   let delta = null, end = 'ora';
+  const lt = p.latest || {};
+  if(main && main.v === 'VVENTO' && hasVal(lt, 'DVENTO') && !isNaN(+lt.DVENTO))
+    main = Object.assign({ dir: windDirHtml(+lt.DVENTO) }, main);
   const hours = main && LEVEL_HOURS[main.v];
   const dz = hours && !cardFrame() ? Math.round(mapValue(p, main.v, 'cm')) : 0;
   if(dz) delta = { text:(dz > 0 ? '↑ ' : '↓ ') + Math.abs(dz) + ' cm in ' + hours + ' ore',
@@ -1341,6 +1346,8 @@ function sparkSvg(vals, bars){
   }
   return '<svg viewBox="0 0 100 24" aria-hidden="true">' + s + '</svg>';
 }
+// sempre 24 ore sull'asse: le ore che mancano all'inizio (prime ore del Cursore, stazione nuova) sono vuote
+const last24 = vals => { const v = vals.slice(-24); return Array(24 - v.length).fill(null).concat(v); };
 // L'andamento di ogni riga quando arriva il suo file orario (la pioggia dalle barre di 1 h), se la scheda (o
 // il foglio) mostra ancora la stessa stazione; l'asse sotto compare col primo andamento
 async function fillTrend(box, p, M, still){
@@ -1349,15 +1356,13 @@ async function fillTrend(box, p, M, still){
   let any = false;
   await Promise.all(rows.map(async (r, i) => {
     const rain = isRainVar(r.v), S = await cardSeries(p, rain ? 'PREC1' : r.v, frame && i === 0);
-    const svg = S && still() ? sparkSvg(S.vals.slice(-24), rain) : '';
-    if(svg && cells[i]){
-      cells[i].innerHTML = svg;
-      any = true;
-    }
+    const svg = S && still() ? sparkSvg(last24(S.vals), rain) : '';
+    if(!svg || !cells[i]) return;
+    cells[i].innerHTML = svg;
+    box.querySelector('.hc-axis').hidden = false;
+    any = true;
   }));
-  if(!any || !still()) return false;
-  box.querySelector('.hc-axis').hidden = false;
-  return true;
+  return any && still();
 }
 // Disegno della scheda (anche nel foglio basso): nome e ora, la fonte; poi una riga per misura (la principale
 // e i due valori chiave): nome, numero con l'unita' a parte e andamento delle 24 h (fillTrend); sotto l'asse.
@@ -1367,9 +1372,12 @@ function cardHtml(M){
   const e = escHtml, rows = [M.main].concat(M.keys).filter(Boolean);
   const row = (r, i) => {
     const [num, unit] = splitValue(r.value || r.text), delta = !i && M.delta;
+    // la variazione va a capo solo prima di "in": "↑ 12 cm" / "in 3 ore"
+    const dz = delta && delta.text.split(' in ');
     return '<div class="hc-row' + (i ? '' : ' main') + '" data-v="' + e(r.v) + '">' +
-      '<span class="hc-lab">' + e(KEY_LABELS[r.v] || r.label) +
-        (delta ? '<span class="hc-delta ' + delta.cls + '">' + e(delta.text) + '</span>' : '') + '</span>' +
+      '<span class="hc-lab">' + e(KEY_LABELS[r.v] || varShort(r.v)) +
+        (delta ? '<span class="hc-delta ' + delta.cls + '"><span>' + e(dz[0]) + '</span>' +
+                 (dz[1] ? ' <span>in ' + e(dz[1]) + '</span>' : '') + '</span>' : '') + '</span>' +
       '<span class="hc-val"><b>' + e(num) + '</b>' +
         (unit ? '<span class="hc-u"> ' + e(unit) + '</span>' : '') + (r.dir ? ' ' + r.dir : '') + '</span>' +
       '<span class="hc-spark' + (r.v === 'TEMP' ? ' warm' : '') + '"></span></div>';
