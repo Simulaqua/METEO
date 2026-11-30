@@ -80,7 +80,8 @@ class ErStoricoTest(unittest.TestCase):
             json.dump({'123': {'UM': '°C', 'MISURE': {'ISTANTE': ['202001010000'], 'VALORE': [5.0]}}}, f)
         out, cache = os.path.join(self.tmp, 'out'), os.path.join(self.tmp, 'cache')
         with mock.patch.object(history, 'BASE', base), mock.patch.object(history, 'ER_DIR', er), \
-                mock.patch.object(history, 'OLD_VEN', os.path.join(self.tmp, 'nessuno')):
+                mock.patch.object(history, 'OLD_VEN', os.path.join(self.tmp, 'nessuno')), \
+                mock.patch.object(history, 'LIVE_FROM', {}):
             days, _, meta = history.process_region('ER', cache)
             history.write_region('ER', days, out, history.daily_series('ER', cache), meta)
         with open(os.path.join(out, 'ER', '123', 'TEMP.json'), encoding='utf-8') as f:

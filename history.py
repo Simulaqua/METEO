@@ -18,7 +18,8 @@
 # formato, dal 2022). Dove si sovrappongono vince il giorno con piu' ore di dato.
 # Per il Veneto ci sono anche i giornalieri ufficiali ARPAV dal 2010 (arpav_storico/, di arpav_storico.py),
 # per l'Emilia-Romagna e il suo mare quelli dell'archivio ARPAE dal 2006 (er_storico/, di er_storico.py):
-# dove ci sono valgono loro; il mese in corso viene sempre dall'archivio.
+# dove ci sono valgono loro; il mese in corso viene sempre dall'archivio. Le letture di ER e MAR_ER piu'
+# vecchie dello scarico in tempo reale (LIVE_FROM) vengono dallo stesso archivio ARPAE: non si rielaborano.
 #
 # Una cache per regione tiene gli aggregati gia' calcolati: ogni notte si rielaborano i giorni nuovi
 # e gli ultimi 8 (possono ricevere dati in ritardo). Il primo giro rilegge tutto l'archivio.
@@ -47,6 +48,9 @@ BASE = os.path.dirname(os.path.realpath(__file__))
 OLD_VEN = '/home/manuel/dati/arpav/live/data-parsed'          # archivio ARPAV (sola lettura)
 ARPAV_DIR = os.path.join(BASE, 'arpav_storico')               # giornalieri ARPAV dal 2010
 ER_DIR = os.path.join(BASE, 'er_storico')                     # giornalieri dall'archivio ARPAE dal 2006
+# primo giorno dello scarico in tempo reale; prima l'archivio ha le letture di er_letture.py, i cui
+# giornalieri sono gia' in ER_DIR: rifarli gonfierebbe la cache
+LIVE_FROM = {'ER': '20260709', 'MAR_ER': '20260719'}
 # versione 1: variabile -> chiavi nel file della stazione (somma e ore per la pioggia; minima, massima,
 # media e ore per le altre)
 OUT_KEYS = {'PREC': ('p', 'hp'), 'TEMP': ('tn', 'tx', 'tm', 'ht'), 'LIVIDRO': ('ln', 'lx', 'lm', 'hl'),
@@ -238,10 +242,11 @@ def process_region(region, cache_dir, full=False, verbose=False, today=None):
     ''' Ritorna (giorni, quanti rielaborati, meta) o None; today = giorno solare corrente AAAAMMGG. '''
     srcs = sources_of(region)
     files = [{v: comune.day_files(os.path.join(p, v), v) for v in source_vars(p)} for _, p in srcs]
+    start = LIVE_FROM.get(region, '')
     all_days = set()
     for fm in files:
         for by_day in fm.values():
-            all_days.update(by_day)
+            all_days.update(d for d in by_day if d >= start)
     if not all_days:
         return None
     cpath = os.path.join(cache_dir, region + '.json')

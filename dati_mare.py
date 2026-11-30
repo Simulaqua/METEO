@@ -10,6 +10,7 @@
 # Uso: python3 dati_mare.py [-r all | -r VEN,ER,...] [--debug]
 import argparse
 import datetime
+import functools
 import json
 import os
 import re
@@ -176,11 +177,36 @@ def download_er(debug=False):
     return result
 
 
+# Un file mensile dell'archivio ARPAE ha un milione di righe con poche date e pochi livelli diversi:
+# ognuno si converte una volta.
+@functools.lru_cache(maxsize=16384)
+def er_solar(date):
+    try:
+        return comune.utc_to_solar(datetime.datetime.strptime(date, '%Y-%m-%dT%H:%M:%SZ'))
+    except ValueError:
+        return None
+
+
+@functools.lru_cache(maxsize=None)
+def _level_text(level):
+    return json.dumps(list(level))
+
+
+def er_level(level):
+    """Il livello come testo, per confrontare i passi."""
+    if isinstance(level, list):
+        try:
+            return _level_text(tuple(level))
+        except TypeError:
+            pass
+    return json.dumps(level)
+
+
 def er_moment_meta(o):
     """Istante (ora solare) e dati di stazione (nome, coordinate) di un record del file."""
-    try:
-        moment = comune.utc_to_solar(datetime.datetime.strptime(o['date'], '%Y-%m-%dT%H:%M:%SZ'))
-    except (KeyError, ValueError):
+    date = o.get('date')
+    moment = er_solar(date) if isinstance(date, str) else None
+    if moment is None:
         return None, {}
     meta = {k: c.get('v') for b in o.get('data', []) if 'timerange' not in b
             for k, c in b.get('vars', {}).items()}
@@ -193,12 +219,15 @@ def er_measures(o, codes):
     for b in o.get('data', []):
         if 'timerange' not in b:
             continue
-        step = (b['timerange'][0] != 254, b['timerange'][2], json.dumps(b.get('level')))
+        step = None
         for code, cell in b.get('vars', {}).items():
             value = comune.to_float(cell.get('v')) if code in codes else None
-            if value is not None:
-                var, conv = codes[code]
-                out.append((var, step, conv(value) if conv else value))
+            if value is None:
+                continue
+            if step is None:
+                step = (b['timerange'][0] != 254, b['timerange'][2], er_level(b.get('level')))
+            var, conv = codes[code]
+            out.append((var, step, conv(value) if conv else value))
     return out
 
 

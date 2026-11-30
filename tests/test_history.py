@@ -228,6 +228,12 @@ class VenetoOverlapTest(HistoryBase):
         self.run_region('VEN')
         self.assertEqual(self.station('VEN', 'A')['p'], [1.0, 2.0])
 
+    def test_er_readings_before_the_live_download_skipped(self):
+        for day in ('20200101', history.LIVE_FROM['ER']):
+            write_day(self.parse('ER'), 'TEMP', day, {'1': (ts_list(day, [0]), [5.0])}, 'VALORE')
+        days, _ = self.run_region('ER')
+        self.assertEqual(list(days), [history.LIVE_FROM['ER']])
+
 
 class DiscoverTest(HistoryBase):
     def test_discover_skips_lowercase_and_empty(self):
