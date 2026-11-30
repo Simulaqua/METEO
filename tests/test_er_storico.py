@@ -67,6 +67,16 @@ class ErStoricoTest(unittest.TestCase):
         out = er_storico.flush(acc, '2020-01', UNITS)
         self.assertEqual(out[('ER', 'PREC')]['9']['giorni'], {'20200101': [6.0, 2]})   # 00:30 solari + 06:00
 
+    def test_step_chosen_per_day(self):
+        carpi = lambda utc, blocks: record('agrmet', utc, 'Carpi', 1, 2, blocks)
+        rows = [carpi('2020-01-01T10:00:00Z', [([1, 0, 900], 'B13011', 1.0), ([1, 0, 3600], 'B13011', 5.0)]),
+                carpi('2020-01-02T10:00:00Z', [([1, 0, 3600], 'B13011', 2.0)]),
+                carpi('2020-01-31T23:15:00Z', [([1, 0, 300], 'B13011', 3.0)])]       # 1 febbraio solare
+        acc = {}
+        er_storico.read_month(self.month_file('m.json.gz', rows), {(1, 2): '9'}, acc)
+        out = er_storico.flush(acc, '2020-01', UNITS)
+        self.assertEqual(out[('ER', 'PREC')]['9']['giorni'], {'20200101': [1.0, 1], '20200102': [2.0, 1]})
+
     def test_daily_series_merge_into_history(self):
         er = os.path.join(self.tmp, 'er_storico')
         with mock.patch.object(er_storico, 'OUT', er):

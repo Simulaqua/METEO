@@ -9,6 +9,7 @@ from unittest import mock
 import comune
 import er_letture
 import er_storico
+import history
 from tests.test_er_storico import record
 
 CARPI = {'SCODE': '123', 'NOME': 'Carpi', 'LAT': 44.78, 'LON': 10.88}
@@ -85,6 +86,32 @@ class ErLettureTest(unittest.TestCase):
                          {'ISTANTE': ['202001010030', '202001010600'], 'VALORE': [4.0, 2.0]})
         self.assertEqual(self.day('ER', 'PREC', '20200201')['123']['MISURE'],
                          {'ISTANTE': ['202002010045', '202002010400'], 'VALORE': [7.0, 5.0]})
+
+    def test_missing_daily_values_from_the_readings(self):
+        def readings(var, day, unit, per):
+            data = {sc: {'STAZIONE': {'SCODE': sc}, 'UM': unit,
+                         'MISURE': {'ISTANTE': [t for t, _ in xs], 'VALORE': [x for _, x in xs]}}
+                    for sc, xs in per.items()}
+            path = os.path.join(self.tmp, 'ER', 'data-parsed', var, '%s-%s.json.gz' % (var, day))
+            er_letture.save_gz(data, path)
+        readings('PREC', '20200101', 'mm', {'123': [('202001011000', 1.0)], 'A_X': [('202001011000', 2.0)]})
+        readings('PREC', '20200102', 'mm', {'123': [('202001021000', 4.0)]})
+        readings('PREC', '20200103', 'mm', {'123': [('202001031000', 8.0)]})      # dallo scarico in diretta
+        readings('UMID', '20200101', '%', {'123': [('202001010100', 50.0), ('202001010200', 60.0)]})
+        prec = os.path.join(er_storico.OUT, 'ER', 'PREC', 'PREC-2020-01.json.gz')
+        umid = os.path.join(er_storico.OUT, 'ER', 'UMID', 'UMID-2020-01.json.gz')
+        os.makedirs(os.path.dirname(prec))
+        with gzip.open(prec, 'wt', encoding='utf-8') as f:
+            json.dump({'123': {'k': 'sum', 'u': 'mm', 'giorni': {'20200101': [9.9, 24]}}}, f)
+        with mock.patch.object(history, 'BASE', self.tmp), \
+                mock.patch.object(history, 'LIVE_FROM', {'ER': '20200103', 'MAR_ER': '20200103'}):
+            self.assertEqual(er_letture.fill_daily('2020-01', '2020-01'), 3)
+            self.assertEqual(comune.load_json(prec), {
+                '123': {'k': 'sum', 'u': 'mm', 'giorni': {'20200101': [9.9, 24], '20200102': [4.0, 1]}},
+                'A_X': {'k': 'sum', 'u': 'mm', 'giorni': {'20200101': [2.0, 1]}}})
+            self.assertEqual(comune.load_json(umid),
+                             {'123': {'k': 'band', 'u': '%', 'giorni': {'20200101': [50.0, 60.0, 55.0, 2]}}})
+            self.assertEqual(er_letture.fill_daily('2020-01', '2020-01'), 0)
 
     def test_month_end(self):
         self.assertEqual([er_letture.month_end(m) for m in ('2020-02', '2021-02', '2020-12')],

@@ -10,7 +10,11 @@
 # I mesi fatti sono in .tracking/er_letture.json e non si rifanno. L'ora fra le 00 e l'01 del primo giorno
 # di un mese sta nel file del mese prima: il primo mese di un giro legge anche quello.
 #
-# Uso: python3 er_letture.py [--da 2006-01] [--a 2026-10]
+# Con --giornalieri aggiunge ai giornalieri di er_storico/ i giorni-stazione che ci sono nelle letture e
+# mancano li', calcolati come in history.py, fino a history.LIVE_FROM (dopo li calcola history.py
+# dall'archivio). I giorni che ci sono gia' restano come sono.
+#
+# Uso: python3 er_letture.py [--da 2006-01] [--a 2026-10] [--giornalieri]
 
 import argparse
 import datetime
@@ -22,6 +26,7 @@ import time
 import comune
 import dati_mare
 import er_storico
+import history
 
 STATE_PATH = os.path.join(er_storico.BASE, '.tracking', 'er_letture.json')
 UNITS = {'ER': dati_mare.ER_LAND_UNITS, 'MAR_ER': dati_mare.UNITS}
@@ -145,14 +150,64 @@ def run(first, last):
         os.remove(tmp)
 
 
+def fill_daily(first, last):
+    ''' Completa i giornalieri dei mesi da first a last; ritorna i giorni-stazione aggiunti. '''
+    added = 0
+    for region in ('ER', 'MAR_ER'):
+        files = [{v: comune.day_files(os.path.join(p, v), v) for v in history.source_vars(p)}
+                 for _, p in history.sources_of(region)]
+        by_month = {}
+        for fm in files:
+            for by_day in fm.values():
+                for day in by_day:
+                    if day < history.LIVE_FROM[region]:
+                        by_month.setdefault(day[:6], set()).add(day)
+        for month in er_storico.months(first, last):
+            t, meta, new = time.time(), {}, {}
+            for day in sorted(by_month.get(month.replace('-', ''), ())):
+                for sc, per in history.day_record(region, files, day, meta).items():
+                    for var, agg in per.items():
+                        new.setdefault(var, {}).setdefault(sc, {})[day] = agg
+            if new:
+                n = merge_daily(region, month, new, meta)
+                added += n
+                print('%s %s: %d giorni-stazione (%.0fs)' % (region, month, n, time.time() - t), flush=True)
+    return added
+
+
+def merge_daily(region, month, new, meta):
+    ''' Aggiunge new = {grandezza: {stazione: {giorno: aggregato}}} ai file del mese di er_storico/ dove quei
+        giorni mancano; meta[stazione][grandezza] = [tipo, unita']. Ritorna quanti ne ha aggiunti. '''
+    out, added = {}, 0
+    for var, stations in new.items():
+        path = os.path.join(er_storico.OUT, region, var, '%s-%s.json.gz' % (var, month))
+        old, before = comune.load_json(path) or {}, added
+        for sc, days in stations.items():
+            kind, unit = meta[sc][var]
+            e = old.setdefault(sc, {'k': kind, 'u': unit, 'giorni': {}})
+            missing = {d: agg for d, agg in days.items() if d not in e['giorni']}
+            if e['k'] == kind and missing:
+                e['giorni'] = dict(sorted({**e['giorni'], **missing}.items()))
+                added += len(missing)
+        if added > before:
+            out[(region, var)] = old
+    er_storico.write_month(out, month)
+    return added
+
+
 def main():
     today = comune.now_solar().date()
     last = (today.replace(day=1) - datetime.timedelta(days=1)).strftime('%Y-%m')
     ap = argparse.ArgumentParser(description="Letture dell'archivio ARPAE nei file di ER e MAR_ER.")
     ap.add_argument('--da', default=er_storico.FIRST, help='primo mese AAAA-MM')
     ap.add_argument('--a', default=last, help='ultimo mese AAAA-MM')
+    ap.add_argument('--giornalieri', action='store_true', help='completa i giornalieri di er_storico/')
     a = ap.parse_args()
     t0 = time.time()
+    if a.giornalieri:
+        n = fill_daily(a.da, a.a)
+        print('Fatto in %.0fs: %d giorni-stazione' % (time.time() - t0, n))
+        return
     run(a.da, a.a)
     print('Fatto in %.0fs' % (time.time() - t0))
 

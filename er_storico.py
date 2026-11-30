@@ -5,7 +5,7 @@
 # (https://dati-simc.arpae.it/opendata/osservati/meteo/storico/AAAA-MM.json.gz). Si tengono solo gli
 # aggregati del giorno solare, calcolati come in history.py. Stazioni a terra -> ER (il codice dell'allerta
 # dove le coordinate coincidono, se no A_<nome>, come in dati_mare.py); boe e mareografi -> MAR_ER; fuori la
-# rete partecipativa rmap. Per stazione e grandezza un solo passo, l'istantaneo o il piu' breve.
+# rete partecipativa rmap. Per stazione, grandezza e giorno un solo passo, l'istantaneo o il piu' breve.
 #
 # Uscita: er_storico/<REGIONE>/<VAR>/<VAR>-<AAAA-MM>.json.gz =
 #         {stazione: {"k": tipo, "u": unita', "giorni": {"AAAAMMGG": aggregato}}}
@@ -105,18 +105,17 @@ def read_month(path, api, acc):
 
 
 def flush(acc, month, units):
-    ''' Aggregati dei giorni del mese (per stazione e grandezza il passo istantaneo o il piu' breve);
+    ''' Aggregati dei giorni del mese (per stazione, grandezza e giorno il passo istantaneo o il piu' breve);
         restano in acc i giorni dopo il mese. Ritorna {(regione, grandezza): {stazione: {...}}}. '''
     out, ym = {}, month.replace('-', '')
     for (region, sc, var), steps in acc.items():
-        step = min(steps)
         kind, unit, factor, mode = history.kind_of(var, units[region].get(var))
         giorni = {}
-        for day, d in steps[step].items():
-            if day[:6] == ym:
-                agg = d.aggregate(var, mode, factor)
-                if agg:
-                    giorni[day] = agg
+        for day in sorted({day for days in steps.values() for day in days if day[:6] == ym}):
+            step = min(s for s, days in steps.items() if day in days)
+            agg = steps[step][day].aggregate(var, mode, factor)
+            if agg:
+                giorni[day] = agg
         if giorni:
             out.setdefault((region, var), {})[sc] = {'k': kind, 'u': unit, 'giorni': giorni}
         for days in steps.values():
