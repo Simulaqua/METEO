@@ -36,14 +36,12 @@ class HistoryBase(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         self.base = os.path.join(self.tmp, 'base')
-        self.old = os.path.join(self.tmp, 'old_ven')
         self.out = os.path.join(self.tmp, 'out')
         self.cache = os.path.join(self.tmp, 'cache')
         os.makedirs(self.base)
-        os.makedirs(self.old)
-        for p in (mock.patch.object(history, 'BASE', self.base), mock.patch.object(history, 'OLD_VEN', self.old)):
-            p.start()
-            self.addCleanup(p.stop)
+        p = mock.patch.object(history, 'BASE', self.base)
+        p.start()
+        self.addCleanup(p.stop)
         self.addCleanup(shutil.rmtree, self.tmp, True)
 
     def parse(self, region):
@@ -182,51 +180,13 @@ class LevelsAndDischargeTest(HistoryBase):
         write_day(self.parse('PC_PO'), 'LIVIDRO', '20200101', {'A': (ts_list('20200101', [0]), [2.0])}, 'VALORE')
         self.assertEqual(history.discover_regions(), ['PC_PO'])
 
-    def test_veneto_levels_from_old_archive(self):
-        # i livelli del vecchio archivio ARPAV (dal 2022) e quelli nuovi finiscono nella stessa serie
-        write_day(self.old, 'LIVIDRO', '20220506', {'A': (ts_list('20220506', [0, 1]), [0.5, 0.7])}, 'VM')
-        write_day(self.parse('VEN'), 'LIVIDRO', '20220508', {'A': (ts_list('20220508', [0]), [0.9])}, 'VM')
+    def test_veneto_levels(self):
+        ven = self.parse('VEN')
+        write_day(ven, 'LIVIDRO', '20220506', {'A': (ts_list('20220506', [0, 1]), [0.5, 0.7])}, 'VM')
+        write_day(ven, 'LIVIDRO', '20220508', {'A': (ts_list('20220508', [0]), [0.9])}, 'VM')
         self.run_region('VEN')
         s = self.station('VEN', 'A')
         self.assertEqual((s['d0'], s['lm'], s['hl']), ('20220506', [0.6, None, 0.9], [2, None, 1]))
-
-
-class VenetoOverlapTest(HistoryBase):
-    def test_more_hours_wins_never_a_mix(self):
-        # vecchio: 5 ore (somma 5.0); nuovo: 3 ore (somma 9.0) -> vince il vecchio per intero
-        write_day(self.old, 'PREC', '20200101', {'A': (ts_list('20200101', range(5)), [1.0] * 5)}, 'VM')
-        write_day(self.parse('VEN'), 'PREC', '20200101', {'A': (ts_list('20200101', range(3)), [3.0] * 3)}, 'VM')
-        # 20200102: il nuovo ha piu' ore
-        write_day(self.old, 'PREC', '20200102', {'A': (ts_list('20200102', range(2)), [1.0] * 2)}, 'VM')
-        write_day(self.parse('VEN'), 'PREC', '20200102', {'A': (ts_list('20200102', range(4)), [2.0] * 4)}, 'VM')
-        days, _ = self.run_region('VEN')
-        self.assertEqual(days['20200101']['A']['PREC'], [5.0, 5])
-        self.assertEqual(days['20200102']['A']['PREC'], [8.0, 4])
-
-    def test_tie_goes_to_newer_source(self):
-        write_day(self.old, 'PREC', '20200101', {'A': (ts_list('20200101', range(2)), [1.0] * 2)}, 'VM')
-        write_day(self.parse('VEN'), 'PREC', '20200101', {'A': (ts_list('20200101', range(2)), [2.0] * 2)}, 'VM')
-        days, _ = self.run_region('VEN')
-        self.assertEqual(days['20200101']['A']['PREC'], [4.0, 2])
-
-    def test_temp_tie_goes_to_newer_source(self):
-        write_day(self.old, 'TEMP', '20200101', {'A': (ts_list('20200101', range(3)), [10.0] * 3)}, 'VM')
-        write_day(self.parse('VEN'), 'TEMP', '20200101', {'A': (ts_list('20200101', range(3)), [20.0] * 3)}, 'VM')
-        days, _ = self.run_region('VEN')
-        self.assertEqual(days['20200101']['A']['TEMP'], [20.0, 20.0, 20.0, 3])
-
-    def test_temp_overlap_is_per_variable(self):
-        write_day(self.old, 'TEMP', '20200101', {'A': (ts_list('20200101', range(6)), [10.0] * 6)}, 'VM')
-        write_day(self.parse('VEN'), 'TEMP', '20200101', {'A': (ts_list('20200101', range(2)), [20.0] * 2)}, 'VM')
-        write_day(self.parse('VEN'), 'PREC', '20200101', {'A': (ts_list('20200101', range(2)), [1.0] * 2)}, 'VM')
-        days, _ = self.run_region('VEN')
-        self.assertEqual(days['20200101']['A'], {'PREC': [2.0, 2], 'TEMP': [10.0, 10.0, 10.0, 6]})
-
-    def test_old_only_and_new_only_days_join(self):
-        write_day(self.old, 'PREC', '20200101', {'A': (ts_list('20200101', [0]), [1.0])}, 'VM')
-        write_day(self.parse('VEN'), 'PREC', '20200102', {'A': (ts_list('20200102', [0]), [2.0])}, 'VM')
-        self.run_region('VEN')
-        self.assertEqual(self.station('VEN', 'A')['p'], [1.0, 2.0])
 
     def test_er_readings_before_the_live_download_skipped(self):
         for day in ('20200101', history.LIVE_FROM['ER']):
@@ -244,11 +204,6 @@ class DiscoverTest(HistoryBase):
         os.makedirs(os.path.join(self.base, 'ER', 'data-parsed', 'PREC_TYPE'))  # i codici no
         os.makedirs(os.path.join(self.base, 'tests'))
         self.assertEqual(history.discover_regions(), ['LOM', 'PIE'])
-
-    def test_ven_found_through_old_archive_only(self):
-        os.makedirs(os.path.join(self.base, 'VEN'))             # la regione si cerca tra le cartelle di BASE
-        write_day(self.old, 'TEMP', '20200101', {'A': (ts_list('20200101', [0]), [1.0])}, 'VM')
-        self.assertEqual(history.discover_regions(), ['VEN'])
 
 
 class CacheAndOutputTest(HistoryBase):

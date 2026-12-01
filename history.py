@@ -14,8 +14,7 @@
 # "Ore con dato" misura la completezza a prescindere dalla cadenza; il sito marca i giorni e i mesi con
 # poche ore. Tutto passa da quality.py. Restano fuori i codici (PREC_TYPE): un codice non si media.
 #
-# Sorgenti: <regione>/data-parsed/ e, per il Veneto, anche l'archivio ARPAV di sola lettura (stesso
-# formato, dal 2022). Dove si sovrappongono vince il giorno con piu' ore di dato.
+# Sorgente: l'archivio, <regione>/data-parsed/.
 # Per il Veneto ci sono anche i giornalieri ufficiali ARPAV dal 2010 (arpav_storico/, di arpav_storico.py),
 # per l'Emilia-Romagna e il suo mare quelli dell'archivio ARPAE dal 2006 (er_storico/, di er_storico.py):
 # dove ci sono valgono loro; il mese in corso viene sempre dall'archivio. Le letture di ER e MAR_ER piu'
@@ -45,7 +44,6 @@ import comune
 import quality
 
 BASE = os.path.dirname(os.path.realpath(__file__))
-OLD_VEN = '/home/manuel/dati/arpav/live/data-parsed'          # archivio ARPAV (sola lettura)
 ARPAV_DIR = os.path.join(BASE, 'arpav_storico')               # giornalieri ARPAV dal 2010
 ER_DIR = os.path.join(BASE, 'er_storico')                     # giornalieri dall'archivio ARPAE dal 2006
 # primo giorno dello scarico in tempo reale; prima l'archivio ha le letture di er_letture.py, i cui
@@ -98,24 +96,24 @@ def record_unit(rec):
         u = s.get('UNITNM') or s.get('UNITCODE')
     return u
 
-def sources_of(region):
-    ''' Elenco (etichetta, cartella data-parsed) della regione, dal piu' vecchio al piu' recente. '''
-    out = []
-    if region == 'VEN' and os.path.isdir(OLD_VEN):
-        out.append(('old', OLD_VEN))
-    d = os.path.join(BASE, region, 'data-parsed')
-    if os.path.isdir(d):
-        out.append(('new', d))
-    return out
+def parsed_dir(region):
+    return os.path.join(BASE, region, 'data-parsed')
 
 def source_vars(path):
+    if not os.path.isdir(path):
+        return []
     return sorted(v for v in os.listdir(path)
                   if VAR_RE.match(v) and v not in SKIP_VARS and os.path.isdir(os.path.join(path, v)))
 
+def region_files(region):
+    ''' {variabile: {giorno: percorso}} dell'archivio della regione. '''
+    d = parsed_dir(region)
+    return {v: comune.day_files(os.path.join(d, v), v) for v in source_vars(d)}
+
 def discover_regions():
-    ''' Regioni-archivio con almeno una variabile in una delle fonti. '''
+    ''' Regioni-archivio con almeno una variabile. '''
     return [name for name in sorted(os.listdir(BASE))
-            if re.match(r'^[A-Z][A-Z_]*$', name) and any(source_vars(p) for _, p in sources_of(name))]
+            if re.match(r'^[A-Z][A-Z_]*$', name) and source_vars(parsed_dir(name))]
 
 def prevailing(xs):
     ''' Centro del settore (8, da N) con piu' letture. '''
@@ -201,25 +199,19 @@ def aggregate_or_skip(region, var, path, umid_path=None):
         return {}, {}
 
 def day_record(region, files, day, meta):
-    ''' Aggregati di un giorno da tutte le fonti: {scode: {variabile: aggregato}}; per ogni variabile e
-        stazione vince la fonte con piu' ore di dato (a parita', la piu' recente); le ore sono l'ultimo
-        campo dell'aggregato. files = [{var: {giorno: percorso}}, ...]; meta (tipo e unita' per stazione e
-        variabile) si aggiorna. '''
+    ''' Aggregati di un giorno: {scode: {variabile: aggregato}}; files da region_files; meta (tipo e unita'
+        per stazione e variabile) si aggiorna. '''
     res = {}
-    for fm in files:
-        for var, by_day in fm.items():
-            if day not in by_day:
-                continue
-            umid = fm.get('UMID', {}).get(day) if var == 'TEMP' else None
-            aggs, units = aggregate_or_skip(region, var, by_day[day], umid)
-            for scode, dd in aggs.items():
-                v = dd.get(day)
-                if not v:
-                    continue
-                rec = res.setdefault(scode, {})
-                if var not in rec or v[-1] >= rec[var][-1]:
-                    rec[var] = v
-                    meta.setdefault(scode, {})[var] = units[scode]
+    for var, by_day in files.items():
+        if day not in by_day:
+            continue
+        umid = files.get('UMID', {}).get(day) if var == 'TEMP' else None
+        aggs, units = aggregate_or_skip(region, var, by_day[day], umid)
+        for scode, dd in aggs.items():
+            v = dd.get(day)
+            if v:
+                res.setdefault(scode, {})[var] = v
+                meta.setdefault(scode, {})[var] = units[scode]
     return res
 
 def load_cache(path):
@@ -240,13 +232,11 @@ def safe_name(scode):
 
 def process_region(region, cache_dir, full=False, verbose=False, today=None):
     ''' Ritorna (giorni, quanti rielaborati, meta) o None; today = giorno solare corrente AAAAMMGG. '''
-    srcs = sources_of(region)
-    files = [{v: comune.day_files(os.path.join(p, v), v) for v in source_vars(p)} for _, p in srcs]
+    files = region_files(region)
     start = LIVE_FROM.get(region, '')
     all_days = set()
-    for fm in files:
-        for by_day in fm.values():
-            all_days.update(d for d in by_day if d >= start)
+    for by_day in files.values():
+        all_days.update(d for d in by_day if d >= start)
     if not all_days:
         return None
     cpath = os.path.join(cache_dir, region + '.json')

@@ -57,8 +57,10 @@ Esiste anche un ramo `sources` con una copia del codice, aggiornata a mano.
   le cartelle che il Pi non usa (`tests/`, `docs/`) non si copiano. Un file tolto dal Mac non sparisce dal Pi.
 - Il crontab si cambia solo fra i marcatori `# >>> METEO` e `# <<< METEO`: `deploy.sh` sostituisce quel blocco e
   lascia tutte le altre righe. Mai `crontab <file>`: cancellerebbe le righe che non sono nostre.
-- Mai toccare `old/` (nel repository) ne' il vecchio sistema ARPAV sul Pi (`/home/manuel/arpav`, i suoi dati, le
-  sue 4 righe di cron fuori dal blocco): e' un progetto personale a parte, resta com'e'.
+- Mai toccare `old/` (nel repository) ne' il vecchio sistema ARPAV sul Pi (`/home/manuel/dati/arpav`, i suoi dati,
+  le sue righe di cron fuori dal blocco): e' un progetto personale a parte, resta com'e'. Nessun programma di
+  METEO lo legge, nemmeno lo Storico o il backup: le sue misure del Veneto dal 6 maggio 2022 al 4 luglio 2026 sono
+  state copiate una volta, il 1 dicembre 2026, in `VEN/data-parsed/`.
 - Non riscrivere in loco uno script che il cron sta eseguendo (bash lo legge mentre gira): usare un file
   temporaneo e `mv`, o intervenire a minuti liberi.
 
@@ -96,7 +98,7 @@ altre e passa da sola.
   scarta sentinelle e valori impossibili quando si legge (export, Storico, ogni nuovo aggregato). Un
   -999 della Lombardia una volta aveva falsato le piogge a 24 e 48 ore.
 - **Storico.** Si conta per giorno solare. Un giorno e' completo con almeno 20 ore con dato; un giorno senza dati e'
-  `null`, mai 0. Dove il vecchio archivio ARPAV e il nuovo si sovrappongono (Veneto) vince il giorno con piu' ore.
+  `null`, mai 0.
   Ogni notte si ricalcolano i giorni nuovi e gli ultimi 8 (`recover.py` puo' ricucire fino a 7 giorni indietro).
   Le viste sono Giorni, Mesi, Anni, Tabella; negli Anni un colore per anno.
 - **La stazione si apre in una finestra intera sotto la barra a schede.** Un pannello laterale e' stato provato

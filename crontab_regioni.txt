@@ -104,7 +104,7 @@ PYTHON=/usr/bin/python3
 35 3 * * * find $BASE/logs $BASE/*/logs -name '*.log' -mtime +1 -exec gzip -q {} \; 2>/dev/null
 
 # --- BACKUP sulla chiavetta USB (04:40: dopo la compressione dei log, prima del riavvio 05:50).
-# backup_usb.sh salva ogni notte una versione completa di METEO (senza site/, log, grezzi) e di ARPAV
+# backup_usb.sh salva ogni notte una versione completa di METEO (senza site/, log, grezzi)
 # in /mnt/usb/backup/AAAA-MM-GG/ e tiene le ultime 30; i file uguali sono hard link. Chiavetta non
 # montata: non scrive nulla. Mai due insieme (flock nello script). Controllo: ~/METEO/check_size.sh.
 40 4 * * * mkdir -p $BASE/logs && /bin/bash $BASE/backup_usb.sh >> $BASE/logs/backup-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1

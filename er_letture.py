@@ -154,14 +154,12 @@ def fill_daily(first, last):
     ''' Completa i giornalieri dei mesi da first a last; ritorna i giorni-stazione aggiunti. '''
     added = 0
     for region in ('ER', 'MAR_ER'):
-        files = [{v: comune.day_files(os.path.join(p, v), v) for v in history.source_vars(p)}
-                 for _, p in history.sources_of(region)]
+        files = history.region_files(region)
         by_month = {}
-        for fm in files:
-            for by_day in fm.values():
-                for day in by_day:
-                    if day < history.LIVE_FROM[region]:
-                        by_month.setdefault(day[:6], set()).add(day)
+        for by_day in files.values():
+            for day in by_day:
+                if day < history.LIVE_FROM[region]:
+                    by_month.setdefault(day[:6], set()).add(day)
         for month in er_storico.months(first, last):
             t, meta, new = time.time(), {}, {}
             for day in sorted(by_month.get(month.replace('-', ''), ())):

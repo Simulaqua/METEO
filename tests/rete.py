@@ -66,8 +66,6 @@ BACKUP_ARCHIVE = ['VEN/data-parsed/TEMP/TEMP-2026110%d.json' % day for day in ra
 BACKUP_OTHERS = ['site/index.html', 'logs/x.log', 'VEN/data-downloaded/x.csv', 'radar_out/x.png',
                  'history_out/VEN/x.json', 'history_cache/VEN.json', '.tracking/last_data_hash', '.history.lock',
                  '.tracking/stato.json.tmp']
-ARPAV_ARCHIVE = ['live/data-parsed/TEMP/TEMP-20261101.json']
-ARPAV_OTHERS = ['live/logs/x.log', 'live/data-downloaded/x.csv']
 DEPLOY_TREE = ['dati_veneto.py', 'comune.py', 'publish.sh', 'crontab_regioni.txt', 'site/index.html', 'site/radar.js',
                'site/stile.css', 'site/comune.js',
                'site/VEN/stations.geojson', 'site/.git/HEAD', 'VEN/zero_idrometrici.json', 'LOM/zero_idrometrici.json',
@@ -534,8 +532,7 @@ def backup_run(root, name, **extra):
     project = os.path.join(root, 'progetto')
     dest = os.path.join(root, 'usb', 'backup')
     env = bash_env(root, BACKUP_MNT=os.path.join(root, 'usb'), BACKUP_DEST=dest,
-                   BACKUP_METEO=os.path.join(root, 'meteo'), BACKUP_ARPAV=os.path.join(root, 'arpav'),
-                   BACKUP_KEEP='30')
+                   BACKUP_METEO=os.path.join(root, 'meteo'), BACKUP_KEEP='30')
     env.update(extra)
     proc = run([os.path.join(project, 'backup_usb.sh')], project, env=env)
     stop = read_text(os.path.join(dest, '.rotazione-ferma'))
@@ -550,15 +547,13 @@ def backup_scenarios():
     vuoto del primo backup in assoluto."""
     with tempfile.TemporaryDirectory() as root:
         copy_programs(os.path.join(root, 'progetto'))
-        sources = [('METEO', 'meteo', BACKUP_ARCHIVE, BACKUP_OTHERS), ('arpav', 'arpav', ARPAV_ARCHIVE, ARPAV_OTHERS)]
-        for name, folder, archive, others in sources:
-            for path in archive + others:
-                write(os.path.join(root, folder, path), path.encode('utf-8'))
-            # nella versione precedente l'archivio ha la stessa ora di modifica: rsync lo collega
-            for path in archive:
-                target = os.path.join(root, 'usb', 'backup', '2026-11-01', name, path)
-                os.makedirs(os.path.dirname(target), exist_ok=True)
-                shutil.copy2(os.path.join(root, folder, path), target)
+        for path in BACKUP_ARCHIVE + BACKUP_OTHERS:
+            write(os.path.join(root, 'meteo', path), path.encode('utf-8'))
+        # nella versione precedente l'archivio ha la stessa ora di modifica: rsync lo collega
+        for path in BACKUP_ARCHIVE:
+            target = os.path.join(root, 'usb', 'backup', '2026-11-01', 'METEO', path)
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            shutil.copy2(os.path.join(root, 'meteo', path), target)
         runs = [backup_run(root, 'versione nuova', BACKUP_DAY='2026-11-02'),
                 backup_run(root, 'stesso giorno', BACKUP_DAY='2026-11-02'),
                 backup_run(root, 'rotazione', BACKUP_DAY='2026-11-03', BACKUP_KEEP='2')]
