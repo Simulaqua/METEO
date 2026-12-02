@@ -8,6 +8,7 @@
 #   backup   il backup notturno su chiavetta (backup_usb.sh), per 'Warning - backup off'
 #   history  l'ultimo giro riuscito dello Storico (publish_history.sh), per 'Warning - storico off'
 #   space    GB liberi e totali del Pi e della chiavetta, per 'Warning - spazio off' e 'Info - spazio'
+#   offsite  l'ultima versione copiata fuori casa dal Mac (copia_fuori_casa.py), per 'Warning - backup off'
 # Cambia solo quando i dati avanzano: non fa ripartire il push dei dati a ogni giro.
 #
 # Uso:   python3 status.py      (lavora nella sua cartella, il progetto)
@@ -21,13 +22,14 @@ import re
 BACKUP_ROOT = '/mnt/usb/backup'
 HISTORY_HASH = os.path.join('.tracking', 'last_history_hash')
 DISKS = (('sd', '/'), ('usb', '/mnt/usb'))
+OFFSITE_STAMP = os.path.join('.tracking', 'copia_fuori_casa')
 
 
-def build_status(site_dir, logs_dir, backup_root, history_hash, disks):
-    """{'latest', 'regions', 'backup', 'history', 'space'} dagli stations.geojson di site_dir, dal backup in
-    backup_root e dal suo ultimo log in logs_dir, dall'impronta dello Storico history_hash, dai dischi in
-    disks. Un geojson illeggibile si salta; uno di forma sbagliata ferma lo stato (publish.sh lo dice e
-    pubblica lo stesso)."""
+def build_status(site_dir, logs_dir, backup_root, history_hash, disks, offsite_stamp):
+    """{'latest', 'regions', 'backup', 'history', 'space', 'offsite'} dagli stations.geojson di site_dir, dal
+    backup in backup_root e dal suo ultimo log in logs_dir, dall'impronta dello Storico history_hash, dai
+    dischi in disks, dalla data della copia fuori casa in offsite_stamp. Un geojson illeggibile si salta;
+    uno di forma sbagliata ferma lo stato (publish.sh lo dice e pubblica lo stesso)."""
     out = {'latest': '', 'regions': {}}
     for path in glob.glob(os.path.join(site_dir, '*', 'stations.geojson')):
         try:
@@ -56,6 +58,7 @@ def build_status(site_dir, logs_dir, backup_root, history_hash, disks):
     out['backup'] = backup_status(logs_dir, backup_root)
     out['history'] = history_status(history_hash)
     out['space'] = space_status(disks)
+    out['offsite'] = offsite_status(offsite_stamp)
     return out
 
 
@@ -106,10 +109,21 @@ def space_status(disks):
     return out
 
 
+def offsite_status(stamp):
+    """L'ultima versione dell'archivio copiata fuori casa: 'AAAA-MM-GG', scritta sul Pi da copia_fuori_casa.py
+    dopo ogni copia riuscita; '' se non c'e' ancora o non e' una data."""
+    try:
+        with open(stamp, encoding='utf-8') as fp:
+            last = fp.read().strip()
+    except OSError:
+        last = ''
+    return {'last': last if re.match(r'^20\d\d-\d\d-\d\d$', last) else ''}
+
+
 def main():
     # percorsi relativi alla cartella del programma, da dovunque lo si lanci
     os.chdir(os.path.dirname(os.path.abspath(__file__)))
-    out = build_status('site', 'logs', BACKUP_ROOT, HISTORY_HASH, DISKS)
+    out = build_status('site', 'logs', BACKUP_ROOT, HISTORY_HASH, DISKS, OFFSITE_STAMP)
     if not out['latest']:
         return
     path = os.path.join('site', 'STATUS', 'status.json')

@@ -100,23 +100,24 @@ class TestStato(unittest.TestCase):
             for day in ('2026-11-04', '2026-11-05'):
                 os.makedirs(os.path.join(backup, day))
             out = status.build_status(site, logs, backup, os.path.join(folder, '.tracking', 'last_history_hash'),
-                                      ())
+                                      (), os.path.join(folder, '.tracking', 'copia_fuori_casa'))
         self.assertEqual(out['latest'], '2026-11-05T12:00')
         self.assertEqual(out['regions'], {'LAGHI': {'latest': '2026-11-05T12:00', 'n': 2, 'old': 1},
                                           'MAR_ER': {'latest': '2026-11-05T11:30', 'n': 2, 'old': 0}})
         self.assertEqual(out['backup'], {'last': '2026-11-05', 'warn': ['a', 'c'], 'info': 'fatto in 12s'})
         self.assertEqual(out['space'], {})
+        self.assertEqual(out['offsite'], {'last': ''})
 
     def test_stato_dello_storico(self):
         with tempfile.TemporaryDirectory() as folder:
             site, logs, backup = (os.path.join(folder, name) for name in ('site', 'logs', 'backup'))
             saved = os.path.join(folder, '.tracking', 'last_history_hash')
             # senza l'impronta dello Storico: nessun giro riuscito
-            self.assertEqual(status.build_status(site, logs, backup, saved, ())['history'], {'last': ''})
+            self.assertEqual(status.build_status(site, logs, backup, saved, (), '')['history'], {'last': ''})
             # l'ultimo giro riuscito è l'ora di modifica dell'impronta (al minuto), non il suo contenuto né adesso
             write(saved, 'da39a3ee5e6b4b0d3255bfef95601890afd80709\n')
             set_mtime(saved, datetime.datetime(2026, 11, 5, 7, 22, 41))
-            self.assertEqual(status.build_status(site, logs, backup, saved, ())['history'],
+            self.assertEqual(status.build_status(site, logs, backup, saved, (), '')['history'],
                              {'last': '2026-11-05T07:22'})
 
     def test_spazio_dei_dischi(self):
@@ -130,6 +131,16 @@ class TestStato(unittest.TestCase):
         with mock.patch.object(status.os, 'statvfs', side_effect=OSError(5, 'Input/output error')):
             self.assertEqual(status.space_status((('sd', '/'),)), {'sd': None})
 
+    def test_copia_fuori_casa(self):
+        with tempfile.TemporaryDirectory() as folder:
+            stamp = os.path.join(folder, 'copia_fuori_casa')
+            self.assertEqual(status.offsite_status(stamp), {'last': ''})
+            write(stamp, '2026-12-02\n')
+            self.assertEqual(status.offsite_status(stamp), {'last': '2026-12-02'})
+            # quello che non e' una data non vale come copia
+            write(stamp, 'rotto')
+            self.assertEqual(status.offsite_status(stamp), {'last': ''})
+
     def test_main_scrive_status_json(self):
         folder, copy = self.copy_of_status()
         write(os.path.join(folder, 'site', 'LAGHI', 'stations.geojson'),
@@ -139,6 +150,7 @@ class TestStato(unittest.TestCase):
         os.makedirs(os.path.join(folder, 'usb', '2026-11-05'))
         copy.BACKUP_ROOT = os.path.join(folder, 'usb')
         copy.DISKS = ()
+        write(os.path.join(folder, '.tracking', 'copia_fuori_casa'), '2026-11-05\n')
         write(os.path.join(folder, '.tracking', 'last_history_hash'), 'abc\n')
         set_mtime(os.path.join(folder, '.tracking', 'last_history_hash'), datetime.datetime(2026, 11, 5, 7, 22))
         # lanciato da un'altra cartella: lavora comunque nella sua
@@ -151,7 +163,7 @@ class TestStato(unittest.TestCase):
         expected = {'latest': '2026-11-05T12:00',
                     'regions': {'LAGHI': {'latest': '2026-11-05T12:00', 'n': 2, 'old': 1}},
                     'backup': {'last': '2026-11-05', 'warn': ['rotazione ferma'], 'info': 'fatto in 12s, è tutto'},
-                    'history': {'last': '2026-11-05T07:22'}, 'space': {}}
+                    'history': {'last': '2026-11-05T07:22'}, 'space': {}, 'offsite': {'last': '2026-11-05'}}
         with open(os.path.join(folder, 'site', 'STATUS', 'status.json'), 'rb') as fp:
             self.assertEqual(fp.read(), json.dumps(expected).encode('ascii'))
         # nessuna stazione con l'ultimo dato: nessun file
@@ -229,6 +241,33 @@ class TestAvviso(unittest.TestCase):
         # lo stato di un status.py di prima, senza lo spazio
         self.assertEqual(run_watchdog(code, {'latest': '2026-12-02T12:00'}),
                          (1, '::error title=spazio off::spazio non pubblicato\n'))
+
+    def test_avviso_backup_e_copia_fuori_casa(self):
+        code = watchdog_python('watchdog_backup.yml')
+        rome = zoneinfo.ZoneInfo('Europe/Rome')
+
+        def watch(offsite_days):
+            """Uscita e stampa con il backup di oggi e la copia fuori casa di offsite_days giorni fa ('' = nessuna
+            copia, None = uno stato senza la copia, di un status.py di prima); di nuovo se passa la mezzanotte."""
+            while True:
+                today = datetime.datetime.now(rome).date()
+                state = {'latest': '', 'backup': {'last': today.isoformat(), 'warn': []}}
+                if offsite_days == '':
+                    state['offsite'] = {'last': ''}
+                elif offsite_days is not None:
+                    state['offsite'] = {'last': (today - datetime.timedelta(days=offsite_days)).isoformat()}
+                result = run_watchdog(code, state)
+                if datetime.datetime.now(rome).date() == today:
+                    return result
+
+        # una settimana senza copia e' ancora normale (il Mac non e' sempre acceso), otto giorni no
+        for days, expected in ((1, (0, '::notice title=backup ok::ultima versione: oggi | fuori casa: ieri\n')),
+                               (7, (0, '::notice title=backup ok::ultima versione: oggi | fuori casa: 7 gg fa\n')),
+                               (8, (1, '::error title=backup off::fuori casa: 8 gg fa\n')),
+                               ('', (1, '::error title=backup off::nessuna copia fuori casa\n')),
+                               (None, (0, '::notice title=backup ok::ultima versione: oggi\n'))):
+            with self.subTest(giorni=days):
+                self.assertEqual(watch(days), expected)
 
     def test_resoconto_spazio(self):
         # sempre un giro fallito: GitHub manda la mail solo per quelli

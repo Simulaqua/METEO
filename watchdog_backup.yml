@@ -1,6 +1,7 @@
 # AVVISO 'Warning - backup off' (GitHub Actions): ogni mattina, mail se l'ultima versione sulla
 # chiavetta ha 2+ giorni (una notte saltata non basta), se manca, o se l'ultimo log di backup_usb.sh
-# ha etichette ERRORE/ATTENZIONE (righe 'LIVELLO: etichetta -- dettagli').
+# ha etichette ERRORE/ATTENZIONE (righe 'LIVELLO: etichetta -- dettagli'), o se la copia fuori casa
+# (copia_fuori_casa.py, dal Mac su iCloud) ha piu' di 7 giorni o non c'e'.
 # Schema comune (watchdog.yml = meteo, watchdog_backup.yml = backup, watchdog_storico.yml = storico,
 #   watchdog_spazio.yml e watchdog_spazio_mese.yml = spazio):
 #   - legge site/STATUS/status.json dal branch 'data' (scritto da publish.sh sul Pi)
@@ -35,6 +36,7 @@ jobs:
           import json, os, sys, time, datetime, urllib.request, zoneinfo
           AREA = 'backup'
           SOGLIA_GIORNI = 2
+          SOGLIA_FUORI = 7
 
           # --- comune a tutti gli avvisi ---
           def fine(motivi, stato):
@@ -55,7 +57,7 @@ jobs:
               fine(['status illeggibile'], '')
           adesso = datetime.datetime.now(zoneinfo.ZoneInfo('Europe/Rome')).replace(tzinfo=None)
 
-          # --- specifico: eta' dell'ultima versione + etichette dell'ultimo log ---
+          # --- specifico: eta' dell'ultima versione, etichette dell'ultimo log, copia fuori casa ---
           b = j.get('backup') or {}
           motivi = list(b.get('warn') or [])
           try:
@@ -66,5 +68,16 @@ jobs:
           except ValueError:
               stato = 'nessuna versione'
               motivi.insert(0, stato)
+          if 'offsite' in j:              # lo stato di un status.py che conosce la copia fuori casa
+              try:
+                  ultima = (j['offsite'] or {}).get('last') or ''
+                  giorni = (adesso.date() - datetime.date.fromisoformat(ultima)).days
+                  fuori = 'fuori casa: ' + {0: 'oggi', 1: 'ieri'}.get(giorni, '%d gg fa' % giorni)
+                  if giorni > SOGLIA_FUORI:
+                      motivi.append(fuori)
+              except ValueError:
+                  fuori = 'nessuna copia fuori casa'
+                  motivi.append(fuori)
+              stato += ' | ' + fuori
           fine(motivi, stato)
           PY

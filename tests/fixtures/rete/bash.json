@@ -403,7 +403,7 @@
    "giro": "primo giro",
    "pagina": [
     "100644 blob bf87427b48c29886eb12caf691fe4dc5c828d6b2\t.github/workflows/watchdog.yml",
-    "100644 blob 007e0770cb436efc11810e73b6a03866616b2ef7\t.github/workflows/watchdog_backup.yml",
+    "100644 blob 3648f78d16272389737ee711f0498901ff70b02d\t.github/workflows/watchdog_backup.yml",
     "100644 blob c6d0205c4b3da28671a8b670f89babd43aceaead\t.github/workflows/watchdog_spazio.yml",
     "100644 blob 41cc5d3d286c5f52943d73320ff76230a8f6cbaf\t.github/workflows/watchdog_spazio_mese.yml",
     "100644 blob 8e072729e89373bffc14d85274df16279c85ed31\t.github/workflows/watchdog_storico.yml",
@@ -432,6 +432,9 @@
      "last": ""
     },
     "latest": "2026-11-22T18:30",
+    "offsite": {
+     "last": ""
+    },
     "regions": {
      "INV_ER": {
       "latest": "2026-11-04T23:05",
@@ -465,7 +468,7 @@
    "tracking": {
     "data_push_fails": null,
     "last_data_hash": true,
-    "last_page_hash": "4cd99a901ea54f78507bd625d44dbf8419c70732"
+    "last_page_hash": "f0bbca8a600313b31e064aa1dc9b1f28f58bcd2b"
    },
    "uguale_al_sito": true
   },
@@ -559,7 +562,7 @@
    "giro": "invariato",
    "pagina": [
     "100644 blob bf87427b48c29886eb12caf691fe4dc5c828d6b2\t.github/workflows/watchdog.yml",
-    "100644 blob 007e0770cb436efc11810e73b6a03866616b2ef7\t.github/workflows/watchdog_backup.yml",
+    "100644 blob 3648f78d16272389737ee711f0498901ff70b02d\t.github/workflows/watchdog_backup.yml",
     "100644 blob c6d0205c4b3da28671a8b670f89babd43aceaead\t.github/workflows/watchdog_spazio.yml",
     "100644 blob 41cc5d3d286c5f52943d73320ff76230a8f6cbaf\t.github/workflows/watchdog_spazio_mese.yml",
     "100644 blob 8e072729e89373bffc14d85274df16279c85ed31\t.github/workflows/watchdog_storico.yml",
@@ -588,6 +591,9 @@
      "last": ""
     },
     "latest": "2026-11-22T18:30",
+    "offsite": {
+     "last": ""
+    },
     "regions": {
      "INV_ER": {
       "latest": "2026-11-04T23:05",
@@ -621,7 +627,7 @@
    "tracking": {
     "data_push_fails": null,
     "last_data_hash": true,
-    "last_page_hash": "4cd99a901ea54f78507bd625d44dbf8419c70732"
+    "last_page_hash": "f0bbca8a600313b31e064aa1dc9b1f28f58bcd2b"
    },
    "uguale_al_sito": true
   },
@@ -715,7 +721,7 @@
    "giro": "dato nuovo",
    "pagina": [
     "100644 blob bf87427b48c29886eb12caf691fe4dc5c828d6b2\t.github/workflows/watchdog.yml",
-    "100644 blob 007e0770cb436efc11810e73b6a03866616b2ef7\t.github/workflows/watchdog_backup.yml",
+    "100644 blob 3648f78d16272389737ee711f0498901ff70b02d\t.github/workflows/watchdog_backup.yml",
     "100644 blob c6d0205c4b3da28671a8b670f89babd43aceaead\t.github/workflows/watchdog_spazio.yml",
     "100644 blob 41cc5d3d286c5f52943d73320ff76230a8f6cbaf\t.github/workflows/watchdog_spazio_mese.yml",
     "100644 blob 8e072729e89373bffc14d85274df16279c85ed31\t.github/workflows/watchdog_storico.yml",
@@ -744,6 +750,9 @@
      "last": ""
     },
     "latest": "2026-11-22T18:30",
+    "offsite": {
+     "last": ""
+    },
     "regions": {
      "INV_ER": {
       "latest": "2026-11-04T23:05",
@@ -777,7 +786,7 @@
    "tracking": {
     "data_push_fails": null,
     "last_data_hash": true,
-    "last_page_hash": "4cd99a901ea54f78507bd625d44dbf8419c70732"
+    "last_page_hash": "f0bbca8a600313b31e064aa1dc9b1f28f58bcd2b"
    },
    "uguale_al_sito": true
   },
@@ -871,7 +880,7 @@
    "giro": "pagina cambiata",
    "pagina": [
     "100644 blob bf87427b48c29886eb12caf691fe4dc5c828d6b2\t.github/workflows/watchdog.yml",
-    "100644 blob 007e0770cb436efc11810e73b6a03866616b2ef7\t.github/workflows/watchdog_backup.yml",
+    "100644 blob 3648f78d16272389737ee711f0498901ff70b02d\t.github/workflows/watchdog_backup.yml",
     "100644 blob c6d0205c4b3da28671a8b670f89babd43aceaead\t.github/workflows/watchdog_spazio.yml",
     "100644 blob 41cc5d3d286c5f52943d73320ff76230a8f6cbaf\t.github/workflows/watchdog_spazio_mese.yml",
     "100644 blob 8e072729e89373bffc14d85274df16279c85ed31\t.github/workflows/watchdog_storico.yml",
@@ -900,6 +909,9 @@
      "last": ""
     },
     "latest": "2026-11-22T18:30",
+    "offsite": {
+     "last": ""
+    },
     "regions": {
      "INV_ER": {
       "latest": "2026-11-04T23:05",
@@ -933,7 +945,7 @@
    "tracking": {
     "data_push_fails": null,
     "last_data_hash": true,
-    "last_page_hash": "9c74844ee1ad8a4fd3df72de73719c22410aa373"
+    "last_page_hash": "750fcefe123409f240b2884b44afd01233396c83"
    },
    "uguale_al_sito": true
   },
@@ -1027,7 +1039,7 @@
    "giro": "stile cambiato",
    "pagina": [
     "100644 blob bf87427b48c29886eb12caf691fe4dc5c828d6b2\t.github/workflows/watchdog.yml",
-    "100644 blob 007e0770cb436efc11810e73b6a03866616b2ef7\t.github/workflows/watchdog_backup.yml",
+    "100644 blob 3648f78d16272389737ee711f0498901ff70b02d\t.github/workflows/watchdog_backup.yml",
     "100644 blob c6d0205c4b3da28671a8b670f89babd43aceaead\t.github/workflows/watchdog_spazio.yml",
     "100644 blob 41cc5d3d286c5f52943d73320ff76230a8f6cbaf\t.github/workflows/watchdog_spazio_mese.yml",
     "100644 blob 8e072729e89373bffc14d85274df16279c85ed31\t.github/workflows/watchdog_storico.yml",
@@ -1056,6 +1068,9 @@
      "last": ""
     },
     "latest": "2026-11-22T18:30",
+    "offsite": {
+     "last": ""
+    },
     "regions": {
      "INV_ER": {
       "latest": "2026-11-04T23:05",
@@ -1089,7 +1104,7 @@
    "tracking": {
     "data_push_fails": null,
     "last_data_hash": true,
-    "last_page_hash": "b0c36dcbbeaef18480df71952783717942c4d2e6"
+    "last_page_hash": "cdfd0e5c856b0e06ca908e1308f7f1486d13e09c"
    },
    "uguale_al_sito": true
   },
@@ -1183,7 +1198,7 @@
    "giro": "file della pagina mancante",
    "pagina": [
     "100644 blob bf87427b48c29886eb12caf691fe4dc5c828d6b2\t.github/workflows/watchdog.yml",
-    "100644 blob 007e0770cb436efc11810e73b6a03866616b2ef7\t.github/workflows/watchdog_backup.yml",
+    "100644 blob 3648f78d16272389737ee711f0498901ff70b02d\t.github/workflows/watchdog_backup.yml",
     "100644 blob c6d0205c4b3da28671a8b670f89babd43aceaead\t.github/workflows/watchdog_spazio.yml",
     "100644 blob 41cc5d3d286c5f52943d73320ff76230a8f6cbaf\t.github/workflows/watchdog_spazio_mese.yml",
     "100644 blob 8e072729e89373bffc14d85274df16279c85ed31\t.github/workflows/watchdog_storico.yml",
@@ -1211,6 +1226,9 @@
      "last": ""
     },
     "latest": "2026-11-22T18:30",
+    "offsite": {
+     "last": ""
+    },
     "regions": {
      "INV_ER": {
       "latest": "2026-11-04T23:05",
@@ -1244,7 +1262,7 @@
    "tracking": {
     "data_push_fails": null,
     "last_data_hash": true,
-    "last_page_hash": "b0c36dcbbeaef18480df71952783717942c4d2e6"
+    "last_page_hash": "cdfd0e5c856b0e06ca908e1308f7f1486d13e09c"
    },
    "uguale_al_sito": true
   },
@@ -1338,7 +1356,7 @@
    "giro": "testo spostato fra due file",
    "pagina": [
     "100644 blob bf87427b48c29886eb12caf691fe4dc5c828d6b2\t.github/workflows/watchdog.yml",
-    "100644 blob 007e0770cb436efc11810e73b6a03866616b2ef7\t.github/workflows/watchdog_backup.yml",
+    "100644 blob 3648f78d16272389737ee711f0498901ff70b02d\t.github/workflows/watchdog_backup.yml",
     "100644 blob c6d0205c4b3da28671a8b670f89babd43aceaead\t.github/workflows/watchdog_spazio.yml",
     "100644 blob 41cc5d3d286c5f52943d73320ff76230a8f6cbaf\t.github/workflows/watchdog_spazio_mese.yml",
     "100644 blob 8e072729e89373bffc14d85274df16279c85ed31\t.github/workflows/watchdog_storico.yml",
@@ -1367,6 +1385,9 @@
      "last": ""
     },
     "latest": "2026-11-22T18:30",
+    "offsite": {
+     "last": ""
+    },
     "regions": {
      "INV_ER": {
       "latest": "2026-11-04T23:05",
@@ -1400,7 +1421,7 @@
    "tracking": {
     "data_push_fails": null,
     "last_data_hash": true,
-    "last_page_hash": "70142a6c87367a94e52247c628fd78e4001e5888"
+    "last_page_hash": "f5993a53d91f584f080a3a574cceee987149a109"
    },
    "uguale_al_sito": true
   },
@@ -1494,7 +1515,7 @@
    "giro": "riferimento locale non pubblicato",
    "pagina": [
     "100644 blob bf87427b48c29886eb12caf691fe4dc5c828d6b2\t.github/workflows/watchdog.yml",
-    "100644 blob 007e0770cb436efc11810e73b6a03866616b2ef7\t.github/workflows/watchdog_backup.yml",
+    "100644 blob 3648f78d16272389737ee711f0498901ff70b02d\t.github/workflows/watchdog_backup.yml",
     "100644 blob c6d0205c4b3da28671a8b670f89babd43aceaead\t.github/workflows/watchdog_spazio.yml",
     "100644 blob 41cc5d3d286c5f52943d73320ff76230a8f6cbaf\t.github/workflows/watchdog_spazio_mese.yml",
     "100644 blob 8e072729e89373bffc14d85274df16279c85ed31\t.github/workflows/watchdog_storico.yml",
@@ -1522,6 +1543,9 @@
      "last": ""
     },
     "latest": "2026-11-22T18:30",
+    "offsite": {
+     "last": ""
+    },
     "regions": {
      "INV_ER": {
       "latest": "2026-11-04T23:05",
@@ -1555,7 +1579,7 @@
    "tracking": {
     "data_push_fails": null,
     "last_data_hash": true,
-    "last_page_hash": "70142a6c87367a94e52247c628fd78e4001e5888"
+    "last_page_hash": "f5993a53d91f584f080a3a574cceee987149a109"
    },
    "uguale_al_sito": true
   },
@@ -1649,7 +1673,7 @@
    "giro": "lock occupato",
    "pagina": [
     "100644 blob bf87427b48c29886eb12caf691fe4dc5c828d6b2\t.github/workflows/watchdog.yml",
-    "100644 blob 007e0770cb436efc11810e73b6a03866616b2ef7\t.github/workflows/watchdog_backup.yml",
+    "100644 blob 3648f78d16272389737ee711f0498901ff70b02d\t.github/workflows/watchdog_backup.yml",
     "100644 blob c6d0205c4b3da28671a8b670f89babd43aceaead\t.github/workflows/watchdog_spazio.yml",
     "100644 blob 41cc5d3d286c5f52943d73320ff76230a8f6cbaf\t.github/workflows/watchdog_spazio_mese.yml",
     "100644 blob 8e072729e89373bffc14d85274df16279c85ed31\t.github/workflows/watchdog_storico.yml",
@@ -1678,6 +1702,9 @@
      "last": ""
     },
     "latest": "2026-11-22T18:30",
+    "offsite": {
+     "last": ""
+    },
     "regions": {
      "INV_ER": {
       "latest": "2026-11-04T23:05",
@@ -1711,7 +1738,7 @@
    "tracking": {
     "data_push_fails": null,
     "last_data_hash": false,
-    "last_page_hash": "70142a6c87367a94e52247c628fd78e4001e5888"
+    "last_page_hash": "f5993a53d91f584f080a3a574cceee987149a109"
    },
    "uguale_al_sito": false
   },
@@ -1805,7 +1832,7 @@
    "giro": "remoto spostato 1",
    "pagina": [
     "100644 blob bf87427b48c29886eb12caf691fe4dc5c828d6b2\t.github/workflows/watchdog.yml",
-    "100644 blob 007e0770cb436efc11810e73b6a03866616b2ef7\t.github/workflows/watchdog_backup.yml",
+    "100644 blob 3648f78d16272389737ee711f0498901ff70b02d\t.github/workflows/watchdog_backup.yml",
     "100644 blob c6d0205c4b3da28671a8b670f89babd43aceaead\t.github/workflows/watchdog_spazio.yml",
     "100644 blob 41cc5d3d286c5f52943d73320ff76230a8f6cbaf\t.github/workflows/watchdog_spazio_mese.yml",
     "100644 blob 8e072729e89373bffc14d85274df16279c85ed31\t.github/workflows/watchdog_storico.yml",
@@ -1834,6 +1861,9 @@
      "last": ""
     },
     "latest": "2026-11-22T18:30",
+    "offsite": {
+     "last": ""
+    },
     "regions": {
      "INV_ER": {
       "latest": "2026-11-04T23:05",
@@ -1867,7 +1897,7 @@
    "tracking": {
     "data_push_fails": "1",
     "last_data_hash": false,
-    "last_page_hash": "70142a6c87367a94e52247c628fd78e4001e5888"
+    "last_page_hash": "f5993a53d91f584f080a3a574cceee987149a109"
    },
    "uguale_al_sito": false
   },
@@ -1961,7 +1991,7 @@
    "giro": "remoto spostato 2",
    "pagina": [
     "100644 blob bf87427b48c29886eb12caf691fe4dc5c828d6b2\t.github/workflows/watchdog.yml",
-    "100644 blob 007e0770cb436efc11810e73b6a03866616b2ef7\t.github/workflows/watchdog_backup.yml",
+    "100644 blob 3648f78d16272389737ee711f0498901ff70b02d\t.github/workflows/watchdog_backup.yml",
     "100644 blob c6d0205c4b3da28671a8b670f89babd43aceaead\t.github/workflows/watchdog_spazio.yml",
     "100644 blob 41cc5d3d286c5f52943d73320ff76230a8f6cbaf\t.github/workflows/watchdog_spazio_mese.yml",
     "100644 blob 8e072729e89373bffc14d85274df16279c85ed31\t.github/workflows/watchdog_storico.yml",
@@ -1990,6 +2020,9 @@
      "last": ""
     },
     "latest": "2026-11-22T18:30",
+    "offsite": {
+     "last": ""
+    },
     "regions": {
      "INV_ER": {
       "latest": "2026-11-04T23:05",
@@ -2023,7 +2056,7 @@
    "tracking": {
     "data_push_fails": "2",
     "last_data_hash": false,
-    "last_page_hash": "70142a6c87367a94e52247c628fd78e4001e5888"
+    "last_page_hash": "f5993a53d91f584f080a3a574cceee987149a109"
    },
    "uguale_al_sito": false
   },
@@ -2076,7 +2109,7 @@
    "giro": "remoto spostato 3",
    "pagina": [
     "100644 blob bf87427b48c29886eb12caf691fe4dc5c828d6b2\t.github/workflows/watchdog.yml",
-    "100644 blob 007e0770cb436efc11810e73b6a03866616b2ef7\t.github/workflows/watchdog_backup.yml",
+    "100644 blob 3648f78d16272389737ee711f0498901ff70b02d\t.github/workflows/watchdog_backup.yml",
     "100644 blob c6d0205c4b3da28671a8b670f89babd43aceaead\t.github/workflows/watchdog_spazio.yml",
     "100644 blob 41cc5d3d286c5f52943d73320ff76230a8f6cbaf\t.github/workflows/watchdog_spazio_mese.yml",
     "100644 blob 8e072729e89373bffc14d85274df16279c85ed31\t.github/workflows/watchdog_storico.yml",
@@ -2105,6 +2138,9 @@
      "last": ""
     },
     "latest": "2026-11-22T18:30",
+    "offsite": {
+     "last": ""
+    },
     "regions": {
      "INV_ER": {
       "latest": "2026-11-04T23:05",
@@ -2138,7 +2174,7 @@
    "tracking": {
     "data_push_fails": "3",
     "last_data_hash": false,
-    "last_page_hash": "70142a6c87367a94e52247c628fd78e4001e5888"
+    "last_page_hash": "f5993a53d91f584f080a3a574cceee987149a109"
    },
    "uguale_al_sito": false
   },
@@ -2232,7 +2268,7 @@
    "giro": "remoto rimesso",
    "pagina": [
     "100644 blob bf87427b48c29886eb12caf691fe4dc5c828d6b2\t.github/workflows/watchdog.yml",
-    "100644 blob 007e0770cb436efc11810e73b6a03866616b2ef7\t.github/workflows/watchdog_backup.yml",
+    "100644 blob 3648f78d16272389737ee711f0498901ff70b02d\t.github/workflows/watchdog_backup.yml",
     "100644 blob c6d0205c4b3da28671a8b670f89babd43aceaead\t.github/workflows/watchdog_spazio.yml",
     "100644 blob 41cc5d3d286c5f52943d73320ff76230a8f6cbaf\t.github/workflows/watchdog_spazio_mese.yml",
     "100644 blob 8e072729e89373bffc14d85274df16279c85ed31\t.github/workflows/watchdog_storico.yml",
@@ -2261,6 +2297,9 @@
      "last": ""
     },
     "latest": "2026-11-22T18:30",
+    "offsite": {
+     "last": ""
+    },
     "regions": {
      "INV_ER": {
       "latest": "2026-11-04T23:05",
@@ -2294,7 +2333,7 @@
    "tracking": {
     "data_push_fails": null,
     "last_data_hash": true,
-    "last_page_hash": "70142a6c87367a94e52247c628fd78e4001e5888"
+    "last_page_hash": "f5993a53d91f584f080a3a574cceee987149a109"
    },
    "uguale_al_sito": true
   },
@@ -2390,7 +2429,7 @@
    "giro": "status.py fermo",
    "pagina": [
     "100644 blob bf87427b48c29886eb12caf691fe4dc5c828d6b2\t.github/workflows/watchdog.yml",
-    "100644 blob 007e0770cb436efc11810e73b6a03866616b2ef7\t.github/workflows/watchdog_backup.yml",
+    "100644 blob 3648f78d16272389737ee711f0498901ff70b02d\t.github/workflows/watchdog_backup.yml",
     "100644 blob c6d0205c4b3da28671a8b670f89babd43aceaead\t.github/workflows/watchdog_spazio.yml",
     "100644 blob 41cc5d3d286c5f52943d73320ff76230a8f6cbaf\t.github/workflows/watchdog_spazio_mese.yml",
     "100644 blob 8e072729e89373bffc14d85274df16279c85ed31\t.github/workflows/watchdog_storico.yml",
@@ -2420,6 +2459,9 @@
      "last": ""
     },
     "latest": "2026-11-22T18:30",
+    "offsite": {
+     "last": ""
+    },
     "regions": {
      "INV_ER": {
       "latest": "2026-11-04T23:05",
@@ -2453,7 +2495,7 @@
    "tracking": {
     "data_push_fails": null,
     "last_data_hash": true,
-    "last_page_hash": "e3c9537adc7f627f6c7efc8f1b3844094b85d205"
+    "last_page_hash": "62f9632bf2bc0741306faea63fb0a70e43d248fa"
    },
    "uguale_al_sito": true
   }

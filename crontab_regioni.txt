@@ -115,6 +115,11 @@ PYTHON=/usr/bin/python3
 # montata: non scrive nulla. Mai due insieme (flock nello script). Controllo: ~/METEO/check_size.sh.
 40 4 * * * mkdir -p $BASE/logs && /bin/bash $BASE/backup_usb.sh >> $BASE/logs/backup-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
 
+# --- COPIA FUORI CASA (04:55, dopo il backup: flock aspetta che finisca): copia_fuori_casa.py prepara in
+# /mnt/usb/archivio/ i pacchi per cartella e mese dell'ultima versione; il Mac li porta su iCloud quando e'
+# acceso (copia_fuori_casa.py scarica, launchd).
+55 4 * * * mkdir -p $BASE/logs && flock -w 2400 $BASE/.backup.lock $PYTHON $BASE/copia_fuori_casa.py prepara >> $BASE/logs/copia-fuori-casa-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
+
 # --- STORICO LUNGO (07:20): history.py riassume ogni grandezza dell'archivio in valori giornalieri (per
 # il Veneto anche i giornalieri ARPAV dal 2010, per l'Emilia-Romagna quelli ARPAE dal 2006) e
 # publish_history.sh li pubblica sul branch 'history' (scheda "Storico"). Rielabora i giorni nuovi e gli
