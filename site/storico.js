@@ -875,9 +875,27 @@ function hvYearsHtml(h, v, i0, i1){
   return '<span class="hv-yl">Stessi giorni negli altri anni</span><span class="hv-ys">' + ys[0].y + ' ' +
     svg + ' ' + ys[ys.length - 1].y + '</span><span class="hv-yc">' + cap + '</span>';
 }
+// Mentre si zooma o si sposta col mouse o le dita, le righe sotto il grafico non cambiano altezza (il grafico
+// non salta sotto il puntatore): compaiono, spariscono o vanno a capo a gesto finito.
+let hvBusyUntil = 0, hvSettle = null;
+function hvBusy(){
+  hvBusyUntil = Date.now() + 400;
+  clearTimeout(hvSettle);
+  hvSettle = setTimeout(() => {
+    hvBusyUntil = 0;
+    el('hvSum').style.height = '';
+    el('hvSum').classList.remove('hv-hold');
+    hvPeriodSync();
+  }, 400);
+}
 function hvPeriodSync(){
   const h = histData, w = histU && histU._win, sum = el('hvSum'), yrs = el('hvYears');
   if(histView !== 'giorni' || !h || !h.n || !w){ sum.hidden = yrs.hidden = true; return; }
+  const busy = Date.now() < hvBusyUntil;
+  if(busy && !sum.hidden && !sum.style.height){
+    sum.style.height = sum.getBoundingClientRect().height + 'px';
+    sum.classList.add('hv-hold');
+  }
   const { i0, i1 } = hvWinDays(h, w), s = hvSpan(h);
   [['hvFrom', i0], ['hvTo', i1]].forEach(([id, i]) => {
     const f = el(id);
@@ -887,8 +905,12 @@ function hvPeriodSync(){
   });
   sum.innerHTML = hvSumHtml(h, histVar, i0, i1);
   sum.hidden = false;
-  yrs.innerHTML = hvYearsHtml(h, histVar, i0, i1);
-  yrs.hidden = !yrs.innerHTML;
+  const years = hvYearsHtml(h, histVar, i0, i1);
+  if(busy && yrs.hidden) return;                                     // compare a gesto finito
+  if(busy && !years){ yrs.style.visibility = 'hidden'; return; }     // il suo posto resta fino a gesto finito
+  yrs.style.visibility = '';
+  yrs.innerHTML = years;
+  yrs.hidden = !years;
 }
 // Un campo cambiato: mentre si scrive una data fuori dai dati (l'anno a meta': 0002, 0020...) si aspetta;
 // uscendo dal campo (final) va al primo o all'ultimo giorno. «dal» dopo «al» (o il contrario) sposta anche
@@ -925,13 +947,14 @@ function hvZoom(u){
     return Math.min(fw, Math.max(Math.min(HV_MINW, fw), w));
   };
   const val = x => win().min + x / W() * (win().max - win().min);
+  const move = (mn, mx) => { hvBusy(); return hvSetWin(u, mn, mx, true); };       // un gesto: vedi hvBusy
   const zoomAt = (x, k) => {
     const v = val(x), w = clampW((win().max - win().min) * k), mn = v - x / W() * w;
-    return hvSetWin(u, mn, mn + w, true);
+    return move(mn, mn + w);
   };
   const shift = px => {
     const s = win(), d = px / W() * (s.max - s.min);
-    return hvSetWin(u, s.min + d, s.max + d, true);
+    return move(s.min + d, s.max + d);
   };
   let gest = null;
   // Un gesto della rotellina (scatti a meno di 300 ms l'uno dall'altro) resta di chi l'ha preso: il grafico
@@ -1002,10 +1025,10 @@ function hvZoom(u){
     if(p){ p.x = e.clientX; p.y = e.clientY; }
     if(u._pinch && pts.size >= 2){
       const g = two(), P = u._pinch, w = clampW((P.w.max - P.w.min) * P.d / g.d), mn = P.v - g.m / W() * w;
-      hvSetWin(u, mn, mn + w, true);
+      move(mn, mn + w);
     } else if(drag && e.pointerId === drag.id){
       const s = drag.w, d = (e.clientX - drag.x) / W() * (s.max - s.min);
-      hvSetWin(u, s.min - d, s.max - d, true);
+      move(s.min - d, s.max - d);
     }
   });
   const up = e => {
@@ -1043,7 +1066,7 @@ function hvZoom(u){
     e.preventDefault();
     if(!gest || pts.size || !(e.scale > 0)) return;
     const w = clampW((gest.w.max - gest.w.min) / e.scale), mn = gest.v - gest.x / W() * w;
-    hvSetWin(u, mn, mn + w, true);
+    move(mn, mn + w);
   });
   o.addEventListener('gestureend', e => { e.preventDefault(); gest = null; });
 }

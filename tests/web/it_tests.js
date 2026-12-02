@@ -2003,6 +2003,18 @@
           eq('Altri anni: al passaggio giorni e valore', bars().length ? bars()[0].textContent : null,
              '25 apr – 25 mag ' + Y0 + ': ' + f1(exp[0].t) + ' mm');
           noOverflow('Altri anni, 21 anni');
+          {                                                          // zoom col puntatore in basso: il grafico non salta sotto il puntatore
+            await setF(from, '2023-06-01'); await setF(to, '2024-05-25');      // 360 giorni: la riga c'e'
+            const h0 = R(histU.root).height, ro = R(histU.over), x = ro.left + ro.width / 2, y = ro.bottom - 8;
+            histU.over.dispatchEvent(new WheelEvent('wheel', { deltaY:300, deltaMode:0, clientX:x, clientY:y, bubbles:true,
+                                                               cancelable:true }));
+            const days = (histU._win.max - histU._win.min) / 86400;                // uPlot applica la scala al giro dopo
+            await until(() => Math.abs(R(histU.root).height - h0) >= 1, 250);
+            log(days > 367 && Math.abs(R(histU.root).height - h0) < 1, 'Altri anni: oltre l\'anno, mentre si zooma il grafico resta alto uguale',
+                JSON.stringify([Math.round(days), h0, R(histU.root).height]));
+            await sleep(700);
+            log(!vis(el('hvYears')), 'Altri anni: a zoom finito la riga se ne va', '');
+          }
           await setF(from, '2013-04-25'); await setF(to, '2013-05-25');
           eq('Altri anni: periodo in un anno incompleto', txt('.hv-yc'), '2013 incompleto · media ' + f1(mean) + ' mm');
           await setF(from, '2023-12-20'); await setF(to, '2024-01-10');
@@ -2538,12 +2550,17 @@
       log(ins(pd) && R(el('hvChart')).top - R(pd).bottom <= 12, 'Storico/Giorni: il grafico subito sotto le date',
           pd ? JSON.stringify([R(pd).bottom, R(el('hvChart')).top]) : '');
       const bar = document.querySelector('.hv-bar'), chips = [...el('vars').children].filter(vis);
-      log(phone || !chips.some(c => R(c).right > R(bar).left + 0.5 && R(c).top < R(bar).bottom),
+      const meet = (a, b) => a.right > b.left + 0.5 && a.left < b.right - 0.5 && a.bottom > b.top + 0.5 && a.top < b.bottom - 0.5;
+      log(phone || !chips.some(c => meet(R(c), R(bar))),
           'Storico: le variabili non coprono la barra dello Storico', JSON.stringify(chips.map(c => Math.round(R(c).right))));
     }
+    // schermo stretto (721-900 px): Giorni, Mesi... e i periodi in una riga loro, sotto variabili e tempi
+    const hvb = document.querySelector('.hv-bar'), own = vis(hvb) && R(hvb).top >= R(el('vars')).bottom - 1;
+    if(!phone && innerWidth <= 900) log(own, 'Storico, schermo stretto: i comandi dello Storico in una riga loro',
+                                        JSON.stringify([R(hvb).top, R(el('vars')).bottom]));
     M.storico = gap(vis(el('hvPeriod')) ? 'hvPeriod' : 'hvChart');
-    if(!phone) log(M.storico <= 75, 'Storico (Valdagno): ' + (vis(el('hvPeriod')) ? 'date' : 'grafico') + ' a ' + M.storico +
-                   ' px dalla barra delle schede (al massimo 75)', M.storico);
+    if(!phone) log(M.storico <= 75 + (own ? 30 : 0), 'Storico (Valdagno): ' + (vis(el('hvPeriod')) ? 'date' : 'grafico') + ' a ' +
+                   M.storico + ' px dalla barra delle schede (al massimo 75' + (own ? ' + la riga dello Storico' : '') + ')', M.storico);
     {
       const hb = histU && histU.root.getBoundingClientRect(), nb = el('hvNote').getBoundingClientRect(), pb = el('panel').getBoundingClientRect();
       M.storicoAlto = hb ? Math.round(hb.height) : 0;
@@ -2953,7 +2970,9 @@
     }
     await setHistMode(true, 'PREC', 'mesi'); await until(() => histMode && !!histU, 10000); await sleep(300);
     eq('Storico: azioni', [...el('pact').children].filter(vis).map(e => e.id), ['expBtn']);
-    log(/^data;pioggia_mm/.test(await blobText('csv') || ''), 'Esporta nello Storico: il CSV giornaliero', '');
+    { const csv = await blobText('csv') || '';                       // una colonna per grandezza: «PREC_totale [mm]», «TEMP_min [°C]»...
+      log(/^data;[A-Z][A-Z0-9_]*_(min|max|media|totale|direzione)\b/.test(csv), 'Esporta nello Storico: il CSV giornaliero',
+          csv.split('\n')[0].slice(0, 80)); }
     await setHistMode(false); await sleep(300);
 
     // linee a 2 px senza pallini (il pallino solo al cursore); con due o piu' variabili il nome sta sopra il suo

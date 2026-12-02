@@ -430,6 +430,13 @@ body.hist-mode #chartwrap, body.hist-mode #windrose { display:none; }
 .hv-bar { display:none; }
 body.hist-mode .hv-bar { display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; flex:1 1 auto;
                          min-width:0; }       /* nella riga 2, dopo le variabili */
+/* schede strette (721-900 px, tablet in verticale): bottoni piu' fitti, cosi' variabili e tempi stanno su
+   una riga; nello Storico Giorni, Mesi... e i periodi vanno in una riga loro, sotto */
+@media (max-width:900px) and (min-width:721px){
+  #ptools .mode, #vars .vb, #altBtn, #stackbtn { padding:0 7px; }
+  body.hist-mode #pbar { flex-wrap:wrap; }
+  body.hist-mode .hv-bar { order:3; flex:1 1 100%; }
+}
 /* Giorni: «dal ... al ...» (campi data del browser, sul telefono il suo calendario) in una riga sua sopra il
    grafico (nella barra in alto schiaccerebbe le variabili) e riepilogo del periodo sotto */
 .hv-period { display:flex; align-self:flex-start; align-items:center; gap:8px; color:var(--muted);
@@ -443,6 +450,7 @@ body.dark .hv-period input { color-scheme:dark; }
 #hvSum { margin:4px 0 0; color:var(--muted); font-size:13px; line-height:1.5; }
 #hvSum b { color:var(--fg); font-weight:600; }
 #hvSum[hidden] { display:none; }
+#hvSum.hv-hold { overflow:hidden; }               /* durante uno zoom resta alto com'era (vedi hvBusy) */
 /* stessi giorni negli altri anni: una barretta per anno, accesa quella del periodo; tratteggio = media */
 #hvYears { display:flex; flex-wrap:wrap; align-items:center; gap:2px 12px; color:var(--muted); font-size:13px;
            line-height:1.5; }
