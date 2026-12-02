@@ -797,9 +797,87 @@ function hvSumHtml(h, v, i0, i1){
   return [hvB(hvDayTxt(x[i0], cross) + ' – ' + hvDayTxt(x[i1], true))].concat(have ? out : ['nessun dato'])
     .join(' · ');
 }
+// ---- Giorni: gli stessi giorni negli altri anni ----
+// Il periodo spostato di anni interi (stesso giorno e mese): somme il totale, raffiche e onde il massimo,
+// le altre la media dei giorni. Un anno e' completo col 90% dei giorni con dato: solo quelli fanno media e
+// posizione.
+function hvSameDays(h, v, i0, i1){
+  const isP = hvSum(h, v), vals = isP ? sumCols(h).s : hvCols(h, v).me, top = !isP && HV_MAX.has(v);
+  const d0 = new Date(h.x[i0] * 1000), d1 = new Date(h.x[i1] * 1000), y1 = d1.getUTCFullYear();
+  const back = y1 - d0.getUTCFullYear(), yr = i => new Date(h.x[i] * 1000).getUTCFullYear(), out = [];
+  for(let y = yr(0); y <= yr(h.n - 1); y++){
+    const a = Date.UTC(y - back, d0.getUTCMonth(), d0.getUTCDate()) / 1000;
+    const b = Date.UTC(y, d1.getUTCMonth(), d1.getUTCDate()) / 1000;
+    const j0 = Math.round((a - h.x[0]) / 86400), j1 = Math.round((b - h.x[0]) / 86400);
+    let tot = 0, cnt = 0, mx = -Infinity;
+    for(let j = Math.max(0, j0); j <= Math.min(h.n - 1, j1); j++){
+      if(vals[j] == null) continue;
+      cnt++;
+      tot += vals[j];
+      mx = Math.max(mx, vals[j]);
+    }
+    const val = isP ? tot : top ? mx : tot / cnt;
+    if(cnt) out.push({ y, a, b, val, full:cnt >= 0.9 * (j1 - j0 + 1), sel:y === y1 });
+  }
+  return out;
+}
+const HV_RANK = { PREC:['il più piovoso', 'il meno piovoso', 'più piovoso'],
+                  TEMP:['il più caldo', 'il più freddo', 'più caldo'] };
+const HV_RANK_ALTRE = ['il più alto', 'il più basso', 'più alto'];
+// «2024 il più piovoso dal 2010 · +109% sulla media · media 124.9 mm»: somme in %, le altre nell'unita'
+function hvYearsCaption(v, isP, sel, full, u, num){
+  const mean = full.reduce((t, o) => t + o.val, 0) / full.length, words = HV_RANK[v] || HV_RANK_ALTRE;
+  const legend = ' · <span class="hv-nw"><span class="hv-dash"></span>media ' + num(mean) + u + '</span>';
+  const vals = full.map(o => o.val);
+  if(!sel.full) return { mean, cap:hvB(sel.y) + ' incompleto' + legend };
+  if(Math.max(...vals) === Math.min(...vals))
+    return { mean, cap:hvB(sel.y) + ' come gli altri anni' + legend };
+  const r = 1 + full.filter(o => o.val > sel.val).length, n = full.length, since = ' dal ' + full[0].y;
+  let cap = hvB(sel.y) + ' ' + (r === 1 ? words[0] + since : r === n ? words[1] + since
+    : r + '° ' + words[2] + ' su ' + n);
+  // uno scarto: in %, o nell'unita' senza «s.m.m.»; uno zero arrotondato e' sempre «+0»
+  const d = isP ? (mean > 0 ? Math.round((sel.val / mean - 1) * 100) : null) : hvRound(v, sel.val - mean);
+  if(d != null){
+    let t = isP ? String(d) : hvFmt(v, d);
+    if(parseFloat(t) === 0) t = t.replace('-', '');
+    t = (t.startsWith('-') ? '' : '+') + t + (isP ? '%' : u.replace(' s.m.m.', ''));
+    cap += ' · ' + hvB(t) + ' sulla media';
+  }
+  return { mean, cap:cap + legend };
+}
+// «Stessi giorni negli altri anni 2010 ▂▇▃…█ 2026» e la didascalia: niente per le direzioni, per i periodi
+// oltre l'anno e con meno di 3 anni completi
+function hvYearsHtml(h, v, i0, i1){
+  if(h.k === 'dir' || i1 - i0 > 365) return '';
+  const ys = hvSameDays(h, v, i0, i1), full = ys.filter(o => o.full), sel = ys.find(o => o.sel);
+  if(full.length < 3 || !sel) return '';
+  const isP = hvSum(h, v), u = hvUnit(v) ? ' ' + hvUnit(v) : '', num = x => isP ? fmt1(x) : hvFmt(v, x);
+  const { mean, cap } = hvYearsCaption(v, isP, sel, full, u, num);
+  // un posto per anno, anche senza dati; con tanti anni (ER dal 2006) barrette piu' strette: la riga deve
+  // stare nei 296 px di un telefono da 320
+  const n = ys[ys.length - 1].y - ys[0].y + 1, G = 3, H = 30;
+  const W = n > 17 ? Math.max(4, Math.floor(210 / n) - G) : 9;
+  const vals = ys.map(o => o.val), hi = Math.max(...vals), mn = Math.min(...vals);
+  const lo = isP ? 0 : mn - ((hi - mn) || 1) * 0.15, yOf = x => H - (x - lo) * H / ((hi - lo) || 1);
+  const twoYears = new Date(ys[0].a * 1000).getUTCFullYear() !== ys[0].y;
+  const bars = ys.map(o => {
+    const y = Math.min(H - 1, yOf(o.val)), cls = o.sel ? ' class="sel"' : o.full ? '' : ' class="part"';
+    const tip = hvDayTxt(o.a, twoYears) + ' – ' + hvDayTxt(o.b, true) + ': ' + num(o.val) + u +
+      (o.full ? '' : ' · incompleto');
+    return '<rect data-y="' + o.y + '"' + cls + ' x="' + (o.y - ys[0].y) * (W + G) + '" y="' + y.toFixed(1) +
+      '" width="' + W + '" height="' + (H - y).toFixed(1) + '"><title>' + tip + '</title></rect>';
+  }).join('');
+  const w = n * (W + G) - G, ym = yOf(mean).toFixed(1);
+  const color = isP ? hvSumColors(v).full : hvBandColors(v).hi;
+  const svg = '<svg width="' + w + '" height="' + H + '" viewBox="0 0 ' + w + ' ' + H +
+    '" preserveAspectRatio="none" style="color:' + color + '" role="img" aria-label="Un anno per barretta">' +
+    bars + '<line x1="0" x2="' + w + '" y1="' + ym + '" y2="' + ym + '"></line></svg>';
+  return '<span class="hv-yl">Stessi giorni negli altri anni</span><span class="hv-ys">' + ys[0].y + ' ' +
+    svg + ' ' + ys[ys.length - 1].y + '</span><span class="hv-yc">' + cap + '</span>';
+}
 function hvPeriodSync(){
-  const h = histData, w = histU && histU._win, sum = el('hvSum');
-  if(histView !== 'giorni' || !h || !h.n || !w){ sum.hidden = true; return; }
+  const h = histData, w = histU && histU._win, sum = el('hvSum'), yrs = el('hvYears');
+  if(histView !== 'giorni' || !h || !h.n || !w){ sum.hidden = yrs.hidden = true; return; }
   const { i0, i1 } = hvWinDays(h, w), s = hvSpan(h);
   [['hvFrom', i0], ['hvTo', i1]].forEach(([id, i]) => {
     const f = el(id);
@@ -809,6 +887,8 @@ function hvPeriodSync(){
   });
   sum.innerHTML = hvSumHtml(h, histVar, i0, i1);
   sum.hidden = false;
+  yrs.innerHTML = hvYearsHtml(h, histVar, i0, i1);
+  yrs.hidden = !yrs.innerHTML;
 }
 // Un campo cambiato: mentre si scrive una data fuori dai dati (l'anno a meta': 0002, 0020...) si aspetta;
 // uscendo dal campo (final) va al primo o all'ultimo giorno. «dal» dopo «al» (o il contrario) sposta anche
@@ -1008,7 +1088,7 @@ async function renderHist(){
   if(histU){ histU.destroy(); histU = null; }
   el('hvChart').innerHTML = '';
   el('hvTable').innerHTML = '';
-  el('hvSum').hidden = true;
+  el('hvSum').hidden = el('hvYears').hidden = true;
   if(!h){
     el('hvPeriod').style.display = 'none';
     hvNoteSet(null, 'Storico non disponibile.');

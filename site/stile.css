@@ -443,6 +443,23 @@ body.dark .hv-period input { color-scheme:dark; }
 #hvSum { margin:4px 0 0; color:var(--muted); font-size:13px; line-height:1.5; }
 #hvSum b { color:var(--fg); font-weight:600; }
 #hvSum[hidden] { display:none; }
+/* stessi giorni negli altri anni: una barretta per anno, accesa quella del periodo; tratteggio = media */
+#hvYears { display:flex; flex-wrap:wrap; align-items:center; gap:2px 12px; color:var(--muted); font-size:13px;
+           line-height:1.5; }
+#hvYears[hidden] { display:none; }
+#hvYears b { color:var(--fg); font-weight:600; }
+.hv-ys { display:inline-flex; align-items:center; gap:6px; min-width:0; max-width:100%; font-size:12px; }
+.hv-ys svg { flex:0 1 auto; min-width:0; }
+.hv-ys rect { fill:currentColor; opacity:.4; }
+.hv-ys rect.sel { opacity:1; }
+.hv-ys rect.part { opacity:.15; }
+body.dark .hv-ys rect { opacity:.55; }
+body.dark .hv-ys rect.sel { opacity:1; }
+body.dark .hv-ys rect.part { opacity:.25; }
+.hv-nw { white-space:nowrap; }
+.hv-ys line { stroke:var(--fg); stroke-dasharray:3 2; opacity:.7; }
+.hv-dash { display:inline-block; width:14px; margin-right:4px; border-top:1.5px dashed var(--fg); opacity:.7;
+           vertical-align:middle; }
 @media (pointer:coarse){ .hv-period input { height:32px; font-size:16px; } }    /* anche iPhone di traverso */
 /* telefono: una riga sua, campi da toccare col dito; 16 px: l'iPhone non ingrandisce la pagina al tocco */
 @media (max-width:720px){

@@ -1901,8 +1901,10 @@
            ['date', 'date', iso(first), iso(last), iso(first), iso(last)]);
         eq('Giorni, 30 g: nei campi gli ultimi 30 giorni', fields(), [iso(T(nL - 29)), iso(last)]);
         eq('Giorni, 30 g: riepilogo del periodo', sumTxt(), expRain(nL - 29, nL));
+        await until(() => R(histU.root).bottom <= R(el('hvSum')).top + 1, 2000);   // il ridisegno arriva al fotogramma dopo
         log(R(histU.root).bottom <= R(el('hvSum')).top + 1, 'Giorni: il riepilogo sotto il grafico, senza coprirlo',
             JSON.stringify([R(histU.root).bottom, R(el('hvSum')).top]));
+        log(!vis(el('hvYears')), 'Giorni, campione di due anni: niente confronto con gli altri anni (ne servono 3)', '');
         const i1 = nL - 100, i0 = i1 - 9, W10 = [T(i0) - 43200, T(i1) + 43200];
         await setF(from, iso(T(i0))); await setF(to, iso(T(i1)));
         eq('Giorni: «dal» e «al» scritti spostano la finestra (mezza giornata ai lati)', win(), W10);
@@ -1961,6 +1963,68 @@
           histCache[key] = { t:Date.now(), h:null }; await renderHist();
           log(!vis(el('hvPeriod')) && !vis(el('hvSum')), 'Giorni, storico che non si carica: niente date né riepilogo', '');
           histCache[key] = keep; await renderHist();
+        }
+        {                                                            // stessi giorni negli altri anni: pioggia finta 2006-2026
+          const key = V._region + '|' + V.scode + '|PREC', keep = histCache[key], Y0 = 2006;
+          const D0 = Date.UTC(Y0, 0, 1) / 1000, N = Math.round((Date.UTC(2026, 11, 31) / 1000 - D0) / 86400) + 1;
+          const yOf = i => new Date((D0 + 86400 * i) * 1000).getUTCFullYear(), idx = t => Math.round((t - D0) / 86400);
+          const s = Array.from({ length:N }, (_, i) =>                  // 2013 a meta', 2015 senza dati
+            yOf(i) === 2015 || (yOf(i) === 2013 && i % 2) ? null : ((i * 7919) % 97) / 10);
+          histCache[key] = { t:Date.now(), h:prepHistVar({ v:2, d0:Y0 + '0101', k:'sum', u:'mm', s,
+                                                           h:s.map(x => x == null ? null : 24) }) };
+          await renderHist();
+          const sums = (m0, d0, m1, d1) => {                         // per anno (quello della fine) il totale; completo col 90% dei giorni
+            const out = [], back = m1 < m0 ? 1 : 0;
+            for(let y = Y0; y <= 2026; y++){
+              const a = idx(Date.UTC(y - back, m0, d0) / 1000), b = idx(Date.UTC(y, m1, d1) / 1000);
+              let t = 0, c = 0;
+              for(let i = Math.max(0, a); i <= Math.min(N - 1, b); i++) if(s[i] != null){ t += s[i]; c++; }
+              if(c) out.push({ y, t, full:c >= 0.9 * (b - a + 1) });
+            }
+            return out;
+          };
+          const box = el('hvYears'), bars = () => box ? [...box.querySelectorAll('rect[data-y]')] : [], txt = q => {
+            const e = box && box.querySelector(q); return e && vis(e) ? e.innerText.replace(/\s+/g, ' ').trim() : null; };
+          await setF(from, '2024-04-25'); await setF(to, '2024-05-25');
+          const exp = sums(3, 25, 4, 25), full = exp.filter(o => o.full), mean = full.reduce((t, o) => t + o.t, 0) / full.length;
+          const sel = exp.find(o => o.y === 2024), r = 1 + full.filter(o => o.t > sel.t).length, pct = Math.round((sel.t / mean - 1) * 100);
+          const rank = r === 1 ? 'il più piovoso dal ' + full[0].y : r === full.length ? 'il meno piovoso dal ' + full[0].y
+            : r + '° più piovoso su ' + full.length;
+          eq('Altri anni: una barretta per anno con dati, accesa quella del periodo',
+             [bars().map(b => +b.dataset.y), bars().filter(b => b.classList.contains('sel')).map(b => +b.dataset.y)],
+             [exp.map(o => o.y), [2024]]);
+          eq('Altri anni: gli anni incompleti più chiari', bars().filter(b => b.classList.contains('part')).map(b => +b.dataset.y),
+             exp.filter(o => !o.full).map(o => o.y));
+          const xOf = y => { const b = bars().find(e => +e.dataset.y === y); return b ? +b.getAttribute('x') : NaN; };
+          eq('Altri anni: l\'anno senza dati (2015) lascia il suo posto vuoto', xOf(2016) - xOf(2014), 2 * (xOf(2014) - xOf(2013)));
+          eq('Altri anni: titolo e anni ai lati', [txt('.hv-yl'), txt('.hv-ys')], ['Stessi giorni negli altri anni', Y0 + ' 2026']);
+          eq('Altri anni: didascalia', txt('.hv-yc'),
+             '2024 ' + rank + ' · ' + (pct >= 0 ? '+' : '') + pct + '% sulla media · media ' + f1(mean) + ' mm');
+          eq('Altri anni: al passaggio giorni e valore', bars().length ? bars()[0].textContent : null,
+             '25 apr – 25 mag ' + Y0 + ': ' + f1(exp[0].t) + ' mm');
+          noOverflow('Altri anni, 21 anni');
+          await setF(from, '2013-04-25'); await setF(to, '2013-05-25');
+          eq('Altri anni: periodo in un anno incompleto', txt('.hv-yc'), '2013 incompleto · media ' + f1(mean) + ' mm');
+          await setF(from, '2023-12-20'); await setF(to, '2024-01-10');
+          const ny = sums(11, 20, 0, 10);
+          eq('Altri anni: a cavallo del capodanno, il primo anno solo in parte', bars().length ? bars()[0].textContent : null,
+             '20 dic ' + (Y0 - 1) + ' – 10 gen ' + Y0 + ': ' + f1(ny[0].t) + ' mm · incompleto');
+          el('hvRange').querySelector('[data-r="0"]').click(); await sleep(150);
+          log(!vis(el('hvYears')), 'Altri anni: periodo di più di un anno, niente confronto', '');
+          histView = 'mesi'; await renderHist();
+          log(!vis(el('hvYears')), 'Altri anni: nei Mesi niente confronto', '');
+          histView = 'giorni'; histCache[key] = keep; await renderHist();
+          const capOf = (v, sel, vals, u, num) => typeof hvYearsCaption !== 'function' ? null
+            : hvYearsCaption(v, v === 'PREC', sel, vals.map((val, k) => ({ y:2022 + k, val, full:true })), u, num)
+              .cap.replace(/<[^>]+>/g, '');
+          eq('Altri anni: tutti gli anni uguali, nessun primato', capOf('PREC', { y:2025, val:0, full:true }, [0, 0, 0, 0], ' mm', f1),
+             '2025 come gli altri anni · media 0.0 mm');
+          const lv = x => hvFmt('LIVIDRO', x);
+          eq('Altri anni, livelli: scarto in m (non m s.m.m.) e niente "-0.00"',
+             [capOf('LIVIDRO', { y:2022, val:1.2, full:true }, [1.2, 1.1, 1.0], ' m s.m.m.', lv),
+              capOf('LIVIDRO', { y:2022, val:1.0, full:true }, [1.0, 1.006, 1.006], ' m s.m.m.', lv)],
+             ['2022 il più alto dal 2022 · +' + lv(0.1) + ' m sulla media · media ' + lv(1.1) + ' m s.m.m.',
+              '2022 il più basso dal 2022 · +' + lv(-0.004).replace('-', '') + ' m sulla media · media ' + lv(1.004) + ' m s.m.m.']);
         }
         el('hvRange').querySelector('[data-r="30"]').click(); await sleep(150);
       }
@@ -2194,6 +2258,25 @@
         .concat(have < 30 ? ['dati in ' + have + ' giorni su 30'] : []);
       eq('Temperatura/Giorni, 30 g: riepilogo (media, min e max col giorno)',
          el('hvSum') && el('hvSum').innerText.replace(/\s+/g, ' ').trim(), want.join(' · '));
+    }
+    {                                                                // altri anni della temperatura: media dei giorni, scarto in °C
+      const key = V._region + '|' + V.scode + '|TEMP', keep = histCache[key];
+      const D0 = Date.UTC(2010, 0, 1) / 1000, N = Math.round((Date.UTC(2026, 11, 31) / 1000 - D0) / 86400) + 1;
+      const idx = t => Math.round((t - D0) / 86400), m = Array.from({ length:N }, (_, i) => 10 + ((i * 31) % 13) / 2);
+      histCache[key] = { t:Date.now(), h:prepHistVar({ v:2, d0:'20100101', k:'band', u:'°C', m, n:m.map(x => x - 5),
+                                                       x:m.map(x => x + 5), h:m.map(() => 24) }) };
+      await renderHist();
+      const set = async (id, v) => { el(id).value = v; el(id).dispatchEvent(new Event('change', { bubbles:true })); await sleep(80); };
+      await set('hvFrom', '2024-04-25'); await set('hvTo', '2024-05-25');
+      const val = y => { const a = idx(Date.UTC(y, 3, 25) / 1000), b = idx(Date.UTC(y, 4, 25) / 1000);
+        let t = 0; for(let i = a; i <= b; i++) t += m[i]; return t / (b - a + 1); };
+      const ys = Array.from({ length:17 }, (_, k) => 2010 + k), mean = ys.reduce((t, y) => t + val(y), 0) / ys.length;
+      const r = 1 + ys.filter(y => val(y) > val(2024)).length, d = Math.round((val(2024) - mean) * 10) / 10;
+      const rank = r === 1 ? 'il più caldo dal 2010' : r === ys.length ? 'il più freddo dal 2010' : r + '° più caldo su 17';
+      const c = el('hvYears') && el('hvYears').querySelector('.hv-yc');
+      eq('Temperatura, altri anni: posizione e scarto in °C', c && vis(c) ? c.innerText.replace(/\s+/g, ' ').trim() : null,
+         '2024 ' + rank + ' · ' + (d >= 0 ? '+' : '') + d.toFixed(1) + ' °C sulla media · media ' + f1(mean) + ' °C');
+      histCache[key] = keep; await renderHist();
     }
     // i pulsanti veri (clic DOM) cambiano vista e variabile
     el('hvView').querySelector('[data-w="mesi"]').click(); await sleep(300);
