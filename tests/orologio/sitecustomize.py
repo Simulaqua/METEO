@@ -2,6 +2,8 @@
 # fa per le reti di sicurezza, anche per i Python lanciati dai bash).
 #   OROLOGIO_FERMO=<epoch>   l'orologio parte da epoch e avanza solo con time.sleep, che non aspetta
 #   RETE_VIETATA=1           ogni connessione fallisce con OSError
+#   DISCHI_FISSI=1           os.statvfs risponde sempre 29,7 GiB di cui 14,6 liberi: lo spazio in status.json
+#                            non dipende dal disco di chi lancia le prove
 import importlib.util
 import os
 import socket
@@ -28,3 +30,7 @@ if os.environ.get('RETE_VIETATA'):
 
     socket.getaddrinfo = refuse
     socket.socket.connect = refuse
+
+if os.environ.get('DISCHI_FISSI'):
+    fixed = os.statvfs_result((4096, 4096, 7785677, 3900000, 3827302, 0, 0, 0, 0, 255))
+    os.statvfs = lambda path: fixed

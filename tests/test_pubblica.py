@@ -52,6 +52,15 @@ def watchdog_python(name):
     return textwrap.dedent('\n'.join(lines[start:stripped.index('PY', start)]))
 
 
+def run_watchdog(code, state):
+    """Uscita e stampa del Python di un avviso con status.json = state, senza PROVA e con la rete vietata."""
+    env = {key: value for key, value in os.environ.items() if key not in ('PROVA', 'OROLOGIO_FERMO')}
+    env.update(PYTHONPATH=CLOCK, RETE_VIETATA='1')
+    proc = subprocess.run([sys.executable, '-c', LAUNCHER, code, json.dumps(state)], env=env,
+                          capture_output=True, encoding='utf-8')
+    return proc.returncode, proc.stdout + proc.stderr
+
+
 def common_part(code):
     """La parte 'comune' del Python di un avviso: dal suo segno a quello della parte specifica."""
     return code[code.index('# --- comune'):code.index('# --- specifico')]
@@ -90,22 +99,36 @@ class TestStato(unittest.TestCase):
                   'ERRORE: a -- b\nATTENZIONE: c\nERRORE: a -- d\nfatto in 12s\n')
             for day in ('2026-11-04', '2026-11-05'):
                 os.makedirs(os.path.join(backup, day))
-            out = status.build_status(site, logs, backup, os.path.join(folder, '.tracking', 'last_history_hash'))
+            out = status.build_status(site, logs, backup, os.path.join(folder, '.tracking', 'last_history_hash'),
+                                      ())
         self.assertEqual(out['latest'], '2026-11-05T12:00')
         self.assertEqual(out['regions'], {'LAGHI': {'latest': '2026-11-05T12:00', 'n': 2, 'old': 1},
                                           'MAR_ER': {'latest': '2026-11-05T11:30', 'n': 2, 'old': 0}})
         self.assertEqual(out['backup'], {'last': '2026-11-05', 'warn': ['a', 'c'], 'info': 'fatto in 12s'})
+        self.assertEqual(out['space'], {})
 
     def test_stato_dello_storico(self):
         with tempfile.TemporaryDirectory() as folder:
             site, logs, backup = (os.path.join(folder, name) for name in ('site', 'logs', 'backup'))
             saved = os.path.join(folder, '.tracking', 'last_history_hash')
             # senza l'impronta dello Storico: nessun giro riuscito
-            self.assertEqual(status.build_status(site, logs, backup, saved)['history'], {'last': ''})
+            self.assertEqual(status.build_status(site, logs, backup, saved, ())['history'], {'last': ''})
             # l'ultimo giro riuscito è l'ora di modifica dell'impronta (al minuto), non il suo contenuto né adesso
             write(saved, 'da39a3ee5e6b4b0d3255bfef95601890afd80709\n')
             set_mtime(saved, datetime.datetime(2026, 11, 5, 7, 22, 41))
-            self.assertEqual(status.build_status(site, logs, backup, saved)['history'], {'last': '2026-11-05T07:22'})
+            self.assertEqual(status.build_status(site, logs, backup, saved, ())['history'],
+                             {'last': '2026-11-05T07:22'})
+
+    def test_spazio_dei_dischi(self):
+        # 29,7 GiB di cui 14,6 disponibili (f_bavail, senza la riserva di root, come df); chiavetta non montata
+        disk = os.statvfs_result((4096, 4096, 7785677, 3900000, 3827302, 0, 0, 0, 0, 255))
+        with mock.patch.object(status.os.path, 'ismount', lambda path: path == '/'), \
+                mock.patch.object(status.os, 'statvfs', return_value=disk):
+            self.assertEqual(status.space_status((('sd', '/'), ('usb', '/mnt/usb'))),
+                             {'sd': {'free': 14.6, 'size': 29.7}, 'usb': None})
+        # un disco che non si legge
+        with mock.patch.object(status.os, 'statvfs', side_effect=OSError(5, 'Input/output error')):
+            self.assertEqual(status.space_status((('sd', '/'),)), {'sd': None})
 
     def test_main_scrive_status_json(self):
         folder, copy = self.copy_of_status()
@@ -115,6 +138,7 @@ class TestStato(unittest.TestCase):
               'ATTENZIONE: rotazione ferma -- archivio sceso\nfatto in 12s, è tutto\n')
         os.makedirs(os.path.join(folder, 'usb', '2026-11-05'))
         copy.BACKUP_ROOT = os.path.join(folder, 'usb')
+        copy.DISKS = ()
         write(os.path.join(folder, '.tracking', 'last_history_hash'), 'abc\n')
         set_mtime(os.path.join(folder, '.tracking', 'last_history_hash'), datetime.datetime(2026, 11, 5, 7, 22))
         # lanciato da un'altra cartella: lavora comunque nella sua
@@ -127,7 +151,7 @@ class TestStato(unittest.TestCase):
         expected = {'latest': '2026-11-05T12:00',
                     'regions': {'LAGHI': {'latest': '2026-11-05T12:00', 'n': 2, 'old': 1}},
                     'backup': {'last': '2026-11-05', 'warn': ['rotazione ferma'], 'info': 'fatto in 12s, è tutto'},
-                    'history': {'last': '2026-11-05T07:22'}}
+                    'history': {'last': '2026-11-05T07:22'}, 'space': {}}
         with open(os.path.join(folder, 'site', 'STATUS', 'status.json'), 'rb') as fp:
             self.assertEqual(fp.read(), json.dumps(expected).encode('ascii'))
         # nessuna stazione con l'ultimo dato: nessun file
@@ -163,12 +187,9 @@ class TestAvviso(unittest.TestCase):
         code = watchdog_python('watchdog_storico.yml')
         # lo schema è copiato tal quale negli altri avvisi (la parte comune del Python, la prova a mano dello YAML):
         # ognuno deve bastare a sé su gh-pages
-        for other in ('watchdog.yml', 'watchdog_backup.yml'):
+        for other in ('watchdog.yml', 'watchdog_backup.yml', 'watchdog_spazio.yml', 'watchdog_spazio_mese.yml'):
             self.assertEqual(common_part(watchdog_python(other)), common_part(code), other)
             self.assertEqual(skeleton(other), skeleton('watchdog_storico.yml'), other)
-        # senza PROVA (che fallisce apposta); con la rete vietata un urlopen vero fallirebbe
-        env = {key: value for key, value in os.environ.items() if key not in ('PROVA', 'OROLOGIO_FERMO')}
-        env.update(PYTHONPATH=CLOCK, RETE_VIETATA='1')
         rome = zoneinfo.ZoneInfo('Europe/Rome')             # il fuso dell'avviso
 
         def watch(days):
@@ -179,10 +200,9 @@ class TestAvviso(unittest.TestCase):
                 state = {'latest': now.strftime('%Y-%m-%dT%H:%M')}
                 if days is not None:
                     state['history'] = {'last': (now - datetime.timedelta(days=days)).strftime('%Y-%m-%dT%H:%M')}
-                proc = subprocess.run([sys.executable, '-c', LAUNCHER, code, json.dumps(state)], env=env,
-                                      capture_output=True, encoding='utf-8')
+                result = run_watchdog(code, state)
                 if datetime.datetime.now(rome).date() == now.date():
-                    return proc.returncode, proc.stdout + proc.stderr
+                    return result
 
         # una notte saltata (ieri) non basta per la mail, due giorni sì
         for days, exit_code, title in ((0, 0, '::notice title=storico ok::'), (1, 0, '::notice title=storico ok::'),
@@ -192,6 +212,29 @@ class TestAvviso(unittest.TestCase):
                 returncode, printed = watch(days)
                 self.assertEqual(returncode, exit_code, printed)
                 self.assertTrue(printed.startswith(title), printed)
+
+
+    def test_avviso_spazio(self):
+        code = watchdog_python('watchdog_spazio.yml')
+        pi, usb = {'free': 14.6, 'size': 29.7}, {'free': 46.8, 'size': 57.8}
+        # mail sotto i 2 GB del Pi o della chiavetta; la chiavetta assente la segnala gia' 'backup off'
+        cases = ((pi, usb, 0, '::notice title=spazio ok::Pi 14,6 GB liberi | chiavetta 46,8 GB liberi'),
+                 ({'free': 1.8, 'size': 29.7}, usb, 1, '::error title=spazio off::Pi 1,8 GB liberi'),
+                 (pi, {'free': 1.5, 'size': 57.8}, 1, '::error title=spazio off::chiavetta 1,5 GB liberi'),
+                 (pi, None, 0, '::notice title=spazio ok::Pi 14,6 GB liberi | chiavetta assente'))
+        for sd, stick, exit_code, line in cases:
+            with self.subTest(pi=sd, chiavetta=stick):
+                state = {'latest': '2026-12-02T12:00', 'space': {'sd': sd, 'usb': stick}}
+                self.assertEqual(run_watchdog(code, state), (exit_code, line + '\n'))
+        # lo stato di un status.py di prima, senza lo spazio
+        self.assertEqual(run_watchdog(code, {'latest': '2026-12-02T12:00'}),
+                         (1, '::error title=spazio off::spazio non pubblicato\n'))
+
+    def test_resoconto_spazio(self):
+        # sempre un giro fallito: GitHub manda la mail solo per quelli
+        state = {'latest': '2026-12-02T12:00', 'space': {'sd': {'free': 14.6, 'size': 29.7}, 'usb': None}}
+        self.assertEqual(run_watchdog(watchdog_python('watchdog_spazio_mese.yml'), state),
+                         (1, '::error title=spazio::Pi 14,6 GB liberi su 30 | chiavetta assente\n'))
 
 
 if __name__ == '__main__':

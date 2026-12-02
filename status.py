@@ -7,6 +7,7 @@
 #            prima della piu' recente della regione)
 #   backup   il backup notturno su chiavetta (backup_usb.sh), per 'Warning - backup off'
 #   history  l'ultimo giro riuscito dello Storico (publish_history.sh), per 'Warning - storico off'
+#   space    GB liberi e totali del Pi e della chiavetta, per 'Warning - spazio off' e 'Info - spazio'
 # Cambia solo quando i dati avanzano: non fa ripartire il push dei dati a ogni giro.
 #
 # Uso:   python3 status.py      (lavora nella sua cartella, il progetto)
@@ -19,12 +20,14 @@ import re
 
 BACKUP_ROOT = '/mnt/usb/backup'
 HISTORY_HASH = os.path.join('.tracking', 'last_history_hash')
+DISKS = (('sd', '/'), ('usb', '/mnt/usb'))
 
 
-def build_status(site_dir, logs_dir, backup_root, history_hash):
-    """{'latest', 'regions', 'backup', 'history'} dagli stations.geojson di site_dir, dal backup in
-    backup_root e dal suo ultimo log in logs_dir, dall'impronta dello Storico history_hash. Un geojson
-    illeggibile si salta; uno di forma sbagliata ferma lo stato (publish.sh lo dice e pubblica lo stesso)."""
+def build_status(site_dir, logs_dir, backup_root, history_hash, disks):
+    """{'latest', 'regions', 'backup', 'history', 'space'} dagli stations.geojson di site_dir, dal backup in
+    backup_root e dal suo ultimo log in logs_dir, dall'impronta dello Storico history_hash, dai dischi in
+    disks. Un geojson illeggibile si salta; uno di forma sbagliata ferma lo stato (publish.sh lo dice e
+    pubblica lo stesso)."""
     out = {'latest': '', 'regions': {}}
     for path in glob.glob(os.path.join(site_dir, '*', 'stations.geojson')):
         try:
@@ -52,6 +55,7 @@ def build_status(site_dir, logs_dir, backup_root, history_hash):
                                                                    'old': old}
     out['backup'] = backup_status(logs_dir, backup_root)
     out['history'] = history_status(history_hash)
+    out['space'] = space_status(disks)
     return out
 
 
@@ -87,10 +91,25 @@ def history_status(history_hash):
     return {'last': moment.strftime('%Y-%m-%dT%H:%M')}
 
 
+def space_status(disks):
+    """GB liberi e totali (GiB, come df -h; liberi = disponibili senza la riserva di root) di ogni disco
+    (nome, punto di montaggio), a un decimale: cambiano di rado e non fanno ripartire il push dei dati.
+    None se il disco non e' montato o non si legge."""
+    out = {}
+    for name, mount in disks:
+        try:
+            disk = os.statvfs(mount) if os.path.ismount(mount) else None
+        except OSError:
+            disk = None
+        out[name] = None if disk is None else {'free': round(disk.f_bavail * disk.f_frsize / 2 ** 30, 1),
+                                                'size': round(disk.f_blocks * disk.f_frsize / 2 ** 30, 1)}
+    return out
+
+
 def main():
     # percorsi relativi alla cartella del programma, da dovunque lo si lanci
     os.chdir(os.path.dirname(os.path.abspath(__file__)))
-    out = build_status('site', 'logs', BACKUP_ROOT, HISTORY_HASH)
+    out = build_status('site', 'logs', BACKUP_ROOT, HISTORY_HASH, DISKS)
     if not out['latest']:
         return
     path = os.path.join('site', 'STATUS', 'status.json')

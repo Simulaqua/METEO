@@ -13,7 +13,8 @@ REMOTE="git@github.com:Simulaqua/METEO.git"
 SLUG="$(printf '%s' "$REMOTE" | sed -E 's#(git@github.com:|https?://github.com/)##; s#\.git$##')"
 RAW_BASE="https://raw.githubusercontent.com/$SLUG/data"
 # avvisi GitHub (workflow), pubblicati su gh-pages in .github/workflows/
-WATCHDOGS=(watchdog.yml watchdog_backup.yml watchdog_storico.yml)
+WATCHDOGS=(watchdog.yml watchdog_backup.yml watchdog_storico.yml
+           watchdog_spazio.yml watchdog_spazio_mese.yml)
 
 mkdir -p "$BASE/.tracking"
 

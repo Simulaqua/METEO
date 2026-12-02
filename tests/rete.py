@@ -125,8 +125,8 @@ def run(args, cwd, epoch=EPOCH, env=None):
     # lavorerebbero sul repository del progetto
     full = {key: value for key, value in os.environ.items() if not key.startswith('GIT_')}
     # ordine degli insiemi fisso, il fuso e la locale del cron del Pi, niente __pycache__ fra i file prodotti
-    full.update(PYTHONPATH=CLOCK, OROLOGIO_FERMO=str(epoch), RETE_VIETATA='1', TZ='Europe/Rome', PYTHONHASHSEED='0',
-                PYTHONDONTWRITEBYTECODE='1', LC_ALL='C')
+    full.update(PYTHONPATH=CLOCK, OROLOGIO_FERMO=str(epoch), RETE_VIETATA='1', DISCHI_FISSI='1', TZ='Europe/Rome',
+                PYTHONHASHSEED='0', PYTHONDONTWRITEBYTECODE='1', LC_ALL='C')
     full.update(env or {})
     # il requests del Mac sta nel sito utente di /usr/bin/python3, che Python cerca sotto HOME
     if full.get('HOME') != os.environ.get('HOME'):
