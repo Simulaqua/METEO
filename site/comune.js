@@ -261,64 +261,80 @@ function prettyName(name){
 }
 
 // Fonte del dato per regione: url = sito istituzionale (riga "Fonte:" del pannello stazione),
-// data = pagina o servizio dei dati (nomi cliccabili del pannello stato fonti).
+// data = pagina o servizio dei dati (nomi cliccabili del pannello stato fonti), lic = licenza dei dati
+// (chiave di LICENSES; manca dove l'ente non ne indica una).
 const SOURCES = {
-  VEN: { name:'ARPA Veneto',                         url:'https://www.arpa.veneto.it',
+  VEN: { name:'ARPA Veneto',                         url:'https://www.arpa.veneto.it', lic:'CC BY 4.0',
          data:'https://www.arpa.veneto.it/dati-ambientali/dati-in-diretta' },
-  LOM: { name:'ARPA Lombardia',                      url:'https://www.arpalombardia.it',
+  LOM: { name:'ARPA Lombardia',                      url:'https://www.arpalombardia.it', lic:'CC0',
          data:'https://www.dati.lombardia.it/Ambiente/Dati-sensori-meteo/647i-nhxk' },
-  ER:  { name:'ARPAE Emilia-Romagna',                url:'https://allertameteo.regione.emilia-romagna.it',
+  // la licenza del portale chiede di citarlo per nome
+  ER:  { name:'Allerta Meteo Emilia-Romagna – ARPAE', url:'https://allertameteo.regione.emilia-romagna.it',
+         lic:'CC BY-NC-SA 4.0',
          data:'https://dati.arpae.it/dataset/' +
               'dati-dalle-stazioni-meteo-locali-della-rete-idrometeorologica-regionale' },
-  TN:  { name:'Meteotrentino – Provincia di Trento', url:'https://www.meteotrentino.it',
+  TN:  { name:'Meteotrentino – Provincia di Trento', url:'https://www.meteotrentino.it', lic:'CC BY 4.0',
          data:'http://dati.meteotrentino.it/service.asmx' },
-  BZ:  { name:'Provincia Autonoma di Bolzano',       url:'https://weather.provinz.bz.it',
+  BZ:  { name:'Provincia Autonoma di Bolzano',       url:'https://weather.provinz.bz.it', lic:'CC0',
          data:'https://dati.retecivica.bz.it/services/meteo/v1/stations' },
-  FVG: { name:'OSMER – ARPA FVG',                    url:'https://www.meteo.fvg.it',
+  FVG: { name:'OSMER – ARPA FVG',                    url:'https://www.meteo.fvg.it', lic:'CC BY-SA 3.0 IT',
          data:'https://www.osmer.fvg.it/archivio.php?ln=&p=dati' },
   // qualita' dell'aria
-  AQ_VEN: { name:'ARPA Veneto – Qualità dell\'aria',
+  AQ_VEN: { name:'ARPA Veneto – Qualità dell\'aria', lic:'CC BY 4.0',
             url:'https://www.arpa.veneto.it/temi-ambientali/aria',
             data:'https://www2.arpa.veneto.it/aria-json/exported/aria/data.json' },
-  AQ_LOM: { name:'ARPA Lombardia – Qualità dell\'aria',   url:'https://www.dati.lombardia.it',
+  AQ_LOM: { name:'ARPA Lombardia – Qualità dell\'aria',   url:'https://www.dati.lombardia.it', lic:'CC0',
             data:'https://www.dati.lombardia.it/Ambiente/Dati-sensori-aria/nicp-bhqi' },
-  AQ_ER:  { name:'ARPAE Emilia-Romagna – Qualità dell\'aria', url:'https://dati.arpae.it',
+  AQ_ER:  { name:'ARPAE Emilia-Romagna – Qualità dell\'aria', url:'https://dati.arpae.it', lic:'CC BY 4.0',
             data:'https://dati.arpae.it/dataset/qualita-dell-aria-rete-di-monitoraggio' },
   AQ_TN:  { name:'APPA Trento – Qualità dell\'aria',      url:'https://bollettino.appa.tn.it/aria',
-            data:'https://bollettino.appa.tn.it/aria/opendata/json/last/' },
-  AQ_BZ:  { name:'APPA Bolzano – Qualità dell\'aria',     url:'https://appa.provincia.bz.it',
+            lic:'CC BY 4.0', data:'https://bollettino.appa.tn.it/aria/opendata/json/last/' },
+  AQ_BZ:  { name:'APPA Bolzano – Qualità dell\'aria',     url:'https://appa.provincia.bz.it', lic:'CC0',
             data:'https://dati.retecivica.bz.it/services/airquality/stations' },
   AQ_FVG: { name:'ARPA FVG – Qualità dell\'aria',         url:'https://www.dati.friuliveneziagiulia.it' },
   // idrometria Protezione Civile
   PC_FVG: { name:'Protezione Civile FVG',                url:'https://monitor.protezionecivile.fvg.it' },
   PC_TN:  { name:'Ufficio Dighe – Provincia di Trento',  url:'https://www.floods.it' },
   // maree e bacino del Po
-  MAR_VEN:{ name:'CPSM – Comune di Venezia (maree)',
+  MAR_VEN:{ name:'CPSM – Comune di Venezia (maree)', lic:'CC BY 3.0 IT',
             url:'https://www.comune.venezia.it/it/content/le-previsioni',
             data:'https://www.comune.venezia.it/it/content/centro-previsioni-e-segnalazioni-maree' },
-  MAR_ER: { name:'ARPAE Emilia-Romagna – Meteo-marino',
+  MAR_ER: { name:'ARPAE Emilia-Romagna – Meteo-marino', lic:'CC BY 4.0',
             url:'https://allertameteo.regione.emilia-romagna.it' },
-  MAR_FVG:{ name:'OGS Trieste – Meteo-marino (Golfo di Trieste)', url:'https://www.ogs.it',
+  // le boe sono dati Copernicus, distribuiti da OGS
+  MAR_FVG:{ name:'OGS Trieste – Copernicus Marine (Golfo di Trieste)', url:'https://www.ogs.it',
             data:'https://nodc.ogs.it/erddap/index.html' },
-  ACQ_VEN:{ name:'ARPA Veneto – Acque marino-costiere',
+  ACQ_VEN:{ name:'ARPA Veneto – Acque marino-costiere', lic:'CC BY 4.0',
             url:'https://www.arpa.veneto.it/temi-ambientali/acqua',
             data:'https://api.arpa.veneto.it/REST/v1' },
   PC_PO:  { name:'AIPO – Agenzia Interregionale per il fiume Po', url:'https://www.agenziapo.it',
             data:'https://idrometri.agenziapo.it' },
   PC_PIE: { name:'ARPA Piemonte – Rete Meteoidrografica (bacino Po)', url:'https://www.arpa.piemonte.it',
-            data:'https://utility.arpa.piemonte.it/meteoidro/' },
+            lic:'CC BY 4.0', data:'https://utility.arpa.piemonte.it/meteoidro/' },
   PIE:    { name:'ARPA Piemonte – Rete Meteoidrografica',          url:'https://www.arpa.piemonte.it',
-            data:'https://utility.arpa.piemonte.it/api_realtime/docs' },
+            lic:'CC BY 4.0', data:'https://utility.arpa.piemonte.it/api_realtime/docs' },
   LIG:    { name:'ARPAL – OMIRL (Liguria)',                           url:'https://omirl.regione.liguria.it',
-            data:'https://omirl.regione.liguria.it/Omirl/rest/stations/Termo' },
+            lic:'CC BY-NC-SA 2.5 IT', data:'https://omirl.regione.liguria.it/Omirl/rest/stations/Termo' },
   INV_ER: { name:'Romagna Acque – Invasi (Ridracoli e Conca)',        url:'https://www.romagnacque.it',
             data:'https://www.romagnacque.it/acqua-in-diretta/diga-di-ridracoli/' },
   LAGHI:  { name:'laghi.net – Enti Regolatori dei Grandi Laghi',      url:'https://www.laghi.net' },
-  MNW:    { name:'MeteoNetwork – stazioni amatoriali (CC BY 4.0); località © OpenStreetMap',
-            url:'https://www.meteonetwork.it',
+  MNW:    { name:'MeteoNetwork – stazioni amatoriali', url:'https://www.meteonetwork.it', lic:'CC BY 4.0',
             data:'https://meteohub.agenziaitaliameteo.it' },
-  AERO:   { name:'Aeroporti – bollettini METAR', url:'https://aviationweather.gov',
-            data:'https://aviationweather.gov/data/api/' },
+  AERO:   { name:'Aeroporti – METAR (NOAA aviationweather.gov)', url:'https://aviationweather.gov',
+            lic:'dominio pubblico', data:'https://aviationweather.gov/data/api/' },
+};
+// Testo ufficiale di ogni licenza delle fonti
+const LICENSES = {
+  'CC BY 4.0':          'https://creativecommons.org/licenses/by/4.0/deed.it',
+  'CC BY 3.0 IT':       'https://creativecommons.org/licenses/by/3.0/it/',
+  'CC BY-SA 3.0 IT':    'https://creativecommons.org/licenses/by-sa/3.0/it/',
+  'CC BY-SA 3.0':       'https://creativecommons.org/licenses/by-sa/3.0/deed.it',
+  'CC BY-SA 4.0':       'https://creativecommons.org/licenses/by-sa/4.0/deed.it',
+  'CC BY-NC-SA 2.5 IT': 'https://creativecommons.org/licenses/by-nc-sa/2.5/it/',
+  'CC BY-NC-SA 4.0':    'https://creativecommons.org/licenses/by-nc-sa/4.0/deed.it',
+  'CC0':                'https://creativecommons.org/publicdomain/zero/1.0/deed.it',
+  'ODbL':               'https://opendatacommons.org/licenses/odbl/',
+  'dominio pubblico':   'https://www.weather.gov/disclaimer',
 };
 
 const el = id => document.getElementById(id);
@@ -340,6 +356,21 @@ function windDirHtml(deg){
 
 const escHtml = t => String(t).replace(/[&<>"]/g,
   c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
+
+// Citazioni delle fonti: nome e licenza, ognuno col suo link se html
+const linkHtml = (url, text) => url
+  ? '<a href="' + url + '" target="_blank" rel="noopener">' + escHtml(text) + '</a>' : escHtml(text);
+const licHtml = lic => linkHtml(LICENSES[lic], lic);
+function srcCredit(src, html){
+  const name = html ? linkHtml(src.url, src.name) : src.name;
+  return src.lic ? name + ' (' + (html ? licHtml(src.lic) : src.lic) + ')' : name;
+}
+// "Fonte: …" o "Fonti: …, …" delle stazioni, ogni fonte una volta; '' se nessuna ha una fonte nota
+function creditLine(stations, html){
+  const srcs = [...new Set(stations.map(p => p && SOURCES[p._region]).filter(Boolean))];
+  if(!srcs.length) return '';
+  return (srcs.length > 1 ? 'Fonti: ' : 'Fonte: ') + srcs.map(s => srcCredit(s, html)).join(', ');
+}
 
 // Orari 24 h. Il CSV ha l'ORA LOCALE ITALIANA come testo senza fuso; parseCSV la porta all'istante
 // vero (epoch UTC), cosi' l'asse resta crescente anche quando l'ora 02:00-02:59 dell'ultima domenica

@@ -69,36 +69,43 @@ function updateSrcUI(){
   if(p.style.display === 'block') renderSrcPanel();
 }
 
+// Fonti senza una riga loro: il radar, i nomi delle localita' e le quote delle stazioni amatoriali
+const OTHER_SOURCES = 'Altre fonti: ' + linkHtml('https://radar.protezionecivile.it', 'Radar-DPC')
+  + ' – Protezione Civile (' + licHtml('CC BY-SA 4.0') + '); © '
+  + linkHtml('https://www.openstreetmap.org/copyright', 'OpenStreetMap') + ' ('
+  + licHtml('ODbL') + ') e SRTM via ' + linkHtml('https://www.opentopodata.org', 'OpenTopoData')
+  + ', per località e quote delle stazioni amatoriali.';
+
+// Senza lo stato le fonti si elencano lo stesso, senza semafori: vanno sempre citate
 function renderSrcPanel(){
   const p = el('srcpanel');
-  const regs = _lastStatus && _lastStatus.regions;
+  const regs = _lastStatus && _lastStatus.regions, nowIt = nowRome();
   let html = '<h4>Stato delle fonti</h4>';
-  if(!regs){
-    html += '<div class="src-note">Stato non disponibile.</div>';
-  } else {
-    const nowIt = nowRome();
-    REGIONS_ALL.forEach(reg => {
-      const info = regs[reg];
-      if(!info) return;
-      const st = srcState(reg, info, nowIt);
-      const age = _ageTxt((nowIt - isoCivil(info.latest)) / 60000);
-      const src = SOURCES[reg] || {};
-      const name = src.name || reg;
-      const durl = src.data || src.url;             // la pagina dei dati, se no il sito
-      const label = durl
-        ? '<a href="' + durl + '" target="_blank" rel="noopener" title="Apri i dati della fonte">' +
-          name + '</a>'
-        : name;
-      html += '<div class="src-row"><span class="tl tl-' + st + '"></span>'
-            + '<span class="src-name">' + label + '</span>'
-            + '<span class="src-age">' + age + '</span></div>';
-    });
+  if(!regs) html += '<div class="src-note">Stato non disponibile.</div>';
+  REGIONS_ALL.forEach(reg => {
+    const info = regs && regs[reg], src = SOURCES[reg] || {};
+    if(regs ? !info : !src.name) return;
+    const name = src.name || reg;
+    const durl = src.data || src.url;             // la pagina dei dati, se no il sito
+    const label = durl
+      ? '<a href="' + durl + '" target="_blank" rel="noopener" title="Apri i dati della fonte">' +
+        name + '</a>'
+      : name;
+    const lic = src.lic ? ' <span class="src-lic">· ' + licHtml(src.lic) + '</span>' : '';
+    const age = info ? _ageTxt((nowIt - isoCivil(info.latest)) / 60000) : '';
+    html += '<div class="src-row">'
+          + (info ? '<span class="tl tl-' + srcState(reg, info, nowIt) + '"></span>' : '')
+          + '<span class="src-name">' + label + lic + '</span>'
+          + (info ? '<span class="src-age">' + age + '</span>' : '')
+          + '</div>';
+  });
+  if(regs){
     const light = c => '<span class="tl tl-' + c +
                        '" style="display:inline-block;vertical-align:-1px"></span>';
     html += '<div class="src-note">' + light('g') + ' aggiornata &nbsp;' + light('y') + ' in ritardo &nbsp;'
           + light('r') + ' ferma</div>';
   }
-
+  html += '<div class="src-note">' + OTHER_SOURCES + '</div>';
   p.innerHTML = html;
 }
 

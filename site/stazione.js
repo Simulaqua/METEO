@@ -21,6 +21,8 @@ function resetPanel(){
   el('windrose').innerHTML = '';
 }
 const TZNOTE = 'Dati non validati.';
+// riga sotto il grafico: le fonti delle stazioni mostrate, con la licenza, e l'avviso
+const sourceNote = stations => [creditLine(stations, true), TZNOTE].filter(Boolean).join('. ');
 
 // variabile con cui si apre una stazione, se la mappa non ne ha scelta una
 const OPEN_ORDER = ['TEMP', 'PREC', 'LIVIDRO'];
@@ -95,10 +97,7 @@ async function selectStation(props){
   el('panel').scrollTop = 0;            // su telefono: la stazione si vede dall'inizio
   el('stationName').textContent = prettyName(props.name || props.scode);
   el('stationMeta').textContent = '';
-  const src = SOURCES[region];
-  el('source').innerHTML = (src
-    ? `Fonte: <a href="${src.url}" target="_blank" rel="noopener">${escHtml(src.name)}</a>. `
-    : '') + TZNOTE;
+  el('source').innerHTML = sourceNote([props]);
   setStatus('Carico la serie…');
 
   let table;
@@ -648,7 +647,7 @@ async function renderCompareView(){
   el('stInfo').hidden = true;
   cardClose();
   el('stationMeta').textContent = openTabs.length ? '' : 'nessuna scheda aperta';
-  el('source').innerHTML = TZNOTE;
+  el('source').innerHTML = sourceNote(openTabs.map(t => t.props));
   el('pact').hidden = el('ptools').hidden = el('pbar').hidden = false;
   el('windrose').innerHTML = '';
   history.replaceState(null, '', '#confronto');

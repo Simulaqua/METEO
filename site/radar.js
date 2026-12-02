@@ -17,7 +17,8 @@ const Radar = (() => {
   const MAX_ZOOM = 10;              // oltre, il dato a 1 km diventa quadrotti: il layer si nasconde
   const OPACITY = 0.75, POLL_MS = 120000, FRAME_MS = 250;
   const ATTRIB = '<a href="https://radar.protezionecivile.it" target="_blank" rel="noopener">Radar-DPC</a>'
-               + ' – Protezione Civile (CC BY-SA)';
+               + ' – Protezione Civile (<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.it"'
+               + ' target="_blank" rel="noopener">CC BY-SA</a>)';
   // palette della pioggia oraria: come RAIN_STEPS.PREC1 / RAIN_COLORS
   const RAIN = {
     steps:[0.1, 0.5, 1, 2, 5, 10, 20, 30, 50],

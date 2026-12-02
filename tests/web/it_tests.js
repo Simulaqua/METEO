@@ -562,13 +562,13 @@
     {                                                                // Note: la "i" fra Fonti e ⋯, un clic e si leggono
       const b = el('noteBtn'), row = [...el('pillRow').children].map(e => e.id);
       eq('Note: chip "i" fra Fonti e ⋯', [b.textContent.trim(), b.getAttribute('aria-label'), row.indexOf('noteBtn') - row.indexOf('srcinfo'),
-                                          row.indexOf('moreBtn') - row.indexOf('noteBtn')], ['i', 'Note', 1, 1]);
+                                          row.indexOf('moreBtn') - row.indexOf('noteBtn')], ['i', 'Note legali', 1, 1]);
       eq('menu ⋯: tema, amatoriali e azzera (niente Note, sfondi a destra)', [...el('moreMenu').querySelectorAll('button')]
          .map(x => x.textContent.trim()), ['Tema scuro', 'Includi amatoriali', 'Azzera i filtri']);
       b.click(); await sleep(50);
       const n = el('notepanel'), r = n.getBoundingClientRect();
       eq('Note: un clic le apre', [getComputedStyle(n).display, b.getAttribute('aria-expanded')], ['block', 'true']);
-      eq('Note: a voci', [...n.querySelectorAll('dt')].map(x => x.textContent.trim()), ['Progetto', 'Dati', 'Elaborazioni', 'Allerte']);
+      eq('Note legali: a voci', [...n.querySelectorAll('dt')].map(x => x.textContent.trim()), ['Dati', 'Proprietà', 'Scopo', 'Responsabilità']);
       log(r.left >= -0.5 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5, 'Note: dentro lo schermo',
           JSON.stringify([r.left, r.right, r.bottom].map(Math.round)));
       b.click(); await sleep(50);
@@ -2694,6 +2694,16 @@
       renderSrcPanel();
       const tx = el('srcpanel').textContent;
       log(!/staz\. indietro|dati mancanti/.test(tx), 'Fonti: niente conteggi di stazioni indietro', tx.slice(-120));
+      const rows = [...el('srcpanel').querySelectorAll('.src-row')];
+      const lic = reg => { const r = rows.find(x => x.textContent.includes(SOURCES[reg].name)); return r && (r.querySelector('.src-lic') || {}).textContent; };
+      eq('Fonti: la licenza accanto al nome', ['VEN', 'LOM', 'FVG', 'LIG', 'PC_FVG'].map(lic),
+         ['· CC BY 4.0', '· CC0', '· CC BY-SA 3.0 IT', '· CC BY-NC-SA 2.5 IT', undefined]);
+      log(/Radar-DPC.*OpenStreetMap.*SRTM/.test(tx), 'Fonti: anche radar, località e quote', tx.slice(-200));
+      const keep = _lastStatus; _lastStatus = null; renderSrcPanel();
+      const bare = el('srcpanel');
+      eq('Fonti senza stato: elencate lo stesso, senza semafori', [bare.querySelectorAll('.src-row').length > 20,
+         bare.querySelectorAll('.tl').length, /Stato non disponibile/.test(bare.textContent)], [true, 0, true]);
+      _lastStatus = keep; renderSrcPanel();
     }
 
     // tacche: passi 1, 2, 5 e gli stessi decimali su tutto l'asse
@@ -2709,6 +2719,8 @@
     await open(T);
     const src = el('source').textContent.trim();
     log(!/Ora italiana/.test(src) && /Dati non validati\.$/.test(src), 'fondo: la fonte e "Dati non validati."', src);
+    const sl = SOURCES[currentStation._region].lic;
+    log(!sl || src.includes('(' + sl + ')'), 'fondo: la licenza della fonte', src);
     eq('Confronta: 7 giorni, 30 giorni, Schede, Vicine', [...el('cmpMenu').querySelectorAll('[data-mode]')].map(b => b.textContent.trim()),
        ['7 giorni', '30 giorni', 'Schede', 'Vicine']);
 
@@ -3259,11 +3271,12 @@
       eq('Vicine pioggia: CSV con una colonna per stazione', text ? text.split('\n')[0].split(',').length : 0, nr.length + 1);
       const got = typeof stackPNG === 'function' ? await stackPNG() : null;
       log(!!got && /vicine/.test(got.fname), 'Vicine pioggia: PNG', got && got.fname);
-      log(stackObj.withSource === true, 'Vicine pioggia: nel PNG la fonte', '');
+      const sub = pngSubtitle('', stackObj.stations), nets = new Set(stackObj.stations.map(p => p._region)).size;
+      log(new RegExp('^' + (nets > 1 ? 'Fonti' : 'Fonte') + ': ').test(sub), 'Vicine pioggia: nel PNG le fonti di tutte le stazioni', sub);
       const cm = chartMode;                                // Confronto schede: il periodo nel nome, niente fonte
       chartMode = 'week'; renderCompareSet('PREC', 'mm', nr, '');
-      log(!!stackObj && stackObj.withSource === false && stackObj.fname === 'confronto_schede_PREC_week.png',
-          'Confronto schede pioggia: periodo nel nome del PNG, niente fonte', stackObj && stackObj.fname);
+      log(!!stackObj && /^Font[ei]: /.test(pngSubtitle('', stackObj.stations)) && stackObj.fname === 'confronto_schede_PREC_week.png',
+          'Confronto schede pioggia: periodo nel nome del PNG, le fonti', stackObj && stackObj.fname);
       chartMode = cm; clearChart();
     }
     {                    // dalla revisione: fasce coi dati finti (finestre mobili, stazione senza dati, Oggi dopo

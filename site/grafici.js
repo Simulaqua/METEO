@@ -154,6 +154,8 @@ function renderCompareSet(label, unit, list, why){
     return;
   }
   setStatus('');
+  const shown = tabs.map(t => t.props);              // possono essere di reti diverse: si citano tutte
+  el('source').innerHTML = sourceNote(shown);
   // unita' miste (livelli in cm e in m): tutto in m, con lo zero idrometrico dove c'e'
   const normOf = t => {
     const off = varOffset(label, t.props);
@@ -176,7 +178,7 @@ function renderCompareSet(label, unit, list, why){
                            : 'Confronto schede') + ' — ' + varLabel(label);
     stackObj.fname = near ? pngBase() + '_vicine_' + label + '.png'
                           : 'confronto_schede_' + label + '_' + chartMode + '.png';
-    stackObj.withSource = near;                       // le schede possono essere di reti diverse
+    stackObj.stations = shown;
     return;
   }
   const xset = new Set();
@@ -243,6 +245,7 @@ function renderCompareSet(label, unit, list, why){
   chart._unit = uLab;
   chart._src = label;
   chart._dir = dir;
+  chart._stations = shown;
   addLabels(chart);
   addZoomUI(chart, () => full, HOUR);
 }
@@ -1265,6 +1268,7 @@ async function showPm10Year(){
 function renderChart(label){
   clearChart();
   setStatus('');                         // il messaggio di una vista (niente vicine...) non resta
+  if(!document.body.classList.contains('view-compare')) el('source').innerHTML = sourceNote([currentStation]);
   showPm10Year();
   const stk = stacked();
   document.body.classList.toggle('stacked', stk);
@@ -1981,9 +1985,10 @@ function pngCanvas(W, H){
   ctx.fillRect(0, 0, W, H);
   return { cv, ctx };
 }
+// withSource: true = la stazione aperta, oppure l'elenco delle stazioni del grafico (schede, vicine)
 function pngSubtitle(what, withSource, when){
-  const src = withSource && currentStation && SOURCES[currentStation._region];
-  return [what, src ? 'Fonte: ' + src.name : '', when || 'Ora italiana'].filter(Boolean).join('  ·  ');
+  const list = Array.isArray(withSource) ? withSource : withSource && currentStation ? [currentStation] : [];
+  return [what, creditLine(list), when || 'Ora italiana'].filter(Boolean).join('  ·  ');
 }
 function pngHead(ctx, title, what, withSource, when){
   ctx.textBaseline = 'alphabetic';
@@ -1992,7 +1997,11 @@ function pngHead(ctx, title, what, withSource, when){
   ctx.fillText(title, 12, 44);
   ctx.fillStyle = '#5a6b7a';
   ctx.font = cssFont(16);
-  ctx.fillText(pngSubtitle(what, withSource, when), 12, 70);
+  // con tante fonti la riga si stringe fino a stare nella tela
+  const sub = pngSubtitle(what, withSource, when), room = ctx.canvas.width / PNG_R - 24;
+  const w = ctx.measureText(sub).width;
+  if(w > room) ctx.font = cssFont(Math.max(9, Math.floor(16 * room / w)));
+  ctx.fillText(sub, 12, 70);
 }
 // Tela con titolo e legenda in alto: la legenda in riga a destra del titolo se ci sta, se no in righe sue
 // sotto; niente colonna a lato, il grafico prende tutta la larghezza. top = dove comincia il grafico.
@@ -2115,7 +2124,8 @@ async function chartPNG(){
       what += ', pioggia cumulata dalla mezzanotte';
     if(currentVar === WBIL) what = 'Ultimi 30 giorni, cumulate';
   }
-  const { cv, ctx, top } = pngFrame(L + W_PLOT + 12, H_PLOT, { title, what, withSource: !tabs }, series);
+  const head = { title, what, withSource: chart._stations || true };
+  const { cv, ctx, top } = pngFrame(L + W_PLOT + 12, H_PLOT, head, series);
   ctx.drawImage(plot.u.ctx.canvas, L, top, W_PLOT, H_PLOT);
   plot.done();
   const fname = tabs ? 'confronto_schede_' + compareVar + '_' + chartMode + '.png'
@@ -2139,7 +2149,7 @@ async function stackPNG(){
   const { PH, W, H } = stackPngSize(n);
   const { cv, ctx } = pngCanvas(W, H);
   pngHead(ctx, so.title || prettyName(currentStation.name || currentStation.scode), MODE_TXT[chartMode] || '',
-          so.withSource !== false);
+          so.stations || true);
   const sx = so.panels[0].u.scales.x, win = sx.min != null ? [sx.min, sx.max] : so.win;
   let y = TOP;
   for(let i = 0; i < n; i++){

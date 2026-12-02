@@ -277,19 +277,26 @@ function initMap(){
     renderer: L.canvas({ tolerance: isTouch ? 16 : 6 })
   }).setView([46.0, 12.0], 8);
   new ResizeObserver(() => map.invalidateSize()).observe(el('map'));
-  const esri = (service, maxZoom, attribution = 'Tiles © Esri') => L.tileLayer(
+  // crediti come li chiedono i fornitori: OpenStreetMap col link al copyright; Esri con "Powered by" e
+  // le fonti che i suoi servizi dichiarano, una volta sola anche con due strati
+  const osm = '© ' + linkHtml('https://www.openstreetmap.org/copyright', 'OpenStreetMap');
+  const byEsri = sources => 'Powered by ' + linkHtml('https://www.esri.com', 'Esri') + ' | ' + sources;
+  const esriRef = 'HERE, Garmin, ' + osm + ' contributors, GIS User Community';
+  const esri = (service, maxZoom, attribution = '') => L.tileLayer(
     'https://server.arcgisonline.com/ArcGIS/rest/services/' + service + '/MapServer/tile/{z}/{y}/{x}',
     { maxZoom, attribution });
+  const imagery = 'Esri, Vantor, Earthstar Geographics';
   const BASEMAPS = {
     'Mappa': L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-      { maxZoom: 18, attribution: '© OpenStreetMap' }),
-    'Satellite': esri('World_Imagery', 18),
-    'Satellite + etichette': L.layerGroup([ esri('World_Imagery', 18),
+      { maxZoom: 18, attribution: osm }),
+    'Satellite': esri('World_Imagery', 18, byEsri(imagery + ', GIS User Community')),
+    'Satellite + etichette': L.layerGroup([ esri('World_Imagery', 18, byEsri(imagery + ', ' + esriRef)),
       esri('Reference/World_Boundaries_and_Places', 18) ]),
     'Rilievi': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
-      { maxZoom: 17, attribution: '© OpenStreetMap, SRTM | © OpenTopoMap (CC-BY-SA)' }),
-    'Mappa scura': L.layerGroup([ esri('Canvas/World_Dark_Gray_Base', 16),
-      esri('Canvas/World_Dark_Gray_Reference', 16, '') ])
+      { maxZoom: 17, attribution: osm + ', SRTM | © ' + linkHtml('https://opentopomap.org', 'OpenTopoMap')
+        + ' (' + linkHtml(LICENSES['CC BY-SA 3.0'], 'CC-BY-SA') + ')' }),
+    'Mappa scura': L.layerGroup([ esri('Canvas/World_Dark_Gray_Base', 16, byEsri('Esri, ' + esriRef)),
+      esri('Canvas/World_Dark_Gray_Reference', 16) ])
   };
   let baseChoice = 'Mappa';
   try { const b = localStorage.getItem('basemap'); if (BASEMAPS[b]) baseChoice = b; } catch(e){}
