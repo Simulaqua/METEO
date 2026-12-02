@@ -213,6 +213,7 @@ def write_parsed(region_code, stations, readings, units, days=8, replace=()):
     for sc, meta in stations.items():
         station_list[sc] = {'SCODE': sc, 'NOME': meta.get('NOME'),
                             'LAT': meta.get('LAT'), 'LON': meta.get('LON')}
+        station_list[sc].update({k: meta[k] for k in ('QUOTA', 'COMUNE', 'PROVINCIA') if k in meta})
     floor = None
     if days is not None:
         floor = (now_solar() - datetime.timedelta(days=days)).strftime('%Y%m%d%H%M')

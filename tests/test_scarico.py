@@ -160,6 +160,14 @@ class TestScarico(unittest.TestCase):
     def test_laghi(self):
         self.check_source('laghi', 'normale', 'dati_laghi.py', [])
 
+    def test_aeroporti(self):
+        self.check_source('aeroporti', 'normale', 'dati_aeroporti.py', [])
+
+    def test_meteonetwork(self):
+        # nell'anagrafica di partenza tre stazioni non hanno nome: il primo giro le cerca su OpenStreetMap, il
+        # secondo non fa altre richieste
+        self.check_source('meteonetwork', 'normale', 'dati_meteonetwork.py', [])
+
     def test_mare_reti(self):
         self.check_source('mare', 'reti', 'dati_mare.py', ['-r', 'VEN,ER,FVG'])
 

@@ -31,7 +31,9 @@ import quality
 # già presenti in ER e LOM.
 REGIONS = ['VEN', 'TN', 'BZ', 'FVG', 'LOM', 'ER', 'AQ_VEN', 'AQ_TN', 'AQ_BZ', 'AQ_LOM', 'AQ_ER',
            'PC_FVG', 'PC_TN', 'MAR_VEN', 'MAR_ER', 'MAR_FVG', 'ACQ_VEN', 'INV_ER', 'LIG', 'PC_PO', 'PC_PIE',
-           'PIE', 'LAGHI']
+           'PIE', 'LAGHI', 'MNW', 'AERO']
+# grandezze di testo (il bollettino METAR intero): restano nell'archivio, non vanno sul sito
+TEXT_VARS = {'METAR'}
 # I campi di stazioni.json con nome, latitudine e longitudine, dove non sono NOME, LAT e LON.
 # In VEN X e Y sono lon e lat in EPSG:4258; in FVG le coordinate vengono da FVG/stazioni_coords.csv.
 STATION_FIELDS = {'VEN': ('NOME', 'Y', 'X'),
@@ -39,8 +41,10 @@ STATION_FIELDS = {'VEN': ('NOME', 'Y', 'X'),
                   'BZ': ('NAME_I', 'LAT', 'LONG'),
                   'FVG': ('station_name', None, None)}
 # Quota in metri, comune e provincia, dove stazioni.json li ha: la scheda li mostra nella "i" della stazione.
-ALT_FIELDS = {'VEN': 'QUOTA', 'LOM': 'QUOTA', 'TN': 'quota', 'BZ': 'ALT', 'FVG': 'station_altitude'}
-PLACE_FIELDS = {'VEN': ('COMUNE', 'PROVINCIA'), 'LOM': (None, 'PROVINCIA')}
+ALT_FIELDS = {'VEN': 'QUOTA', 'LOM': 'QUOTA', 'TN': 'quota', 'BZ': 'ALT', 'FVG': 'station_altitude',
+              'AERO': 'QUOTA'}
+PLACE_FIELDS = {'VEN': ('COMUNE', 'PROVINCIA'), 'LOM': (None, 'PROVINCIA'), 'MNW': ('COMUNE', 'PROVINCIA'),
+                'AERO': ('COMUNE', 'PROVINCIA')}
 
 # Cursore del tempo: un fotogramma per ora tonda (solare) degli ultimi 7 giorni, con l'ultima lettura
 # non più vecchia della tolleranza in minuti (più stretta per gli accumuli brevi).
@@ -271,7 +275,7 @@ def read_window(parse_dir, region, cutoff, prec_cutoff):
     units = {}
     for var in sorted(os.listdir(parse_dir)):
         var_dir = os.path.join(parse_dir, var)
-        if not os.path.isdir(var_dir):
+        if not os.path.isdir(var_dir) or var in TEXT_VARS:
             continue
         var_cutoff = prec_cutoff if var == 'PREC' else cutoff
         plausible = quality.checker(var)

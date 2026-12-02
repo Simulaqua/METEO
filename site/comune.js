@@ -43,6 +43,8 @@ const REGION_GROUPS = {
   LIG: ['LIG'],
   PO:  ['PC_PO','PC_PIE'],        // bacino del Po: AIPO (valle) + ARPA Piemonte (monte)
   LAGHI: ['LAGHI'],              // Maggiore, Como, Iseo, Idro, Garda
+  MNW: ['MNW'],                  // stazioni amatoriali: fuori dalle regioni, in "Tutte" a quadratini
+  AERO: ['AERO'],
 };
 // "Tutte" senza PC_PIE: sono gli stessi idrometri gia' dentro PIE, niente doppioni.
 const REGIONS_ALL = Object.values(REGION_GROUPS).flat().filter(r => r !== 'PC_PIE');
@@ -91,12 +93,12 @@ const VAR_ORDER = ['TEMP', 'UMID', 'PREC', 'LIVNEVE', WARROW, 'VVENTO', 'VVENTOM
   'RADSOL', 'LIVIDRO', 'PORTATA', 'FREATICA', 'TEMPACQUA', 'SOLIDI', 'LIVLAGO', 'AFFLUSSO', 'DEFLUSSO',
   'VOLINVASO', 'MAREA', 'ONDE', 'PM10', 'PM25', 'NO2', 'O3', 'SO2', 'CO', 'C6H6', 'GAMMA', 'SALINITA',
   'OSSIGENO', 'OSSIGENO_SAT', 'PH', 'CLOROFILLA', 'CONDUCIBILITA',
-  'VVENTOSCAL', 'DVENTOMAX', 'SOLEGG', 'BAGNATURA', 'PREC_TYPE', 'CLOUDINESS', 'VISIB', ...MORE_VARS,
-  SNOWNEW, 'TDEW', 'TAPP', 'VPD', 'QSPEC', 'PSLM', 'UWND', 'VWND', WROSE,
+  'VVENTOSCAL', 'DVENTOMAX', 'SOLEGG', 'BAGNATURA', 'PREC_TYPE', 'CLOUDINESS', 'BASENUBI', 'VISIB',
+  ...MORE_VARS, SNOWNEW, 'TDEW', 'TAPP', 'VPD', 'QSPEC', 'PSLM', 'UWND', 'VWND', WROSE,
   'PREC1', 'PREC3', 'PREC6', 'PREC12', 'PREC24', 'PREC48', 'GDD', 'HDD', 'CDD', 'ET0', WBIL, 'EAQI', 'O3_8H',
   WCLIMA];
 const SECONDARY = new Set(['VVENTOSCAL', 'DVENTOMAX', 'SOLEGG', 'BAGNATURA', 'PREC_TYPE', 'CLOUDINESS',
-                           'VISIB', ...MORE_VARS]);
+                           'BASENUBI', 'VISIB', ...MORE_VARS]);
 const varRank = v => {
   const i = VAR_ORDER.indexOf(v), c = varCat(v);
   return i >= 0 ? i : 500 + (c === 'derivate' ? 100 : c === 'indici' ? 200 : 0);
@@ -126,7 +128,8 @@ const VAR_COLORS = {
   [WARROW]:'#a23b9e', [WROSE]:'#a23b9e', [WCLIMA]:INK, [WBIL]:INK,
   VVENTO:'#a23b9e', VVENTOSCAL:'#a23b9e', DVENTO:'#a23b9e',
   VVENTOMAX:'#f08c00', DVENTOMAX:'#f08c00', UWND:'#a23b9e', VWND:'#5f3dc4',
-  PRESS:INK, PSLM:'#868e96', RADSOL:'#eda100', SOLEGG:'#f08c00', CLOUDINESS:'#868e96', VISIB:'#868e96',
+  PRESS:INK, PSLM:'#868e96', RADSOL:'#eda100', SOLEGG:'#f08c00', CLOUDINESS:'#868e96', BASENUBI:'#868e96',
+  VISIB:'#868e96',
   BAGNATURA:'#2b8a3e',
   LIVIDRO:INK, LIVLAGO:INK, FREATICA:INK, MAREA:INK, PORTATA:'#e8590c', AFFLUSSO:'#e8590c',
   DEFLUSSO:'#0b7285', VOLINVASO:'#5f3dc4', SOLIDI:'#8a5a2b', ONDE:'#1f6fd1',
@@ -195,6 +198,7 @@ const VAR_LABELS = {
   PORTATA:'Portata', FREATICA:'Altezza freatimetrica', TEMPACQUA:'Temperatura acqua',
   SOLIDI:'Solidi sospesi', LIVNEVE:'Altezza neve', VISIB:'Visibilità',
   BAGNATURA:'Bagnatura fogliare', PREC_TYPE:'Tipo precipitazione', CLOUDINESS:'Nuvolosità',
+  BASENUBI:'Base delle nubi',
   // qualita' dell'aria
   PM10:'Polveri PM10', PM25:'Polveri PM2.5', NO2:'Biossido di azoto', O3:'Ozono',
   SO2:'Biossido di zolfo', CO:'Monossido di carbonio', C6H6:'Benzene',
@@ -310,6 +314,11 @@ const SOURCES = {
   INV_ER: { name:'Romagna Acque – Invasi (Ridracoli e Conca)',        url:'https://www.romagnacque.it',
             data:'https://www.romagnacque.it/acqua-in-diretta/diga-di-ridracoli/' },
   LAGHI:  { name:'laghi.net – Enti Regolatori dei Grandi Laghi',      url:'https://www.laghi.net' },
+  MNW:    { name:'MeteoNetwork – stazioni amatoriali (CC BY 4.0); località © OpenStreetMap',
+            url:'https://www.meteonetwork.it',
+            data:'https://meteohub.agenziaitaliameteo.it' },
+  AERO:   { name:'Aeroporti – bollettini METAR', url:'https://aviationweather.gov',
+            data:'https://aviationweather.gov/data/api/' },
 };
 
 const el = id => document.getElementById(id);

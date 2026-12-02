@@ -1,0 +1,14 @@
+[
+ "AERO",
+ "AERO/data-parsed",
+ "AERO/data-parsed/BASENUBI",
+ "AERO/data-parsed/CLOUDINESS",
+ "AERO/data-parsed/DVENTO",
+ "AERO/data-parsed/METAR",
+ "AERO/data-parsed/PREC_TYPE",
+ "AERO/data-parsed/PRESS",
+ "AERO/data-parsed/TDEW",
+ "AERO/data-parsed/TEMP",
+ "AERO/data-parsed/VISIB",
+ "AERO/data-parsed/VVENTO"
+]

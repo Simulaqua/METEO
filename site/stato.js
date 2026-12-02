@@ -22,7 +22,7 @@ const _ageTxt = min => min < 90 ? Math.max(0, Math.round(min)) + ' min fa'
 const SRC_EXPECT = { VEN:1.5, LOM:6, ER:2.5, TN:1, BZ:1, FVG:2.5,
   AQ_VEN:4, AQ_TN:36, AQ_BZ:4, AQ_ER:32, AQ_LOM:6,
   PC_FVG:2.5, PC_TN:3, PC_PO:4, PC_PIE:6, PIE:6,
-  MAR_VEN:1, MAR_ER:1, MAR_FVG:3, ACQ_VEN:3, LAGHI:2, INV_ER:3, LIG:3 };
+  MAR_VEN:1, MAR_ER:1, MAR_FVG:3, ACQ_VEN:3, LAGHI:2, INV_ER:3, LIG:3, MNW:2, AERO:1.5 };
 
 // semaforo di una fonte: 'g' al suo passo | 'y' in ritardo | 'r' ferma. Le stazioni rimaste indietro non
 // contano: in molte reti alcune trasmettono solo ogni qualche ora o una volta al giorno.

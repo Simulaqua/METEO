@@ -138,3 +138,30 @@ Note sulle fonti:
            <Classe> (serie). TUTTI i tempi sono UTC (verificato contro ItaliaMeteo) -> ora solare = UTC + 1 h; l'archivio
            precedente (letto per errore come ora italiana) e' stato corretto il 2026-11-02. La pioggia viene solo dalla
            serie oraria (l'istantanea e' una cumulata mobile di 1 h).
+
+MNW (MeteoNetwork, stazioni amatoriali) e AERO (aeroporti, METAR) - nomi originali
++-------------------------------+--------------+----------------------------+-----------------------------+
+| Variabile (nome esteso)       | Sigla comune | MNW (BUFR, MeteoHub)       | AERO (METAR, NOAA)          |
++-------------------------------+--------------+----------------------------+-----------------------------+
+| Temperatura aria              | TEMP         | B12101 (K -> °C)           | temp (°C interi)            |
+| Punto di rugiada              | TDEW         | -                          | dewp (°C interi)            |
+| Umidita' relativa             | UMID         | B13003 (%)                 | -                           |
+| Precipitazione                | PREC         | B13011, cumulata 1 h (mm)  | -                           |
+| Direzione vento               | DVENTO       | B11001 (°)                 | wdir (°; VRB e calma: no)   |
+| Velocita' vento               | VVENTO       | B11002 (m/s)               | wspd (nodi -> m/s)          |
+| Raffica                       | VVENTOMAX    | -                          | wgst (nodi -> m/s)          |
+| Radiazione solare (globale)   | RADSOL       | B14198 (W/m²)              | -                           |
+| Pressione al livello del mare | PRESS        | -                          | altim (QNH, hPa)            |
+| Visibilita'                   | VISIB        | -                          | dal bollettino (m)          |
+| Nuvolosita' (1-5, come FVG)   | CLOUDINESS   | -                          | cover                       |
+| Base delle nubi               | BASENUBI     | -                          | clouds: strato piu' basso (m) |
+| Tipo precipitazione (0-3)     | PREC_TYPE    | -                          | wxString                    |
+| Bollettino intero (testo)     | METAR        | -                          | rawOb (solo archivio)       |
++-------------------------------+--------------+----------------------------+-----------------------------+
+
+Note sulle fonti:
+  MNW    : meteohub.agenziaitaliameteo.it/api/observations, rete 'mnw', anonimo per gli ultimi giorni, CC BY 4.0
+           (MeteoNetwork OdV). Valori orari, ora UTC -> solare. Codici con la sigla della regione (vnt, ero, lmb,
+           pmn, fvg, lig, trn); nome del centro abitato e comune da OpenStreetMap (Nominatim).
+  AERO   : aviationweather.gov/api/data/metar, 30 aeroporti e stazioni dell'Aeronautica; ogni 30 min (militari ogni
+           ora). La pressione e' il QNH, gia' al livello del mare (derive.SEA_LEVEL_PRESS).

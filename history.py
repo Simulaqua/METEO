@@ -56,7 +56,7 @@ OUT_KEYS = {'PREC': ('p', 'hp'), 'TEMP': ('tn', 'tx', 'tm', 'ht'), 'LIVIDRO': ('
 V2_KEYS = {'band': ('n', 'x', 'm', 'h'), 'sum': ('s', 'h'), 'dir': ('d', 'h')}
 DIR_VARS = frozenset(('DVENTO', 'DVENTOMAX', 'DVENTO2', 'DVENTOMAX2', 'DVENTOMAX1S', 'DVENTOVETT',
                       'DVENTOVETT2', 'ONDEDIR', 'CORRENTEDIR'))
-SKIP_VARS = frozenset(('PREC_TYPE',))
+SKIP_VARS = frozenset(('PREC_TYPE', 'METAR'))
 DECIMALS = {'PREC': 1, 'TEMP': 1, 'PORTATA': 3, 'PRESS': 1, 'UMID': 1}
 UNIT_NAMES = {'mc/s': 'm³/s', 'm3/s': 'm³/s', 'm^3/s': 'm³/s', 'W/m2': 'W/m²', 'W/mq': 'W/m²',
               'KJ/m^2': 'kJ/m²', 'kJ/m2': 'kJ/m²', 'MJ/m2': 'MJ/m²', 'gradi': '°', 'mq': 'm²'}

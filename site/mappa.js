@@ -462,6 +462,21 @@ let markerRefs = [];
 // cardSeq e sheetSeq contano i disegni: un andamento arrivato tardi per un disegno vecchio si scarta
 let cardP = null, cardM = null, cardTimer = null, lastPointer = 'mouse', cardSeq = 0;
 let sheetP = null, sheetRing = null, sheetSeq = 0;
+// Le stazioni amatoriali sono quadratini: stessi colori ed eventi dei pallini, un po' piu' piccoli
+const AMATEUR = new Set(['MNW']);
+const SquareMarker = L.CircleMarker.extend({ _updatePath(){ this._renderer._updateSquare(this); } });
+L.Canvas.include({
+  _updateSquare(layer){
+    if(!this._drawing || layer._empty()) return;
+    const p = layer._point, r = Math.max(Math.round(layer._radius * 0.8), 1), ctx = this._ctx;
+    ctx.beginPath();
+    ctx.rect(p.x - r, p.y - r, 2 * r, 2 * r);
+    this._fillStroke(ctx, layer);
+  }
+});
+const stationMarker = (p, opts) => AMATEUR.has(p._region)
+  ? new SquareMarker([p._lat, p._lon], opts) : L.circleMarker([p._lat, p._lon], opts);
+
 function renderMarkers(){
   hideCard();
   markersLayer.clearLayers();
@@ -506,7 +521,7 @@ function renderMarkers(){
     const z = map.getZoom();
     const rBase = z <= 7 ? 3 : (z <= 9 ? 4 : 6);
     const look = dotLook(!!cmVar && (nv == null || stale), isSel, cmVar ? 0.9 : 0.75, stroke);
-    const m = L.circleMarker([p._lat, p._lon], Object.assign({
+    const m = stationMarker(p, Object.assign({
       radius: isSel ? rBase + 2 : rBase, fillColor: fill,
       bubblingMouseEvents: false              // il tocco apre la stazione, non il popup del radar
     }, look));

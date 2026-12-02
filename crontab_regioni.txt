@@ -73,6 +73,12 @@ PYTHON=/usr/bin/python3
 # pioggia; ogni 3 ore le raffiche; nel giro delle 03:14 le serie complete (~3-4 min).
 14,44 * * * * mkdir -p $BASE/logs && $PYTHON $BASE/dati_liguria.py >> $BASE/logs/liguria-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
 
+# METEONETWORK (dati_meteonetwork.py): stazioni amatoriali dal servizio ItaliaMeteo, valori orari 20-30 min
+# dopo l'ora, finestra di 6 h. I nomi delle localita' da OpenStreetMap, al massimo 50 stazioni per giro.
+# AEROPORTI (dati_aeroporti.py): bollettini METAR da aviationweather.gov, ogni 30 min, finestra di 3 h.
+25,55 * * * * mkdir -p $BASE/logs && $PYTHON $BASE/dati_meteonetwork.py >> $BASE/logs/meteonetwork-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
+8,38 * * * *  mkdir -p $BASE/logs && $PYTHON $BASE/dati_aeroporti.py >> $BASE/logs/aeroporti-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
+
 # --- EXPORT 30 GIORNI ("Confronto 30 giorni"): ogni ora. Scrive solo le serie in site/<REG>/series30/,
 # leggendo anche l'archivio compresso (.json.gz); il publish successivo lo pubblica.
 48 * * * * mkdir -p $BASE/logs && $PYTHON $BASE/export_web.py -r all --site-dir $BASE/site --days 30 --series-dir series30 --series-only >> $BASE/logs/export30-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1

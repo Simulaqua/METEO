@@ -10,7 +10,8 @@ Per capire come e' fatto il sistema e perche': `docs/STORIA.md`.
 ## Programmi (cartella principale)
 ```
 dati_<fonte>.py      un downloader per fonte: veneto, trentino, altoadige, fvg, lombardia, emilia_romagna, liguria,
-                     pc (Protezione Civile + Piemonte), aria, mare, laghi, invasi, radar (radar DPC)
+                     pc (Protezione Civile + Piemonte), aria, mare, laghi, invasi, radar (radar DPC),
+                     meteonetwork (stazioni amatoriali), aeroporti (bollettini METAR)
 comune.py            attrezzi in comune dei downloader (scarico, percorsi, archivio)
 quality.py           scarta in lettura i valori impossibili e le sentinelle (-999...); lo usano tutti i lettori
 export_web.py        dall'archivio ai file del sito (ultimi 7 o 30 giorni, geojson, unita', fotogrammi per il cursore)

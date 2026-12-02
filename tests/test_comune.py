@@ -220,6 +220,14 @@ class TestWriteParsed(unittest.TestCase):
         vecchio_file = os.path.join(self.dir, 'XX', 'data-parsed', 'TEMP', 'TEMP-20260101.json')
         self.assertFalse(os.path.exists(vecchio_file))
 
+    def test_quota_comune_e_provincia_nell_anagrafica(self):
+        stations = {'S1': {'NOME': 'Uno', 'LAT': 45.0, 'LON': 11.0, 'QUOTA': 12, 'COMUNE': 'Padova',
+                           'PROVINCIA': 'PD', 'ALTRO': 'x'}}
+        write_parsed('XX', stations, {'TEMP': {'S1': [('202601100000', 1.0)]}}, {'TEMP': '°C'})
+        registry = load_json(os.path.join(self.dir, 'XX', 'data-parsed', 'stazioni.json'))
+        self.assertEqual(registry['S1'], {'SCODE': 'S1', 'NOME': 'Uno', 'LAT': 45.0, 'LON': 11.0, 'QUOTA': 12,
+                                          'COMUNE': 'Padova', 'PROVINCIA': 'PD'})
+
     def test_days_none_tiene_le_vecchie(self):
         write_parsed('XX', self.stations, {'TEMP': {'S1': [('202601010000', 9.0)]}}, {'TEMP': '°C'}, days=None)
         self.assertEqual(self.giorno('TEMP', '20260101')['S1']['MISURE']['VALORE'], [9.0])

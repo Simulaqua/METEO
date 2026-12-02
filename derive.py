@@ -38,7 +38,7 @@ def _first_number(meta, keys):
 ALT_KEYS = ('QUOTA', 'ALT', 'quota', 'quote', 'ALTITUDE', 'altitudine')
 # Fonti che danno la pressione gia' ridotta al livello del mare (a 1470 m l'Alto Adige segna ~1000 hPa): non
 # si riduce di nuovo, e nell'ET0 si usa la pressione della quota
-SEA_LEVEL_PRESS = {'VEN', 'BZ', 'LIG', 'MAR_VEN', 'MAR_ER', 'MAR_FVG'}
+SEA_LEVEL_PRESS = {'VEN', 'BZ', 'LIG', 'MAR_VEN', 'MAR_ER', 'MAR_FVG', 'AERO'}
 # L'Alto Adige riscrive di notte i giorni passati a 5 minuti, mentre il dato in diretta arriva ogni 10
 # (CADENCE di recover.py): le letture di oggi si contano col passo in diretta
 LIVE_STEP = {'BZ': 600}
