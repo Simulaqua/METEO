@@ -411,5 +411,5 @@ document.addEventListener('DOMContentLoaded', () => {
   buildSearchControls();
   buildHistControls();
   buildStatusControls();
-  loadRegions(REGIONS_ALL).then(() => applyHash());
+  loadRegions(mapRegions()).then(() => applyHash());
 });

@@ -641,6 +641,13 @@ body.stacked #chart, body.strips #chart { flex:1 1 auto; height:auto; min-height
       padding:6px 10px; border:none; border-radius:8px; background:transparent; color:var(--fg);
       text-align:left; cursor:pointer; font:13px var(--font); }
 .tb-menu button:hover, .tb-menu button:focus-visible { background:var(--soft2); outline:none; }
+/* interruttore del menu ⋯ («Includi amatoriali»): in fondo alla voce, acceso nel colore del sito */
+.tb-menu .mswitch { position:relative; flex:none; margin-left:auto; width:26px; height:14px;
+                    border-radius:7px; background:var(--ctl); transition:background .15s; }
+.tb-menu .mswitch::after { content:''; position:absolute; top:2px; left:2px; width:10px; height:10px;
+                           border-radius:50%; background:#fff; transition:transform .15s; }
+.tb-menu [aria-checked="true"] .mswitch { background:var(--accent); }
+.tb-menu [aria-checked="true"] .mswitch::after { transform:translateX(12px); }
 .tb-menu button.on { color:var(--accent); font-weight:600; }
 .tb-menu button.on::after { content:''; flex:none; margin-left:auto; width:5px; height:10px;
       border:solid currentColor; border-width:0 2px 2px 0; transform:translate(-3px, -2px) rotate(45deg); }

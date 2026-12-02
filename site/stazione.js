@@ -887,10 +887,15 @@ async function applyHash(){
   if(parts.length < 2 || !parts[0]) return;
   const [reg, sc, v] = parts;
   // i link agli idrometri del Piemonte con regione PC_PIE aprono la stessa stazione in PIE
-  const f = allFeatures.find(x => x.properties._region === reg && x.properties.scode === sc)
+  const find = () => allFeatures.find(x => x.properties._region === reg && x.properties.scode === sc)
          || (reg === 'PC_PIE'
              ? allFeatures.find(x => x.properties._region === 'PIE' && x.properties.scode === sc)
              : null);
+  let f = find();
+  if(!f && AMATEUR.has(reg) && !amateurOn && el('region').value === 'ALL'){
+    await setAmateurs(true, false);              // stazione amatoriale: accese solo per questa volta
+    f = find();
+  }
   if(!f) return;
   await selectStation(f.properties);
   if(v && stationVars.includes(v)) drawVar(v);

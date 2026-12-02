@@ -219,6 +219,47 @@
     finish();
   }
 
+  // «Includi amatoriali» nel menu ⋯: spento all'inizio (MeteoNetwork non si carica con «Tutte»); acceso aggiunge le
+  // stazioni amatoriali senza ricaricare le altre ne' spostare la mappa ed e' ricordato come il tema. La regione
+  // MeteoNetwork scelta a mano e un link a una stazione amatoriale le mostrano anche a interruttore spento.
+  async function suiteAmatoriali(){
+    window.__errs = [];
+    const b = el('amateurBtn'), mnw = () => allFeatures.filter(f => f.properties._region === 'MNW').length;
+    const sq = () => markerRefs.filter(r => r.p._region === 'MNW').length;
+    const saved = () => { try { return localStorage.getItem('amateurs'); } catch(e){ return 'errore'; } };
+    log(!!b && !!b.closest('#moreMenu') && b.previousElementSibling === el('themeBtn'), 'menu ⋯: «Includi amatoriali» dopo il tema',
+        b ? b.outerHTML.slice(0, 140) : 'manca');
+    if(!b) return finish();
+    eq('all\'inizio spento: niente MeteoNetwork', [b.textContent.trim(), b.getAttribute('role'), b.getAttribute('aria-checked'), mnw(), sq()],
+       ['Includi amatoriali', 'menuitemcheckbox', 'false', 0, 0]);
+    const others = allFeatures.length, center = map.getCenter(), zoom = map.getZoom();
+    el('moreBtn').click(); await sleep(100);
+    b.click();
+    await until(() => mnw() > 0, 15000); await sleep(300);
+    eq('acceso: MeteoNetwork in mappa, le altre restano, mappa ferma, menu aperto',
+       [b.getAttribute('aria-checked'), mnw() > 100, allFeatures.length - mnw(), sq() > 100,
+        map.getZoom() === zoom && map.getCenter().equals(center), !el('moreMenu').hidden],
+       ['true', true, others, true, true, true]);
+    eq('acceso: ricordato', saved(), '1');
+    b.click(); await until(() => mnw() === 0, 8000); await sleep(200);
+    eq('spento: via le amatoriali, le altre restano', [b.getAttribute('aria-checked'), mnw(), allFeatures.length, sq()],
+       ['false', 0, others, 0]);
+    eq('spento: ricordato', saved(), '0');
+    closeMenu();
+    setSelect('region', 'MNW'); await until(() => mnw() > 100, 15000); await sleep(300);
+    log(mnw() > 100 && mnw() === allFeatures.length, 'regione MeteoNetwork scelta: le amatoriali anche a interruttore spento', mnw() + '/' + allFeatures.length);
+    const st = (allFeatures.find(f => (f.properties.variables || []).includes('TEMP')) || allFeatures[0]).properties;
+    setSelect('region', 'ALL'); await until(() => allFeatures.length === others, 15000); await sleep(300);
+    eq('di nuovo «Tutte»: niente amatoriali', mnw(), 0);
+    history.replaceState(null, '', '#MNW/' + encodeURIComponent(st.scode) + '/TEMP');
+    await applyHash();
+    await until(() => currentStation && currentStation.scode === st.scode, 15000);
+    eq('link a una stazione amatoriale: si apre, amatoriali accese per questa volta',
+       [!!currentStation && currentStation.scode === st.scode, mnw() > 100, b.getAttribute('aria-checked'), saved()], [true, true, 'true', '0']);
+    eq('errori JS', window.__errs, []);
+    finish();
+  }
+
   // impaginazione: radar acceso (o solo stazioni con &noradar=1). In alto i pulsanti, in basso UNA plancia con tempo,
   // legenda e crediti: niente sovrapposizioni, tutto dentro lo schermo; sul telefono la plancia si chiude e si riapre
   async function suiteLayout(){
@@ -522,8 +563,8 @@
       const b = el('noteBtn'), row = [...el('pillRow').children].map(e => e.id);
       eq('Note: chip "i" fra Fonti e ⋯', [b.textContent.trim(), b.getAttribute('aria-label'), row.indexOf('noteBtn') - row.indexOf('srcinfo'),
                                           row.indexOf('moreBtn') - row.indexOf('noteBtn')], ['i', 'Note', 1, 1]);
-      eq('menu ⋯: tema e azzera (niente Note, sfondi a destra)', [...el('moreMenu').querySelectorAll('button')]
-         .map(x => x.textContent.trim()), ['Tema scuro', 'Azzera i filtri']);
+      eq('menu ⋯: tema, amatoriali e azzera (niente Note, sfondi a destra)', [...el('moreMenu').querySelectorAll('button')]
+         .map(x => x.textContent.trim()), ['Tema scuro', 'Includi amatoriali', 'Azzera i filtri']);
       b.click(); await sleep(50);
       const n = el('notepanel'), r = n.getBoundingClientRect();
       eq('Note: un clic le apre', [getComputedStyle(n).display, b.getAttribute('aria-expanded')], ['block', 'true']);
@@ -4190,6 +4231,6 @@
             dock:suiteDock, buffer:suiteBuffer, oralegale:suiteOraLegale, search:suiteSearch, hover:suiteHover,
             hoverradar:suiteHoverRadar, stazione:suiteStazione, storico:suiteStorico, schede:suiteSchede,
             pulizia:suitePulizia, clima:suiteClima, rifinitura:suiteRifinitura, nuove:suiteNuove,
-            valori:suiteValori, aggiorna:suiteAggiorna })[suite]())
+            valori:suiteValori, aggiorna:suiteAggiorna, amatoriali:suiteAmatoriali })[suite]())
          .catch(e => { log(false, 'eccezione', e && e.stack || e); finish(); });
 })();

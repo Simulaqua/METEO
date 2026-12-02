@@ -450,7 +450,7 @@ function buildSearchControls(){
   });
   el('region').addEventListener('change', e => {
     const v = e.target.value;
-    loadRegions(v === 'ALL' ? REGIONS_ALL : (REGION_GROUPS[v] || [v]));
+    loadRegions(v === 'ALL' ? mapRegions() : (REGION_GROUPS[v] || [v]));
   });
 
   // scelta dal menu: apre la stazione (o la deseleziona)
@@ -494,7 +494,7 @@ function buildSearchControls(){
     [...document.querySelectorAll('#pages .pg')]
       .forEach(x => x.classList.toggle('active', x.dataset.page === 'dirette'));
     syncPills();
-    loadRegions(REGIONS_ALL);
+    loadRegions(mapRegions());
   });
 
   // Le 3 pagine (dirette, derivate, indici) cambiano le variabili della mappa; la scheda della stazione le ha
@@ -533,11 +533,14 @@ function buildSearchControls(){
     placeMenu(mm, el('moreBtn'));
     mm.querySelector('button').focus();
   });
-  // in cattura: "Note" ferma la propagazione del clic
-  el('moreMenu').addEventListener('click', () => {
+  // in cattura: "Note" ferma la propagazione del clic. L'interruttore lascia il menu aperto: si vede scattare
+  el('moreMenu').addEventListener('click', e => {
+    if(e.target.closest('#amateurBtn')) return;
     closeMenu();
     el('moreBtn').focus();
   }, true);
+  el('amateurBtn').setAttribute('aria-checked', String(amateurOn));
+  el('amateurBtn').addEventListener('click', () => setAmateurs(!amateurOn, true));
   document.addEventListener('click', e => {
     if(e.target.closest('#pillMenu, #moreMenu, #regPill, #varPill, #moreBtn')) return;
     if(menuAnchor || !el('moreMenu').hidden) closeMenu();

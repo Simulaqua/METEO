@@ -358,25 +358,25 @@ async function loadRegions(regions){
   _loadN++;
   _loading++;
   try {
-    await Promise.all(regions.map(async region => {
-      try {
-        const units = await (await fdata(`${region}/units.json`)).json();
-        unitsByRegion[region] = Object.fromEntries(Object.entries(units).map(([v, u]) => [v, normUnit(u)]));
-      } catch(e){ unitsByRegion[region] = {}; }
-      let geo;
-      try {
-        const txt = await (await fdata(`${region}/stations.geojson`)).text();
-        geo = JSON.parse(txt);
-        _geoText[region] = txt;
-      } catch(e){ return; }
-      aqDay[region] = geo.ieri || '';
-      (geo.features || []).forEach(f => allFeatures.push(placeFeature(f, region)));
-    }));
+    (await Promise.all(regions.map(fetchRegion))).forEach(fs => allFeatures.push(...fs));
   } finally { _loading--; }
   selectedKey = '';
   refreshFilters();
   renderMarkers();
   snapSync();
+}
+// unita' e stazioni di una regione; chi chiama mette le stazioni in allFeatures
+async function fetchRegion(region){
+  try {
+    const units = await (await fdata(`${region}/units.json`)).json();
+    unitsByRegion[region] = Object.fromEntries(Object.entries(units).map(([v, u]) => [v, normUnit(u)]));
+  } catch(e){ unitsByRegion[region] = {}; }
+  try {
+    const txt = await (await fdata(`${region}/stations.geojson`)).text(), geo = JSON.parse(txt);
+    _geoText[region] = txt;
+    aqDay[region] = geo.ieri || '';
+    return (geo.features || []).map(f => placeFeature(f, region));
+  } catch(e){ return []; }
 }
 // posizione e regione di una stazione, nelle sue proprieta' (le usano mappa, ricerca e scheda)
 function placeFeature(f, region){
@@ -476,6 +476,33 @@ L.Canvas.include({
 });
 const stationMarker = (p, opts) => AMATEUR.has(p._region)
   ? new SquareMarker([p._lat, p._lon], opts) : L.circleMarker([p._lat, p._lon], opts);
+// «Includi amatoriali» (menu ⋯), ricordato come il tema. Spento, con «Tutte» le stazioni amatoriali non si
+// caricano; acceso o spento si aggiungono o si tolgono senza ricaricare le altre ne' spostare la mappa. La
+// regione MeteoNetwork scelta a mano, o un link a una sua stazione, le mostra comunque.
+let amateurOn = false;
+try { amateurOn = localStorage.getItem('amateurs') === '1'; } catch(e){}
+const mapRegions = () => REGIONS_ALL.filter(r => amateurOn || !AMATEUR.has(r));
+async function setAmateurs(on, save){
+  amateurOn = on;
+  if(save) try { localStorage.setItem('amateurs', on ? '1' : '0'); } catch(e){}
+  el('amateurBtn').setAttribute('aria-checked', String(on));
+  if(el('region').value !== 'ALL') return;
+  const n = _loadN, regs = [...AMATEUR].filter(r => on !== _liveRegions.includes(r));
+  if(!regs.length) return;
+  if(on){
+    const got = await Promise.all(regs.map(fetchRegion));
+    // intanto un'altra regione, di nuovo spento o gia' aggiunte da un clic di prima: niente
+    if(n !== _loadN || !amateurOn || regs.some(r => _liveRegions.includes(r))) return;
+    got.forEach(fs => allFeatures.push(...fs));
+    _liveRegions = _liveRegions.concat(regs);
+  } else {
+    allFeatures = allFeatures.filter(f => !AMATEUR.has(f.properties._region));
+    _liveRegions = _liveRegions.filter(r => !AMATEUR.has(r));
+  }
+  refreshFilters();
+  renderMarkers();
+  snapSync();
+}
 
 function renderMarkers(){
   hideCard();
