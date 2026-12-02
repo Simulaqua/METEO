@@ -718,6 +718,7 @@ function hvSetWin(u, min, max, user){
     if(!histWin) histRange = 0;                                // tornati a tutto il periodo: e' "Tutto"
   }
   hvRangeLit();
+  hvPeriodSync();
   return changed;
 }
 const hvReset = u => {
@@ -734,6 +735,106 @@ function hvRangeLit(){
         near = (a, b) => Math.abs(a.min - b.min) < 60 && Math.abs(a.max - b.max) < 60;
   const on = [histRange, 30, 90, 365, 0].find(r => near(hvRangeWin(h, r), w));
   [...el('hvRange').children].forEach(b => b.classList.toggle('on', +b.dataset.r === on));
+}
+
+// ---- Giorni: «dal ... al ...» e riepilogo del periodo ----
+// I campi sono la finestra: la seguono (tranne quello in uso) e, cambiati, la spostano come uno zoom a mano.
+const hvIso = ts => new Date(ts * 1000).toISOString().slice(0, 10);
+function hvIsoDay(s){
+  const t = /^\d{4}-\d\d-\d\d$/.test(s) ? Date.parse(s) / 1000 : NaN;
+  return Number.isFinite(t) ? t : null;
+}
+// primo e ultimo giorno col centro (le 00:00 UTC del giorno) dentro la finestra, come le barre visibili
+const hvWinDays = (h, w) => ({
+  i0:Math.max(0, Math.ceil((w.min - h.x[0]) / 86400)),
+  i1:Math.min(h.n - 1, Math.floor((w.max - h.x[0]) / 86400))
+});
+const hvB = s => '<b>' + s + '</b>';
+function hvDayTxt(ts, year){
+  const d = new Date(ts * 1000);
+  return d.getUTCDate() + ' ' + MESI_BR[d.getUTCMonth()] + (year ? ' ' + d.getUTCFullYear() : '');
+}
+// «25 apr – 25 mag 2024 · 261.6 mm in 31 giorni · 13 giorni di pioggia · massimo 109.2 mm il 15 mag»; per le
+// altre media, min e max col giorno, per le direzioni la prevalente. L'anno nei giorni solo se il periodo lo
+// cambia.
+function hvSumHtml(h, v, i0, i1){
+  const x = h.x, n = i1 - i0 + 1, yr = i => new Date(x[i] * 1000).getUTCFullYear(), cross = yr(i0) !== yr(i1);
+  const day = i => hvDayTxt(x[i], cross), u = hvUnit(v) ? ' ' + hvUnit(v) : '', out = [], isP = hvSum(h, v);
+  const gg = k => k === 1 ? ' giorno' : ' giorni';
+  let have = 0;
+  if(h.k === 'dir'){
+    const cnt = new Array(8).fill(0);
+    for(let i = i0; i <= i1; i++) if(h.d[i] != null){ have++; cnt[Math.round(h.d[i] / 45) % 8]++; }
+    out.push('prevalente ' + hvB(HV_SECT[cnt.indexOf(Math.max(...cnt))]));
+  } else if(isP){
+    const s = sumCols(h).s;
+    let tot = 0, wet = 0, top = -1;
+    for(let i = i0; i <= i1; i++){
+      if(s[i] == null) continue;
+      have++;
+      tot += s[i];
+      if(s[i] >= 1) wet++;
+      if(top < 0 || s[i] > s[top]) top = i;
+    }
+    out.push(hvB(fmt1(tot)) + u + ' in ' + (have < n ? have + gg(have) + ' su ' + n : n + gg(n)));
+    if(v === 'PREC') out.push(hvB(wet) + gg(wet) + ' di pioggia');
+    if(top >= 0 && s[top] > 0) out.push('massimo ' + hvB(fmt1(s[top])) + u + ' il ' + day(top));
+  } else {
+    const c = hvCols(h, v), only = HV_MAX.has(v), mx = only ? c.me : c.mx;      // raffiche, onde: solo max
+    let tot = 0, nm = 0, lo = -1, hi = -1;
+    for(let i = i0; i <= i1; i++){
+      if(c.me[i] == null && c.mn[i] == null && c.mx[i] == null) continue;
+      have++;
+      if(c.me[i] != null){ tot += c.me[i]; nm++; }
+      if(c.mn[i] != null && (lo < 0 || c.mn[i] < c.mn[lo])) lo = i;
+      if(mx[i] != null && (hi < 0 || mx[i] > mx[hi])) hi = i;
+    }
+    if(nm && !only) out.push('media ' + hvB(hvFmt(v, tot / nm)) + u);
+    if(lo >= 0) out.push('min ' + hvB(hvFmt(v, c.mn[lo])) + u + ' il ' + day(lo));
+    if(hi >= 0) out.push('max ' + hvB(hvFmt(v, mx[hi])) + u + ' il ' + day(hi));
+  }
+  if(have && have < n && !isP) out.push('dati in ' + have + gg(have) + ' su ' + n);
+  return [hvB(hvDayTxt(x[i0], cross) + ' – ' + hvDayTxt(x[i1], true))].concat(have ? out : ['nessun dato'])
+    .join(' · ');
+}
+function hvPeriodSync(){
+  const h = histData, w = histU && histU._win, sum = el('hvSum');
+  if(histView !== 'giorni' || !h || !h.n || !w){ sum.hidden = true; return; }
+  const { i0, i1 } = hvWinDays(h, w), s = hvSpan(h);
+  [['hvFrom', i0], ['hvTo', i1]].forEach(([id, i]) => {
+    const f = el(id);
+    f.min = hvIso(s.first);
+    f.max = hvIso(s.last);
+    if(f !== document.activeElement) f.value = hvIso(h.x[i]);
+  });
+  sum.innerHTML = hvSumHtml(h, histVar, i0, i1);
+  sum.hidden = false;
+}
+// Un campo cambiato: mentre si scrive una data fuori dai dati (l'anno a meta': 0002, 0020...) si aspetta;
+// uscendo dal campo (final) va al primo o all'ultimo giorno. «dal» dopo «al» (o il contrario) sposta anche
+// l'altro e la finestra tiene la sua lunghezza; sotto i 3 giorni si allarga dalla parte dell'altro campo.
+// Si parte dalla finestra di prima del campo (f._base): scrivendo il giorno cifra per cifra, una data di
+// passaggio ("2" per "25") non sposta l'altro per sempre. Dice se ha spostato la finestra.
+function hvPeriodPick(f, final){
+  const h = histData, u = histU, t = hvIsoDay(f.value);
+  if(!h || !u || !u._win || t == null) return false;
+  const s = hvSpan(h);
+  if(!final && (t < s.first || t > s.last)) return false;
+  if(!f._base || f._base.win !== u._win) f._base = { d:hvWinDays(h, u._win) };
+  const c = Math.max(s.first, Math.min(s.last, t)), d = f._base.d, twoDays = 2 * 86400;
+  let a = h.x[d.i0], b = h.x[d.i1];
+  if(f.id === 'hvFrom'){
+    if(c > b) b = Math.min(s.last, c + (b - a));
+    a = c;
+    b = Math.max(b, a + twoDays);
+  } else {
+    if(c < a) a = Math.max(s.first, c - (b - a));
+    b = c;
+    a = Math.min(a, b - twoDays);
+  }
+  hvSetWin(u, a - 43200, b + 43200, true);
+  f._base.win = u._win;
+  return true;
 }
 function hvZoom(u){
   // larghezza vera dei dati (con i decimali: sul telefono un pixel vale anche due giorni)
@@ -887,7 +988,9 @@ function hvSync(h){
     b.classList.toggle('on', b.dataset.w === histView);
     b.style.display = h.k === 'dir' && b.dataset.w === 'anni' ? 'none' : '';
   });
-  el('hvRange').style.display = histView === 'giorni' ? '' : 'none';
+  const days = histView === 'giorni' ? '' : 'none';
+  el('hvRange').style.display = days;
+  el('hvPeriod').style.display = days;
   el('hvChart').style.display = histView === 'tabella' ? 'none' : '';
   hvRangeLit();
 }
@@ -905,7 +1008,9 @@ async function renderHist(){
   if(histU){ histU.destroy(); histU = null; }
   el('hvChart').innerHTML = '';
   el('hvTable').innerHTML = '';
+  el('hvSum').hidden = true;
   if(!h){
+    el('hvPeriod').style.display = 'none';
     hvNoteSet(null, 'Storico non disponibile.');
     return;
   }
@@ -921,6 +1026,7 @@ async function renderHist(){
   } else {
     const r = hvView(h);
     if(r.msg){
+      el('hvPeriod').style.display = 'none';
       el('hvChart').innerHTML = '<div class="hint">' + r.msg + '</div>';
       hvNoteSet(null, '');
       return;
@@ -1161,6 +1267,19 @@ function buildHistControls(){
     histWin = null;
     hvApplyRange();
     hvRangeLit();
+  });
+  // in Chrome «change» arriva a ogni data intera anche scrivendo: col campo in uso vale solo se e' nei dati
+  ['hvFrom', 'hvTo'].forEach(id => {
+    const f = el(id);
+    f.addEventListener('focus', () => { f._dirty = false; f._base = null; });
+    f.addEventListener('input', () => { f._dirty = true; });
+    f.addEventListener('change', () => { f._dirty = !hvPeriodPick(f, f !== document.activeElement); });
+    f.addEventListener('blur', () => {
+      if(f._dirty) hvPeriodPick(f, true);
+      f._dirty = false;
+      hvPeriodSync();
+    });
+    f.addEventListener('keydown', e => { if(e.key === 'Enter') f.blur(); });
   });
   el('hvInfoBtn').addEventListener('click', () => hvInfo(el('hvInfo').hidden));
   el('hvInfoBtn').addEventListener('keydown', e => { if(e.key === 'Escape') hvInfo(false); });

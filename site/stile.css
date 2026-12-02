@@ -430,6 +430,26 @@ body.hist-mode #chartwrap, body.hist-mode #windrose { display:none; }
 .hv-bar { display:none; }
 body.hist-mode .hv-bar { display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; flex:1 1 auto;
                          min-width:0; }       /* nella riga 2, dopo le variabili */
+/* Giorni: «dal ... al ...» (campi data del browser, sul telefono il suo calendario) in una riga sua sopra il
+   grafico (nella barra in alto schiaccerebbe le variabili) e riepilogo del periodo sotto */
+.hv-period { display:flex; align-self:flex-start; align-items:center; gap:8px; color:var(--muted);
+             font-size:12.5px; }
+.hv-period label { display:inline-flex; align-items:center; gap:6px; }
+.hv-period input { height:24px; box-sizing:border-box; padding:0 6px; border:1px solid var(--ctl);
+                   border-radius:7px; background:var(--bg); color:var(--fg); font:inherit;
+                   font-variant-numeric:tabular-nums; }
+.hv-period input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+body.dark .hv-period input { color-scheme:dark; }
+#hvSum { margin:4px 0 0; color:var(--muted); font-size:13px; line-height:1.5; }
+#hvSum b { color:var(--fg); font-weight:600; }
+#hvSum[hidden] { display:none; }
+@media (pointer:coarse){ .hv-period input { height:32px; font-size:16px; } }    /* anche iPhone di traverso */
+/* telefono: una riga sua, campi da toccare col dito; 16 px: l'iPhone non ingrandisce la pagina al tocco */
+@media (max-width:720px){
+  .hv-period { align-self:stretch; flex-wrap:wrap; }          /* 320 px: «al» va a capo */
+  .hv-period label { flex:1 1 auto; }
+  .hv-period input { flex:1 1 auto; height:32px; font-size:16px; }
+}
 /* barre della tabella: pioggia, temperatura (calda), incompleto */
 #histview { --hv-rain:#b5d4f4; --hv-warm:#f5c4b3; --hv-part:var(--line); }
 body.dark #histview { --hv-rain:rgba(99,164,232,.42); --hv-warm:rgba(237,137,54,.36); }

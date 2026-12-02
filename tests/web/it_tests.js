@@ -1865,6 +1865,106 @@
     el('hvRange').querySelector('[data-r="30"]').click(); await sleep(150);
     { const i = dayWith(true); await okTip('Pioggia/Giorni, ' + dayOf(i).toISOString().slice(0, 10), d0 / 1000 + 86400 * i, dayTxt(true, i)); }
     await tipEdges('Pioggia/Giorni');
+    // Giorni: «dal … al …» = la finestra (campi data del browser: sul telefono il suo calendario); sotto il grafico il
+    // riepilogo del periodo, sui giorni col centro nella finestra
+    {
+      const from = el('hvFrom'), to = el('hvTo'), nL = Math.round((last - first) / 86400), T = i => first + 86400 * i;
+      const iso = t => new Date(t * 1000).toISOString().slice(0, 10), yr = i => new Date(T(i) * 1000).getUTCFullYear();
+      const dT = (i, y) => { const d = new Date(T(i) * 1000);
+        return d.getUTCDate() + ' ' + MESI[d.getUTCMonth()] + (y ? ' ' + d.getUTCFullYear() : ''); };
+      const sumTxt = () => vis(el('hvSum')) ? el('hvSum').innerText.replace(/\s+/g, ' ').trim() : null;
+      const win = () => [histU.scales.x.min, histU.scales.x.max], fields = () => [from.value, to.value];
+      const expRain = (i0, i1) => {
+        const cross = yr(i0) !== yr(i1), n = i1 - i0 + 1, head = dT(i0, cross) + ' – ' + dT(i1, true);
+        let tot = 0, have = 0, wet = 0, top = -1;
+        for(let i = i0; i <= i1; i++){
+          const p = raw.p[i];
+          if(p == null) continue;
+          have++; tot += p;
+          if(p >= 1) wet++;
+          if(top < 0 || p > raw.p[top]) top = i;
+        }
+        const gg = k => k + (k === 1 ? ' giorno' : ' giorni');
+        return have ? [head, f1(tot) + ' mm in ' + (have < n ? gg(have) + ' su ' + n : gg(n)), gg(wet) + ' di pioggia']
+          .concat(raw.p[top] > 0 ? ['massimo ' + f1(raw.p[top]) + ' mm il ' + dT(top, cross)] : []).join(' · ')
+          : head + ' · nessun dato';
+      };
+      const setF = async (f, v) => { f.value = v; f.dispatchEvent(new Event('change', { bubbles:true })); await sleep(80); };
+      const typeF = async (f, v) => {                                // mentre si scrive: input e change col campo in uso
+        f.value = v;
+        ['input', 'change'].forEach(t => f.dispatchEvent(new Event(t, { bubbles:true })));
+        await sleep(40);
+      };
+      log(!!from && !!to && vis(el('hvPeriod')) && inside(from) && inside(to), 'Giorni: «dal … al …» visibili e dentro lo schermo', '');
+      if(from && to){
+        eq('Giorni: campi data, limiti = primo e ultimo giorno con dato', [from.type, to.type, from.min, from.max, to.min, to.max],
+           ['date', 'date', iso(first), iso(last), iso(first), iso(last)]);
+        eq('Giorni, 30 g: nei campi gli ultimi 30 giorni', fields(), [iso(T(nL - 29)), iso(last)]);
+        eq('Giorni, 30 g: riepilogo del periodo', sumTxt(), expRain(nL - 29, nL));
+        log(R(histU.root).bottom <= R(el('hvSum')).top + 1, 'Giorni: il riepilogo sotto il grafico, senza coprirlo',
+            JSON.stringify([R(histU.root).bottom, R(el('hvSum')).top]));
+        const i1 = nL - 100, i0 = i1 - 9, W10 = [T(i0) - 43200, T(i1) + 43200];
+        await setF(from, iso(T(i0))); await setF(to, iso(T(i1)));
+        eq('Giorni: «dal» e «al» scritti spostano la finestra (mezza giornata ai lati)', win(), W10);
+        eq('Giorni: con le date scritte nessun periodo acceso e il riepilogo dei 10 giorni', [litR(), sumTxt()],
+           [[], expRain(i0, i1)]);
+        await setF(from, iso(T(i1 + 20)));
+        eq('Giorni: «dal» dopo «al»: la finestra va avanti e resta di 10 giorni', [fields(), win()],
+           [[iso(T(i1 + 20)), iso(T(i1 + 29))], [T(i1 + 20) - 43200, T(i1 + 29) + 43200]]);
+        await setF(to, iso(T(i1)));
+        eq('Giorni: «al» prima di «dal»: indietro, sempre 10 giorni', fields(), [iso(T(i0)), iso(T(i1))]);
+        to.focus();                                                  // il giorno scritto cifra per cifra: «2», poi «25»
+        await typeF(to, iso(T(i0 - 8))); await typeF(to, iso(T(i1 + 5)));
+        eq('Giorni: scrivendo «al», una data di passaggio prima di «dal» non lo sposta', win(),
+           [T(i0) - 43200, T(i1 + 5) + 43200]);
+        to.blur(); await sleep(80);
+        await setF(to, iso(T(i1)));
+        from.focus();
+        for(const y of ['0002', '0020', '0202']) await typeF(from, y + iso(T(i0)).slice(4));
+        eq('Giorni: anno scritto a metà (0002, 0020, 0202): la finestra non salta', win(), W10);
+        await typeF(from, '2001-01-01');
+        eq('Giorni: data fuori dai dati mentre si scrive: si aspetta', win(), W10);
+        from.blur(); await sleep(80);
+        eq('Giorni: uscendo dal campo, la data fuori dai dati va al primo giorno', [fields(), win()[0]],
+           [[iso(first), iso(T(i1))], first - 43200]);
+        to.focus(); el('hvRange').querySelector('[data-r="90"]').click(); await sleep(120);
+        eq('Giorni: il campo in uso non si riscrive, l\'altro segue la finestra', fields(), [iso(T(nL - 89)), iso(T(i1))]);
+        to.blur(); await sleep(80);
+        eq('Giorni: uscendo senza averlo cambiato, il campo torna alla finestra e "90 g" resta', [fields(), litR()],
+           [[iso(T(nL - 89)), iso(last)], ['90']]);
+        from.focus(); await typeF(from, iso(T(nL - 60)));            // data scelta (il campo resta in uso), poi «30 g»
+        el('hvRange').querySelector('[data-r="30"]').click(); await sleep(120);
+        from.blur(); await sleep(80);
+        eq('Giorni: data scelta, poi "30 g" col campo ancora in uso: uscendo resta "30 g"', [fields(), litR()],
+           [[iso(T(nL - 29)), iso(last)], ['30']]);
+        const k = nL - 200;
+        await setF(from, iso(T(k))); await setF(to, iso(T(k + 1)));
+        eq('Giorni: «al» il giorno dopo «dal»: «al» come scritto, «dal» un giorno prima (almeno 3 giorni)', fields(),
+           [iso(T(k - 1)), iso(T(k + 1))]);
+        const find = ok => { for(let i = 0; i + 2 <= nL; i++) if(ok(raw.p.slice(i, i + 3))) return i; return -1; };
+        const one = find(p => p.every(x => x != null) && p.filter(x => x >= 1).length === 1);
+        const dry = find(p => p.every(x => x === 0));
+        log(one >= 0 && dry >= 0, 'Giorni: nel campione 3 giorni con una sola pioggia e 3 asciutti', JSON.stringify([one, dry]));
+        for(const [i, name] of [[one, 'un solo giorno di pioggia: al singolare'], [dry, 'periodo asciutto: niente "massimo"']]){
+          if(i < 0) continue;
+          await setF(from, iso(T(i))); await setF(to, iso(T(i + 2)));
+          eq('Giorni, ' + name, sumTxt(), expRain(i, i + 2));
+        }
+        el('hvRange').querySelector('[data-r="0"]').click(); await sleep(150);
+        eq('Giorni, Tutto: riepilogo di tutto il periodo, coi giorni senza dato e gli anni', sumTxt(), expRain(0, nL));
+        document.body.classList.add('dark');
+        eq('Giorni, tema scuro: calendario scuro', [from, to].map(f => getComputedStyle(f).colorScheme), ['dark', 'dark']);
+        document.body.classList.remove('dark');
+        noOverflow('Pioggia/Giorni, «dal … al …»');
+        {                                                            // storico che non si carica: niente date ne' riepilogo
+          const key = V._region + '|' + V.scode + '|PREC', keep = histCache[key];
+          histCache[key] = { t:Date.now(), h:null }; await renderHist();
+          log(!vis(el('hvPeriod')) && !vis(el('hvSum')), 'Giorni, storico che non si carica: niente date né riepilogo', '');
+          histCache[key] = keep; await renderHist();
+        }
+        el('hvRange').querySelector('[data-r="30"]').click(); await sleep(150);
+      }
+    }
     // Giorni: zoom sul tempo. Rotellina attorno al puntatore, trascinare sposta, doppio clic torna a tutto il periodo; mai
     // oltre tutto il periodo ne' sotto 3 giorni; acceso solo il periodo che corrisponde alla finestra. Telefono: due dita,
     // un dito di lato, doppio tocco; in verticale il dito scorre la pagina
@@ -1890,6 +1990,10 @@
         log(ev.defaultPrevented, 'Giorni: la rotellina sul grafico zooma e non fa scorrere la pagina', '');
         eq('Giorni: dopo lo zoom nessun periodo acceso', litR(), []);
         noOverflow('Pioggia/Giorni, dopo lo zoom');
+        const s = S(), a = Math.ceil((s.min - first) / 86400), b = Math.floor((s.max - first) / 86400);
+        const iso = i => new Date((first + 86400 * i) * 1000).toISOString().slice(0, 10);
+        eq('Giorni: dopo lo zoom i campi seguono la finestra', [(el('hvFrom') || {}).value, (el('hvTo') || {}).value],
+           [iso(a), iso(b)]);
       }
       {                                                              // trascinare col mouse: stessa larghezza, spostata di quanto si trascina (un decimo del grafico)
         const [x, y] = pt(0.5), s = S(), px = Math.round(R(histU.over).width / 10), dt = px / R(histU.over).width * W(s);
@@ -2067,6 +2171,30 @@
     log(!!el('hvChart').querySelector('canvas') && !el('hvChart').querySelector('.hint'), 'Temperatura/Giorni: tutti i periodi senza errori', '');
     el('hvRange').querySelector('[data-r="30"]').click(); await sleep(150);
     { const i = dayWith(false); await okTip('Temperatura/Giorni, ' + dayOf(i).toISOString().slice(0, 10), d0 / 1000 + 86400 * i, dayTxt(false, i)); }
+    {                                                                // riepilogo della temperatura: media, min e max col giorno
+      const T = i => first + 86400 * i, yr = i => new Date(T(i) * 1000).getUTCFullYear();
+      const dT = (i, y) => { const d = new Date(T(i) * 1000);
+        return d.getUTCDate() + ' ' + MESI[d.getUTCMonth()] + (y ? ' ' + d.getUTCFullYear() : ''); };
+      const mean = i => raw.tm[i] != null ? raw.tm[i]
+        : (raw.tn[i] != null && raw.tx[i] != null ? (raw.tn[i] + raw.tx[i]) / 2 : null);
+      const any = i => mean(i) != null || raw.tn[i] != null || raw.tx[i] != null;
+      let i1 = raw.tm.length - 1;
+      while(i1 > 0 && !any(i1)) i1--;
+      const i0 = i1 - 29, cross = yr(i0) !== yr(i1);
+      let s = 0, ns = 0, have = 0, lo = -1, hi = -1;
+      for(let i = i0; i <= i1; i++){
+        if(!any(i)) continue;
+        have++;
+        if(mean(i) != null){ s += mean(i); ns++; }
+        if(raw.tn[i] != null && (lo < 0 || raw.tn[i] < raw.tn[lo])) lo = i;
+        if(raw.tx[i] != null && (hi < 0 || raw.tx[i] > raw.tx[hi])) hi = i;
+      }
+      const want = [dT(i0, cross) + ' – ' + dT(i1, true), 'media ' + f1(s / ns) + ' °C',
+                    'min ' + f1(raw.tn[lo]) + ' °C il ' + dT(lo, cross), 'max ' + f1(raw.tx[hi]) + ' °C il ' + dT(hi, cross)]
+        .concat(have < 30 ? ['dati in ' + have + ' giorni su 30'] : []);
+      eq('Temperatura/Giorni, 30 g: riepilogo (media, min e max col giorno)',
+         el('hvSum') && el('hvSum').innerText.replace(/\s+/g, ' ').trim(), want.join(' · '));
+    }
     // i pulsanti veri (clic DOM) cambiano vista e variabile
     el('hvView').querySelector('[data-w="mesi"]').click(); await sleep(300);
     el('vars').querySelector('button[data-var="PREC"]').click(); await sleep(300);
@@ -2318,8 +2446,21 @@
                    JSON.stringify([el('vars'), ...tools()].map(e => Math.round(mid(e)))));
     eq('Storico: azioni', acts(), ['expBtn']);
     log(![...document.querySelectorAll('#modes .mode')].some(b => b.classList.contains('active')), 'Storico: nessun periodo acceso', '');
-    M.storico = gap('hvChart');
-    if(!phone) log(M.storico <= 75, 'Storico (Valdagno): grafico a ' + M.storico + ' px dalla barra delle schede (al massimo 75)', M.storico);
+    {                                                                // Giorni: «dal … al …» in una riga sua, subito sopra il grafico
+      const pd = el('hvPeriod'), ins = e => !!e && vis(e) && R(e).left >= -1 && R(e).right <= innerWidth + 1;
+      log(ins(pd) && ins(el('hvFrom')) && ins(el('hvTo')), 'Storico/Giorni: «dal … al …» visibili e dentro lo schermo',
+          pd ? JSON.stringify([R(pd).left, R(pd).right, innerWidth]) : 'manca');
+      if(phone) eq('telefono: date a 16 px (l\'iPhone non ingrandisce la pagina)',
+                   ['hvFrom', 'hvTo'].map(id => el(id) && getComputedStyle(el(id)).fontSize), ['16px', '16px']);
+      log(ins(pd) && R(el('hvChart')).top - R(pd).bottom <= 12, 'Storico/Giorni: il grafico subito sotto le date',
+          pd ? JSON.stringify([R(pd).bottom, R(el('hvChart')).top]) : '');
+      const bar = document.querySelector('.hv-bar'), chips = [...el('vars').children].filter(vis);
+      log(phone || !chips.some(c => R(c).right > R(bar).left + 0.5 && R(c).top < R(bar).bottom),
+          'Storico: le variabili non coprono la barra dello Storico', JSON.stringify(chips.map(c => Math.round(R(c).right))));
+    }
+    M.storico = gap(vis(el('hvPeriod')) ? 'hvPeriod' : 'hvChart');
+    if(!phone) log(M.storico <= 75, 'Storico (Valdagno): ' + (vis(el('hvPeriod')) ? 'date' : 'grafico') + ' a ' + M.storico +
+                   ' px dalla barra delle schede (al massimo 75)', M.storico);
     {
       const hb = histU && histU.root.getBoundingClientRect(), nb = el('hvNote').getBoundingClientRect(), pb = el('panel').getBoundingClientRect();
       M.storicoAlto = hb ? Math.round(hb.height) : 0;
@@ -2329,7 +2470,7 @@
                JSON.stringify([Math.round(hb && hb.height), innerHeight]));
     }
     el('hvView').querySelector('[data-w="mesi"]').click(); await until(() => histView === 'mesi' && !!histU, 8000); await sleep(300);
-    log(!vis(el('hvRange')), 'Storico/Mesi: niente periodo dei giorni', '');
+    log(!vis(el('hvRange')) && !vis(el('hvPeriod')) && !vis(el('hvSum')), 'Storico/Mesi: niente periodo dei giorni, né date né riepilogo', '');
     if(phone){ actsOk('telefono, Storico', ['expBtn']); noOverflow('telefono, Storico'); }
     document.querySelector('#modes [data-mode="day3"]').click(); await until(() => !histMode && !!el('chart').querySelector('canvas'), 8000); await sleep(300);
     log(!histMode && chartMode === 'day3' && !hb.classList.contains('active') && [...el('vars').children].some(vis),

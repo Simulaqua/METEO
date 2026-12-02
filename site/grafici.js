@@ -2278,6 +2278,10 @@ function buildChartControls(){
     if(stackObj) stackObj.resize();
     if(histMode && histU) histU.setSize({ width: histWidth(), height: histHeight() });
   }).observe(el('panel'));
+  // lo Storico cambia altezza anche a scheda ferma: il riepilogo sotto il grafico compare o va a capo
+  new ResizeObserver(() => {
+    if(histMode && histU) histU.setSize({ width: histWidth(), height: histHeight() });
+  }).observe(el('hvChart'));
   el('pngclose').addEventListener('click', closePngSheet);
   el('pngsheet').addEventListener('click', e => { if(e.target === el('pngsheet')) closePngSheet(); });
 }
