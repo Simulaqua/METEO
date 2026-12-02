@@ -42,7 +42,7 @@ STATION_FIELDS = {'VEN': ('NOME', 'Y', 'X'),
                   'FVG': ('station_name', None, None)}
 # Quota in metri, comune e provincia, dove stazioni.json li ha: la scheda li mostra nella "i" della stazione.
 ALT_FIELDS = {'VEN': 'QUOTA', 'LOM': 'QUOTA', 'TN': 'quota', 'BZ': 'ALT', 'FVG': 'station_altitude',
-              'AERO': 'QUOTA'}
+              'MNW': 'QUOTA', 'AERO': 'QUOTA'}
 PLACE_FIELDS = {'VEN': ('COMUNE', 'PROVINCIA'), 'LOM': (None, 'PROVINCIA'), 'MNW': ('COMUNE', 'PROVINCIA'),
                 'AERO': ('COMUNE', 'PROVINCIA')}
 

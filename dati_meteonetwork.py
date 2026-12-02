@@ -8,7 +8,7 @@
 #               prod: [{var, lev, trange, val: [{val, ref (UTC), rel}]}]}]}
 # Le stazioni hanno come nome solo un codice: sigla della regione e numero. Il nome del centro abitato e il
 # comune vengono da OpenStreetMap (Nominatim, una richiesta al secondo), una volta per stazione, poche per
-# giro.
+# giro; la quota del terreno dal modello SRTM 30 m (OpenTopoData, 100 punti per richiesta).
 # Uso: python3 dati_meteonetwork.py [--debug]
 import argparse
 import datetime
@@ -19,6 +19,7 @@ import comune
 
 API_URL = 'https://meteohub.agenziaitaliameteo.it/api/observations'
 NOMINATIM_URL = 'https://nominatim.openstreetmap.org/reverse'
+ELEVATION_URL = 'https://api.opentopodata.org/v1/srtm30m'
 BBOX = {'lonmin': 6.6, 'latmin': 43.7, 'lonmax': 14.0, 'latmax': 47.1}
 # le sigle delle nostre regioni: Veneto, Emilia-Romagna, Lombardia, Piemonte, Friuli V.G., Liguria,
 # Trentino-Alto Adige
@@ -114,6 +115,38 @@ def name_stations(stations, registry, budget=NAMES_PER_RUN, find=lookup):
     return named
 
 
+def lookup_altitudes(points):
+    r = comune.get(ELEVATION_URL, params={'locations': '|'.join('%.5f,%.5f' % p for p in points)})
+    r.raise_for_status()
+    return [x.get('elevation') for x in r.json().get('results') or []]
+
+
+def add_altitudes(stations, registry, fetch=lookup_altitudes):
+    """Copia le quote gia' cercate (None = senza esito); per le altre stazioni le chiede 100 alla volta, una
+    richiesta al secondo. Ritorna quante stazioni ha cercato."""
+    todo = []
+    for code in sorted(stations):
+        known = registry.get(code) or {}
+        if 'QUOTA' in known:
+            stations[code]['QUOTA'] = known['QUOTA']
+        else:
+            todo.append(code)
+    done = 0
+    for i in range(0, len(todo), 100):
+        batch = todo[i:i + 100]
+        try:
+            if i:
+                time.sleep(1.1)                                 # regole d'uso di OpenTopoData
+            heights = fetch([(stations[c]['LAT'], stations[c]['LON']) for c in batch])
+        except Exception as e:
+            print('WARN: quote sospese (%s)' % e)
+            break
+        for code, h in zip(batch, heights):
+            stations[code]['QUOTA'] = None if h is None else int(round(h))
+            done += 1
+    return done
+
+
 def main():
     ap = argparse.ArgumentParser(description='Stazioni amatoriali MeteoNetwork (ItaliaMeteo).')
     ap.add_argument('--debug', action='store_true')
@@ -121,10 +154,12 @@ def main():
     print('\n=== MNW (MeteoNetwork) %s ===' % datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'))
     try:
         stations, readings = parse(comune.get_json(API_URL, params=query(datetime.datetime.utcnow())))
-        named = name_stations(stations, comune.load_json(os.path.join(PARSE_DIR, 'stazioni.json')))
+        registry = comune.load_json(os.path.join(PARSE_DIR, 'stazioni.json'))
+        named = name_stations(stations, registry)
+        heights = add_altitudes(stations, registry)
         if args.debug:
-            print('  stazioni=%d nomi cercati=%d letture=%s' % (
-                len(stations), named, {v: sum(map(len, per.values())) for v, per in readings.items()}))
+            counts = {v: sum(map(len, per.values())) for v, per in readings.items()}
+            print('  stazioni=%d nomi=%d quote=%d letture=%s' % (len(stations), named, heights, counts))
         comune.write_parsed('MNW', stations, readings, UNITS)
     except Exception as e:
         print('[MNW] ERRORE: ' + str(e))

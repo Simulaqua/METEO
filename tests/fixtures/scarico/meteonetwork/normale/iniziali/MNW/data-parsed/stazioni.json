@@ -5,7 +5,8 @@
   "LAT": 44.46043,
   "LON": 11.01009,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero049": {
   "SCODE": "ero049",
@@ -13,7 +14,8 @@
   "LAT": 43.96282,
   "LON": 12.74956,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero054": {
   "SCODE": "ero054",
@@ -21,7 +23,8 @@
   "LAT": 44.33952,
   "LON": 10.83413,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero064": {
   "SCODE": "ero064",
@@ -29,7 +32,8 @@
   "LAT": 44.62024,
   "LON": 10.60966,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero067": {
   "SCODE": "ero067",
@@ -37,7 +41,8 @@
   "LAT": 44.26934,
   "LON": 10.93979,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero068": {
   "SCODE": "ero068",
@@ -45,7 +50,8 @@
   "LAT": 44.88365,
   "LON": 10.89863,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero110": {
   "SCODE": "ero110",
@@ -53,7 +59,8 @@
   "LAT": 44.30899,
   "LON": 11.734,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero113": {
   "SCODE": "ero113",
@@ -61,7 +68,8 @@
   "LAT": 44.22586,
   "LON": 12.03882,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero115": {
   "SCODE": "ero115",
@@ -69,7 +77,8 @@
   "LAT": 44.24497,
   "LON": 11.95088,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero121": {
   "SCODE": "ero121",
@@ -77,7 +86,8 @@
   "LAT": 44.03751,
   "LON": 12.60004,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero122": {
   "SCODE": "ero122",
@@ -85,7 +95,8 @@
   "LAT": 44.59015,
   "LON": 11.92966,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero124": {
   "SCODE": "ero124",
@@ -93,7 +104,8 @@
   "LAT": 44.45316,
   "LON": 11.37782,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero126": {
   "SCODE": "ero126",
@@ -101,7 +113,8 @@
   "LAT": 44.8419,
   "LON": 11.62285,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero130": {
   "SCODE": "ero130",
@@ -109,7 +122,8 @@
   "LAT": 44.4374,
   "LON": 10.69026,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero133": {
   "SCODE": "ero133",
@@ -117,7 +131,8 @@
   "LAT": 44.01222,
   "LON": 12.44408,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero138": {
   "SCODE": "ero138",
@@ -125,7 +140,8 @@
   "LAT": 44.05086,
   "LON": 12.5652,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero148": {
   "SCODE": "ero148",
@@ -133,7 +149,8 @@
   "LAT": 44.90641,
   "LON": 12.09834,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero152": {
   "SCODE": "ero152",
@@ -141,7 +158,8 @@
   "LAT": 44.47959,
   "LON": 11.36313,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero159": {
   "SCODE": "ero159",
@@ -149,7 +167,8 @@
   "LAT": 44.05088,
   "LON": 12.56547,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero165": {
   "SCODE": "ero165",
@@ -157,7 +176,8 @@
   "LAT": 44.86266,
   "LON": 11.00379,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero167": {
   "SCODE": "ero167",
@@ -165,7 +185,8 @@
   "LAT": 44.04728,
   "LON": 12.55607,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero169": {
   "SCODE": "ero169",
@@ -173,7 +194,8 @@
   "LAT": 44.81265,
   "LON": 11.68327,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero170": {
   "SCODE": "ero170",
@@ -181,7 +203,8 @@
   "LAT": 44.88176,
   "LON": 12.05816,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero173": {
   "SCODE": "ero173",
@@ -189,7 +212,8 @@
   "LAT": 44.91175,
   "LON": 10.10439,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero174": {
   "SCODE": "ero174",
@@ -197,7 +221,8 @@
   "LAT": 44.45859,
   "LON": 10.39635,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero179": {
   "SCODE": "ero179",
@@ -205,7 +230,8 @@
   "LAT": 44.67027,
   "LON": 10.90071,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero182": {
   "SCODE": "ero182",
@@ -213,7 +239,8 @@
   "LAT": 44.12316,
   "LON": 12.33805,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero183": {
   "SCODE": "ero183",
@@ -221,7 +248,8 @@
   "LAT": 43.93826,
   "LON": 12.54262,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero185": {
   "SCODE": "ero185",
@@ -229,7 +257,8 @@
   "LAT": 44.74673,
   "LON": 11.79017,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero188": {
   "SCODE": "ero188",
@@ -237,7 +266,8 @@
   "LAT": 44.93931,
   "LON": 9.63312,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero191": {
   "SCODE": "ero191",
@@ -245,7 +275,8 @@
   "LAT": 44.64435,
   "LON": 9.49836,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero195": {
   "SCODE": "ero195",
@@ -253,7 +284,8 @@
   "LAT": 44.59514,
   "LON": 10.08406,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero196": {
   "SCODE": "ero196",
@@ -261,7 +293,8 @@
   "LAT": 44.86918,
   "LON": 9.64741,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero197": {
   "SCODE": "ero197",
@@ -269,7 +302,8 @@
   "LAT": 45.00186,
   "LON": 9.78186,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero198": {
   "SCODE": "ero198",
@@ -277,7 +311,8 @@
   "LAT": 44.17064,
   "LON": 12.44016,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero202": {
   "SCODE": "ero202",
@@ -285,7 +320,8 @@
   "LAT": 44.51293,
   "LON": 9.88806,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero268": {
   "SCODE": "ero268",
@@ -293,7 +329,8 @@
   "LAT": 44.10802,
   "LON": 12.31087,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero269": {
   "SCODE": "ero269",
@@ -301,7 +338,8 @@
   "LAT": 44.72166,
   "LON": 9.70327,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero273": {
   "SCODE": "ero273",
@@ -309,7 +347,8 @@
   "LAT": 44.08992,
   "LON": 12.39289,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero274": {
   "SCODE": "ero274",
@@ -317,7 +356,8 @@
   "LAT": 44.76968,
   "LON": 11.93075,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero275": {
   "SCODE": "ero275",
@@ -325,7 +365,8 @@
   "LAT": 44.47497,
   "LON": 11.39452,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero280": {
   "SCODE": "ero280",
@@ -333,7 +374,8 @@
   "LAT": 44.93534,
   "LON": 9.60503,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero282": {
   "SCODE": "ero282",
@@ -341,7 +383,8 @@
   "LAT": 44.22409,
   "LON": 12.15227,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero287": {
   "SCODE": "ero287",
@@ -349,7 +392,8 @@
   "LAT": 44.56531,
   "LON": 12.04689,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero288": {
   "SCODE": "ero288",
@@ -357,7 +401,8 @@
   "LAT": 44.92162,
   "LON": 11.79994,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero289": {
   "SCODE": "ero289",
@@ -365,7 +410,8 @@
   "LAT": 44.74909,
   "LON": 11.48295,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero290": {
   "SCODE": "ero290",
@@ -373,7 +419,8 @@
   "LAT": 44.77293,
   "LON": 11.86743,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero291": {
   "SCODE": "ero291",
@@ -381,7 +428,8 @@
   "LAT": 44.91931,
   "LON": 12.1726,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero292": {
   "SCODE": "ero292",
@@ -389,7 +437,8 @@
   "LAT": 44.66855,
   "LON": 11.72163,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero293": {
   "SCODE": "ero293",
@@ -397,7 +446,8 @@
   "LAT": 44.74139,
   "LON": 11.60657,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero294": {
   "SCODE": "ero294",
@@ -405,7 +455,8 @@
   "LAT": 44.88279,
   "LON": 11.93304,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero296": {
   "SCODE": "ero296",
@@ -413,7 +464,8 @@
   "LAT": 44.74798,
   "LON": 11.9427,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero297": {
   "SCODE": "ero297",
@@ -421,7 +473,8 @@
   "LAT": 44.88589,
   "LON": 11.51169,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero298": {
   "SCODE": "ero298",
@@ -429,7 +482,8 @@
   "LAT": 44.81828,
   "LON": 11.74899,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero299": {
   "SCODE": "ero299",
@@ -437,7 +491,8 @@
   "LAT": 44.59456,
   "LON": 11.87134,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero300": {
   "SCODE": "ero300",
@@ -445,7 +500,8 @@
   "LAT": 44.66188,
   "LON": 11.85224,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero305": {
   "SCODE": "ero305",
@@ -453,7 +509,8 @@
   "LAT": 44.77931,
   "LON": 11.34486,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero306": {
   "SCODE": "ero306",
@@ -461,7 +518,8 @@
   "LAT": 44.7872,
   "LON": 12.02761,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero307": {
   "SCODE": "ero307",
@@ -469,7 +527,8 @@
   "LAT": 44.81082,
   "LON": 11.86766,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero308": {
   "SCODE": "ero308",
@@ -477,7 +536,8 @@
   "LAT": 44.79711,
   "LON": 11.64744,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero309": {
   "SCODE": "ero309",
@@ -485,7 +545,8 @@
   "LAT": 44.92757,
   "LON": 12.01419,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero312": {
   "SCODE": "ero312",
@@ -493,7 +554,8 @@
   "LAT": 44.81383,
   "LON": 12.20016,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero314": {
   "SCODE": "ero314",
@@ -501,7 +563,8 @@
   "LAT": 44.73955,
   "LON": 12.14884,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero316": {
   "SCODE": "ero316",
@@ -509,7 +572,8 @@
   "LAT": 44.06091,
   "LON": 12.59262,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero317": {
   "SCODE": "ero317",
@@ -517,7 +581,8 @@
   "LAT": 44.29573,
   "LON": 11.87619,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero318": {
   "SCODE": "ero318",
@@ -525,7 +590,8 @@
   "LAT": 44.59999,
   "LON": 10.41591,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero319": {
   "SCODE": "ero319",
@@ -533,7 +599,8 @@
   "LAT": 44.82037,
   "LON": 11.60958,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero325": {
   "SCODE": "ero325",
@@ -541,7 +608,8 @@
   "LAT": 44.89398,
   "LON": 11.00131,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero327": {
   "SCODE": "ero327",
@@ -549,7 +617,8 @@
   "LAT": 44.31947,
   "LON": 11.60758,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero328": {
   "SCODE": "ero328",
@@ -557,7 +626,8 @@
   "LAT": 44.37911,
   "LON": 11.65247,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero334": {
   "SCODE": "ero334",
@@ -565,7 +635,8 @@
   "LAT": 44.3219,
   "LON": 12.34073,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero336": {
   "SCODE": "ero336",
@@ -573,7 +644,8 @@
   "LAT": 44.68471,
   "LON": 11.41512,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero338": {
   "SCODE": "ero338",
@@ -581,7 +653,8 @@
   "LAT": 44.34699,
   "LON": 11.78941,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero340": {
   "SCODE": "ero340",
@@ -589,7 +662,8 @@
   "LAT": 44.39019,
   "LON": 11.14166,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero343": {
   "SCODE": "ero343",
@@ -597,7 +671,8 @@
   "LAT": 44.76897,
   "LON": 11.66262,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero344": {
   "SCODE": "ero344",
@@ -605,7 +680,8 @@
   "LAT": 44.08361,
   "LON": 12.26732,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero345": {
   "SCODE": "ero345",
@@ -613,7 +689,8 @@
   "LAT": 44.04048,
   "LON": 12.50219,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero346": {
   "SCODE": "ero346",
@@ -621,7 +698,8 @@
   "LAT": 44.04454,
   "LON": 12.60768,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero347": {
   "SCODE": "ero347",
@@ -629,7 +707,8 @@
   "LAT": 44.15499,
   "LON": 11.85101,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero354": {
   "SCODE": "ero354",
@@ -637,7 +716,8 @@
   "LAT": 44.88922,
   "LON": 12.07368,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero356": {
   "SCODE": "ero356",
@@ -645,7 +725,8 @@
   "LAT": 44.75758,
   "LON": 11.59608,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero357": {
   "SCODE": "ero357",
@@ -653,7 +734,8 @@
   "LAT": 44.53667,
   "LON": 11.12221,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero362": {
   "SCODE": "ero362",
@@ -661,7 +743,8 @@
   "LAT": 44.71521,
   "LON": 10.75062,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero363": {
   "SCODE": "ero363",
@@ -669,7 +752,8 @@
   "LAT": 44.63157,
   "LON": 11.55205,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero365": {
   "SCODE": "ero365",
@@ -677,7 +761,8 @@
   "LAT": 44.29596,
   "LON": 11.41752,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero367": {
   "SCODE": "ero367",
@@ -685,7 +770,8 @@
   "LAT": 44.66663,
   "LON": 11.48425,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero368": {
   "SCODE": "ero368",
@@ -693,7 +779,8 @@
   "LAT": 45.01175,
   "LON": 9.43851,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero608": {
   "SCODE": "ero608",
@@ -701,7 +788,8 @@
   "LAT": 44.24619,
   "LON": 10.43,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero609": {
   "SCODE": "ero609",
@@ -709,7 +797,8 @@
   "LAT": 44.39701,
   "LON": 11.39311,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero610": {
   "SCODE": "ero610",
@@ -717,7 +806,8 @@
   "LAT": 44.4466,
   "LON": 11.27049,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero612": {
   "SCODE": "ero612",
@@ -725,7 +815,8 @@
   "LAT": 44.44186,
   "LON": 11.46824,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero613": {
   "SCODE": "ero613",
@@ -733,7 +824,8 @@
   "LAT": 44.06884,
   "LON": 11.82678,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero614": {
   "SCODE": "ero614",
@@ -741,7 +833,8 @@
   "LAT": 44.6675,
   "LON": 10.59532,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero615": {
   "SCODE": "ero615",
@@ -749,7 +842,8 @@
   "LAT": 44.51319,
   "LON": 11.83445,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero617": {
   "SCODE": "ero617",
@@ -757,7 +851,8 @@
   "LAT": 44.215,
   "LON": 11.91046,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero618": {
   "SCODE": "ero618",
@@ -765,7 +860,8 @@
   "LAT": 44.38068,
   "LON": 11.67426,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero619": {
   "SCODE": "ero619",
@@ -773,7 +869,8 @@
   "LAT": 44.38523,
   "LON": 11.69539,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero621": {
   "SCODE": "ero621",
@@ -781,7 +878,8 @@
   "LAT": 44.75503,
   "LON": 9.51293,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero628": {
   "SCODE": "ero628",
@@ -789,7 +887,8 @@
   "LAT": 44.79278,
   "LON": 11.72938,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero629": {
   "SCODE": "ero629",
@@ -797,7 +896,8 @@
   "LAT": 44.04423,
   "LON": 12.37321,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero631": {
   "SCODE": "ero631",
@@ -805,7 +905,8 @@
   "LAT": 44.7694,
   "LON": 11.71925,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero633": {
   "SCODE": "ero633",
@@ -813,7 +914,8 @@
   "LAT": 44.84114,
   "LON": 12.04094,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero634": {
   "SCODE": "ero634",
@@ -821,7 +923,8 @@
   "LAT": 44.04763,
   "LON": 12.55384,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero635": {
   "SCODE": "ero635",
@@ -829,7 +932,8 @@
   "LAT": 44.74873,
   "LON": 10.95035,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero639": {
   "SCODE": "ero639",
@@ -837,7 +941,8 @@
   "LAT": 44.81488,
   "LON": 11.50586,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero642": {
   "SCODE": "ero642",
@@ -845,7 +950,8 @@
   "LAT": 44.04862,
   "LON": 12.52172,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero643": {
   "SCODE": "ero643",
@@ -853,7 +959,8 @@
   "LAT": 44.84455,
   "LON": 11.14469,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero644": {
   "SCODE": "ero644",
@@ -861,7 +968,8 @@
   "LAT": 44.39868,
   "LON": 11.98967,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero645": {
   "SCODE": "ero645",
@@ -869,7 +977,8 @@
   "LAT": 44.40706,
   "LON": 12.19236,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero654": {
   "SCODE": "ero654",
@@ -877,7 +986,8 @@
   "LAT": 44.04746,
   "LON": 12.52143,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero659": {
   "SCODE": "ero659",
@@ -885,7 +995,8 @@
   "LAT": 44.52105,
   "LON": 11.54277,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero662": {
   "SCODE": "ero662",
@@ -893,7 +1004,8 @@
   "LAT": 44.49671,
   "LON": 11.29088,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero665": {
   "SCODE": "ero665",
@@ -901,7 +1013,8 @@
   "LAT": 44.9479,
   "LON": 11.4205,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "ero667": {
   "SCODE": "ero667",
@@ -909,7 +1022,8 @@
   "LAT": 44.4617,
   "LON": 11.40497,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg009": {
   "SCODE": "fvg009",
@@ -917,7 +1031,8 @@
   "LAT": 45.98885,
   "LON": 12.51935,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg010": {
   "SCODE": "fvg010",
@@ -925,7 +1040,8 @@
   "LAT": 46.04491,
   "LON": 13.25054,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg030": {
   "SCODE": "fvg030",
@@ -933,7 +1049,8 @@
   "LAT": 45.95664,
   "LON": 12.49197,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg045": {
   "SCODE": "fvg045",
@@ -941,7 +1058,8 @@
   "LAT": 46.03098,
   "LON": 13.2033,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg046": {
   "SCODE": "fvg046",
@@ -949,7 +1067,8 @@
   "LAT": 45.77118,
   "LON": 13.1657,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg052": {
   "SCODE": "fvg052",
@@ -957,7 +1076,8 @@
   "LAT": 46.10311,
   "LON": 13.22099,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg054": {
   "SCODE": "fvg054",
@@ -965,7 +1085,8 @@
   "LAT": 45.9723,
   "LON": 12.81598,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg055": {
   "SCODE": "fvg055",
@@ -973,7 +1094,8 @@
   "LAT": 45.82255,
   "LON": 13.50761,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg058": {
   "SCODE": "fvg058",
@@ -981,7 +1103,8 @@
   "LAT": 46.05299,
   "LON": 12.54003,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg061": {
   "SCODE": "fvg061",
@@ -989,7 +1112,8 @@
   "LAT": 45.94422,
   "LON": 12.65894,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg066": {
   "SCODE": "fvg066",
@@ -997,7 +1121,8 @@
   "LAT": 46.06118,
   "LON": 12.57704,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg073": {
   "SCODE": "fvg073",
@@ -1005,7 +1130,8 @@
   "LAT": 45.66466,
   "LON": 13.77586,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg074": {
   "SCODE": "fvg074",
@@ -1013,7 +1139,8 @@
   "LAT": 46.49165,
   "LON": 12.87662,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg075": {
   "SCODE": "fvg075",
@@ -1021,7 +1148,8 @@
   "LAT": 46.51568,
   "LON": 12.8659,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg076": {
   "SCODE": "fvg076",
@@ -1029,7 +1157,8 @@
   "LAT": 46.36028,
   "LON": 13.31465,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg078": {
   "SCODE": "fvg078",
@@ -1037,7 +1166,8 @@
   "LAT": 46.09231,
   "LON": 12.50351,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg079": {
   "SCODE": "fvg079",
@@ -1045,7 +1175,8 @@
   "LAT": 45.93378,
   "LON": 13.4401,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg081": {
   "SCODE": "fvg081",
@@ -1053,7 +1184,8 @@
   "LAT": 46.48258,
   "LON": 13.02359,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg082": {
   "SCODE": "fvg082",
@@ -1061,7 +1193,8 @@
   "LAT": 46.0978,
   "LON": 13.08308,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg087": {
   "SCODE": "fvg087",
@@ -1069,7 +1202,8 @@
   "LAT": 45.94126,
   "LON": 13.04657,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg090": {
   "SCODE": "fvg090",
@@ -1077,7 +1211,8 @@
   "LAT": 45.62632,
   "LON": 13.80945,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg093": {
   "SCODE": "fvg093",
@@ -1085,7 +1220,8 @@
   "LAT": 45.93189,
   "LON": 13.44076,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg096": {
   "SCODE": "fvg096",
@@ -1093,7 +1229,8 @@
   "LAT": 45.9441,
   "LON": 12.47981,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg097": {
   "SCODE": "fvg097",
@@ -1101,7 +1238,8 @@
   "LAT": 46.51048,
   "LON": 13.53441,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg102": {
   "SCODE": "fvg102",
@@ -1109,7 +1247,8 @@
   "LAT": 45.83973,
   "LON": 13.10544,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg105": {
   "SCODE": "fvg105",
@@ -1117,7 +1256,8 @@
   "LAT": 46.12688,
   "LON": 13.13839,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg106": {
   "SCODE": "fvg106",
@@ -1125,7 +1265,8 @@
   "LAT": 46.21583,
   "LON": 13.22796,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg108": {
   "SCODE": "fvg108",
@@ -1133,7 +1274,8 @@
   "LAT": 45.64795,
   "LON": 13.79062,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg110": {
   "SCODE": "fvg110",
@@ -1141,7 +1283,8 @@
   "LAT": 45.96975,
   "LON": 12.64578,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg111": {
   "SCODE": "fvg111",
@@ -1149,7 +1292,8 @@
   "LAT": 45.91843,
   "LON": 13.57081,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg112": {
   "SCODE": "fvg112",
@@ -1157,7 +1301,8 @@
   "LAT": 45.95533,
   "LON": 12.99002,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg113": {
   "SCODE": "fvg113",
@@ -1165,7 +1310,8 @@
   "LAT": 45.66034,
   "LON": 13.78281,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg116": {
   "SCODE": "fvg116",
@@ -1173,7 +1319,8 @@
   "LAT": 46.16552,
   "LON": 13.01309,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg117": {
   "SCODE": "fvg117",
@@ -1181,7 +1328,8 @@
   "LAT": 45.93151,
   "LON": 12.84114,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg118": {
   "SCODE": "fvg118",
@@ -1189,7 +1337,8 @@
   "LAT": 46.59064,
   "LON": 12.8587,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg120": {
   "SCODE": "fvg120",
@@ -1197,7 +1346,8 @@
   "LAT": 46.05092,
   "LON": 12.4444,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg122": {
   "SCODE": "fvg122",
@@ -1205,7 +1355,8 @@
   "LAT": 46.01257,
   "LON": 12.61,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg124": {
   "SCODE": "fvg124",
@@ -1213,7 +1364,8 @@
   "LAT": 45.91348,
   "LON": 13.35177,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg126": {
   "SCODE": "fvg126",
@@ -1221,7 +1373,8 @@
   "LAT": 45.9409,
   "LON": 12.64482,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg127": {
   "SCODE": "fvg127",
@@ -1229,7 +1382,8 @@
   "LAT": 46.11205,
   "LON": 13.25462,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg130": {
   "SCODE": "fvg130",
@@ -1237,7 +1391,8 @@
   "LAT": 46.49242,
   "LON": 13.49293,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg131": {
   "SCODE": "fvg131",
@@ -1245,7 +1400,8 @@
   "LAT": 46.05744,
   "LON": 13.21321,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg132": {
   "SCODE": "fvg132",
@@ -1253,7 +1409,8 @@
   "LAT": 45.62489,
   "LON": 13.79883,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg133": {
   "SCODE": "fvg133",
@@ -1261,7 +1418,8 @@
   "LAT": 45.90715,
   "LON": 13.60038,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg134": {
   "SCODE": "fvg134",
@@ -1269,7 +1427,8 @@
   "LAT": 46.36439,
   "LON": 13.29272,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg137": {
   "SCODE": "fvg137",
@@ -1277,7 +1436,8 @@
   "LAT": 46.36854,
   "LON": 13.0353,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "fvg140": {
   "SCODE": "fvg140",
@@ -1285,7 +1445,8 @@
   "LAT": 45.68043,
   "LON": 13.77294,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lig011": {
   "SCODE": "lig011",
@@ -1293,7 +1454,8 @@
   "LAT": 44.42,
   "LON": 8.98,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lig012": {
   "SCODE": "lig012",
@@ -1301,7 +1463,8 @@
   "LAT": 44.12,
   "LON": 8.25,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lig016": {
   "SCODE": "lig016",
@@ -1309,7 +1472,8 @@
   "LAT": 44.40985,
   "LON": 8.94792,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lig017": {
   "SCODE": "lig017",
@@ -1317,7 +1481,8 @@
   "LAT": 44.23992,
   "LON": 9.48526,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lig033": {
   "SCODE": "lig033",
@@ -1325,7 +1490,8 @@
   "LAT": 44.36936,
   "LON": 9.11355,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lig045": {
   "SCODE": "lig045",
@@ -1333,7 +1499,8 @@
   "LAT": 44.11427,
   "LON": 9.83495,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lig048": {
   "SCODE": "lig048",
@@ -1341,7 +1508,8 @@
   "LAT": 44.109,
   "LON": 9.81856,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lig051": {
   "SCODE": "lig051",
@@ -1349,7 +1517,8 @@
   "LAT": 44.14545,
   "LON": 9.92164,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lig053": {
   "SCODE": "lig053",
@@ -1357,7 +1526,8 @@
   "LAT": 44.4051,
   "LON": 8.99823,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lig054": {
   "SCODE": "lig054",
@@ -1365,7 +1535,8 @@
   "LAT": 44.24486,
   "LON": 9.48848,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lig060": {
   "SCODE": "lig060",
@@ -1373,7 +1544,8 @@
   "LAT": 44.43118,
   "LON": 8.84116,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lig063": {
   "SCODE": "lig063",
@@ -1381,7 +1553,8 @@
   "LAT": 43.83864,
   "LON": 7.55358,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lig065": {
   "SCODE": "lig065",
@@ -1389,7 +1562,8 @@
   "LAT": 44.43852,
   "LON": 9.10573,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lig072": {
   "SCODE": "lig072",
@@ -1397,7 +1571,8 @@
   "LAT": 44.35812,
   "LON": 9.28491,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lig075": {
   "SCODE": "lig075",
@@ -1405,7 +1580,8 @@
   "LAT": 43.98196,
   "LON": 8.15875,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lig087": {
   "SCODE": "lig087",
@@ -1413,7 +1589,8 @@
   "LAT": 44.42876,
   "LON": 8.82785,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lig099": {
   "SCODE": "lig099",
@@ -1421,7 +1598,8 @@
   "LAT": 44.5085,
   "LON": 8.91369,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lig101": {
   "SCODE": "lig101",
@@ -1429,7 +1607,8 @@
   "LAT": 44.43382,
   "LON": 8.99014,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lig291": {
   "SCODE": "lig291",
@@ -1437,7 +1616,8 @@
   "LAT": 44.38343,
   "LON": 9.04702,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lig297": {
   "SCODE": "lig297",
@@ -1445,7 +1625,8 @@
   "LAT": 44.24018,
   "LON": 9.48752,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lig299": {
   "SCODE": "lig299",
@@ -1453,7 +1634,8 @@
   "LAT": 44.18251,
   "LON": 9.5818,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lig300": {
   "SCODE": "lig300",
@@ -1461,7 +1643,8 @@
   "LAT": 44.33873,
   "LON": 8.42111,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lig302": {
   "SCODE": "lig302",
@@ -1469,7 +1652,8 @@
   "LAT": 44.49209,
   "LON": 8.85022,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lig305": {
   "SCODE": "lig305",
@@ -1477,7 +1661,8 @@
   "LAT": 44.36852,
   "LON": 8.59938,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lig306": {
   "SCODE": "lig306",
@@ -1485,7 +1670,8 @@
   "LAT": 44.42795,
   "LON": 8.77944,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lig309": {
   "SCODE": "lig309",
@@ -1493,7 +1679,8 @@
   "LAT": 44.28753,
   "LON": 9.40972,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lig310": {
   "SCODE": "lig310",
@@ -1501,7 +1688,8 @@
   "LAT": 44.42987,
   "LON": 8.76003,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lig411": {
   "SCODE": "lig411",
@@ -1509,7 +1697,8 @@
   "LAT": 44.16073,
   "LON": 8.29175,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lig414": {
   "SCODE": "lig414",
@@ -1517,7 +1706,8 @@
   "LAT": 44.35612,
   "LON": 9.21259,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb002": {
   "SCODE": "lmb002",
@@ -1525,7 +1715,8 @@
   "LAT": 45.93,
   "LON": 9.47,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb006": {
   "SCODE": "lmb006",
@@ -1533,7 +1724,8 @@
   "LAT": 45.6095,
   "LON": 9.8937,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb015": {
   "SCODE": "lmb015",
@@ -1541,7 +1733,8 @@
   "LAT": 45.14591,
   "LON": 10.76227,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb021": {
   "SCODE": "lmb021",
@@ -1549,7 +1742,8 @@
   "LAT": 45.65312,
   "LON": 9.199,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb042": {
   "SCODE": "lmb042",
@@ -1557,7 +1751,8 @@
   "LAT": 46.16224,
   "LON": 9.86147,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb079": {
   "SCODE": "lmb079",
@@ -1565,7 +1760,8 @@
   "LAT": 45.7238,
   "LON": 9.60909,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb080": {
   "SCODE": "lmb080",
@@ -1573,7 +1769,8 @@
   "LAT": 45.65384,
   "LON": 9.17903,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb087": {
   "SCODE": "lmb087",
@@ -1581,7 +1778,8 @@
   "LAT": 45.78951,
   "LON": 9.27142,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb117": {
   "SCODE": "lmb117",
@@ -1589,7 +1787,8 @@
   "LAT": 45.70348,
   "LON": 10.31498,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb128": {
   "SCODE": "lmb128",
@@ -1597,7 +1796,8 @@
   "LAT": 45.7,
   "LON": 9.03,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb129": {
   "SCODE": "lmb129",
@@ -1605,7 +1805,8 @@
   "LAT": 45.8,
   "LON": 9.88,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb136": {
   "SCODE": "lmb136",
@@ -1613,7 +1814,8 @@
   "LAT": 45.69077,
   "LON": 9.20547,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb138": {
   "SCODE": "lmb138",
@@ -1621,7 +1823,8 @@
   "LAT": 46.17,
   "LON": 9.9,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb168": {
   "SCODE": "lmb168",
@@ -1629,7 +1832,8 @@
   "LAT": 45.29913,
   "LON": 9.52013,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb170": {
   "SCODE": "lmb170",
@@ -1637,7 +1841,8 @@
   "LAT": 45.59626,
   "LON": 9.26147,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb171": {
   "SCODE": "lmb171",
@@ -1645,7 +1850,8 @@
   "LAT": 45.57893,
   "LON": 9.30211,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb174": {
   "SCODE": "lmb174",
@@ -1653,7 +1859,8 @@
   "LAT": 45.79507,
   "LON": 9.13182,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb179": {
   "SCODE": "lmb179",
@@ -1661,7 +1868,8 @@
   "LAT": 45.51028,
   "LON": 9.57581,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb183": {
   "SCODE": "lmb183",
@@ -1669,7 +1877,8 @@
   "LAT": 45.7,
   "LON": 8.9,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb193": {
   "SCODE": "lmb193",
@@ -1677,7 +1886,8 @@
   "LAT": 46.06764,
   "LON": 10.34823,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb201": {
   "SCODE": "lmb201",
@@ -1685,7 +1895,8 @@
   "LAT": 45.7774,
   "LON": 9.19308,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb214": {
   "SCODE": "lmb214",
@@ -1693,7 +1904,8 @@
   "LAT": 45.17299,
   "LON": 10.67657,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb223": {
   "SCODE": "lmb223",
@@ -1701,7 +1913,8 @@
   "LAT": 45.74755,
   "LON": 9.59497,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb238": {
   "SCODE": "lmb238",
@@ -1709,7 +1922,8 @@
   "LAT": 45.65584,
   "LON": 9.30797,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb249": {
   "SCODE": "lmb249",
@@ -1717,7 +1931,8 @@
   "LAT": 45.15187,
   "LON": 9.92864,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb251": {
   "SCODE": "lmb251",
@@ -1725,7 +1940,8 @@
   "LAT": 45.26329,
   "LON": 8.86597,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb254": {
   "SCODE": "lmb254",
@@ -1733,7 +1949,8 @@
   "LAT": 45.49817,
   "LON": 9.24053,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb255": {
   "SCODE": "lmb255",
@@ -1741,7 +1958,8 @@
   "LAT": 46.45962,
   "LON": 10.42848,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb259": {
   "SCODE": "lmb259",
@@ -1749,7 +1967,8 @@
   "LAT": 45.5679,
   "LON": 9.26895,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb273": {
   "SCODE": "lmb273",
@@ -1757,7 +1976,8 @@
   "LAT": 45.44869,
   "LON": 10.236,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb286": {
   "SCODE": "lmb286",
@@ -1765,7 +1985,8 @@
   "LAT": 45.6195,
   "LON": 9.28602,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb287": {
   "SCODE": "lmb287",
@@ -1773,7 +1994,8 @@
   "LAT": 45.60723,
   "LON": 9.23602,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb288": {
   "SCODE": "lmb288",
@@ -1781,7 +2003,8 @@
   "LAT": 45.28214,
   "LON": 10.64712,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb292": {
   "SCODE": "lmb292",
@@ -1789,7 +2012,8 @@
   "LAT": 45.90306,
   "LON": 8.86541,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb300": {
   "SCODE": "lmb300",
@@ -1797,7 +2021,8 @@
   "LAT": 45.78928,
   "LON": 8.90355,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb301": {
   "SCODE": "lmb301",
@@ -1805,7 +2030,8 @@
   "LAT": 45.77243,
   "LON": 9.45437,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb302": {
   "SCODE": "lmb302",
@@ -1813,7 +2039,8 @@
   "LAT": 45.8119,
   "LON": 9.57197,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb304": {
   "SCODE": "lmb304",
@@ -1821,7 +2048,8 @@
   "LAT": 45.90055,
   "LON": 10.21892,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb307": {
   "SCODE": "lmb307",
@@ -1829,7 +2057,8 @@
   "LAT": 45.92559,
   "LON": 10.24717,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb308": {
   "SCODE": "lmb308",
@@ -1837,7 +2066,8 @@
   "LAT": 46.15444,
   "LON": 9.88749,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb310": {
   "SCODE": "lmb310",
@@ -1845,7 +2075,8 @@
   "LAT": 45.17852,
   "LON": 9.65187,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb315": {
   "SCODE": "lmb315",
@@ -1853,7 +2084,8 @@
   "LAT": 45.73841,
   "LON": 9.57891,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb320": {
   "SCODE": "lmb320",
@@ -1861,7 +2093,8 @@
   "LAT": 45.5822,
   "LON": 9.14818,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb325": {
   "SCODE": "lmb325",
@@ -1869,7 +2102,8 @@
   "LAT": 45.68791,
   "LON": 9.10614,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb326": {
   "SCODE": "lmb326",
@@ -1877,7 +2111,8 @@
   "LAT": 45.45365,
   "LON": 9.13369,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb332": {
   "SCODE": "lmb332",
@@ -1885,7 +2120,8 @@
   "LAT": 45.38293,
   "LON": 10.37715,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb338": {
   "SCODE": "lmb338",
@@ -1893,7 +2129,8 @@
   "LAT": 45.6667,
   "LON": 9.16034,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb339": {
   "SCODE": "lmb339",
@@ -1901,7 +2138,8 @@
   "LAT": 45.61029,
   "LON": 9.15731,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb341": {
   "SCODE": "lmb341",
@@ -1909,7 +2147,8 @@
   "LAT": 45.60308,
   "LON": 9.8966,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb343": {
   "SCODE": "lmb343",
@@ -1917,7 +2156,8 @@
   "LAT": 45.97756,
   "LON": 10.33293,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb344": {
   "SCODE": "lmb344",
@@ -1925,7 +2165,8 @@
   "LAT": 46.33004,
   "LON": 9.81967,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb346": {
   "SCODE": "lmb346",
@@ -1933,7 +2174,8 @@
   "LAT": 45.12323,
   "LON": 9.02702,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb352": {
   "SCODE": "lmb352",
@@ -1941,7 +2183,8 @@
   "LAT": 45.4053,
   "LON": 9.03568,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb359": {
   "SCODE": "lmb359",
@@ -1949,7 +2192,8 @@
   "LAT": 45.6531,
   "LON": 9.28221,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb366": {
   "SCODE": "lmb366",
@@ -1957,7 +2201,8 @@
   "LAT": 44.95084,
   "LON": 9.03244,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb372": {
   "SCODE": "lmb372",
@@ -1965,7 +2210,8 @@
   "LAT": 45.62706,
   "LON": 9.32648,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb375": {
   "SCODE": "lmb375",
@@ -1973,7 +2219,8 @@
   "LAT": 45.16119,
   "LON": 8.94838,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb378": {
   "SCODE": "lmb378",
@@ -1981,7 +2228,8 @@
   "LAT": 45.26695,
   "LON": 8.85428,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb379": {
   "SCODE": "lmb379",
@@ -1989,7 +2237,8 @@
   "LAT": 45.71498,
   "LON": 8.79459,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb380": {
   "SCODE": "lmb380",
@@ -1997,7 +2246,8 @@
   "LAT": 45.65004,
   "LON": 9.38548,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb381": {
   "SCODE": "lmb381",
@@ -2005,7 +2255,8 @@
   "LAT": 45.7083,
   "LON": 9.18441,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb384": {
   "SCODE": "lmb384",
@@ -2013,7 +2264,8 @@
   "LAT": 45.52784,
   "LON": 9.39268,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb389": {
   "SCODE": "lmb389",
@@ -2021,7 +2273,8 @@
   "LAT": 45.07076,
   "LON": 9.27213,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb390": {
   "SCODE": "lmb390",
@@ -2029,7 +2282,8 @@
   "LAT": 45.74317,
   "LON": 8.8117,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb392": {
   "SCODE": "lmb392",
@@ -2037,7 +2291,8 @@
   "LAT": 45.75529,
   "LON": 8.81342,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb395": {
   "SCODE": "lmb395",
@@ -2045,7 +2300,8 @@
   "LAT": 45.28353,
   "LON": 8.59566,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb397": {
   "SCODE": "lmb397",
@@ -2053,7 +2309,8 @@
   "LAT": 45.73101,
   "LON": 8.65146,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb400": {
   "SCODE": "lmb400",
@@ -2061,7 +2318,8 @@
   "LAT": 45.4801,
   "LON": 8.81554,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb402": {
   "SCODE": "lmb402",
@@ -2069,7 +2327,8 @@
   "LAT": 46.42072,
   "LON": 9.35444,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb403": {
   "SCODE": "lmb403",
@@ -2077,7 +2336,8 @@
   "LAT": 45.31868,
   "LON": 8.85266,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb404": {
   "SCODE": "lmb404",
@@ -2085,7 +2345,8 @@
   "LAT": 46.13817,
   "LON": 9.57611,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb408": {
   "SCODE": "lmb408",
@@ -2093,7 +2354,8 @@
   "LAT": 45.33586,
   "LON": 9.47167,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb409": {
   "SCODE": "lmb409",
@@ -2101,7 +2363,8 @@
   "LAT": 45.91141,
   "LON": 8.88629,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb411": {
   "SCODE": "lmb411",
@@ -2109,7 +2372,8 @@
   "LAT": 45.80453,
   "LON": 9.84451,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb412": {
   "SCODE": "lmb412",
@@ -2117,7 +2381,8 @@
   "LAT": 45.81462,
   "LON": 8.83785,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb486": {
   "SCODE": "lmb486",
@@ -2125,7 +2390,8 @@
   "LAT": 45.75689,
   "LON": 9.51597,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb489": {
   "SCODE": "lmb489",
@@ -2133,7 +2399,8 @@
   "LAT": 45.61352,
   "LON": 9.10645,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb492": {
   "SCODE": "lmb492",
@@ -2141,7 +2408,8 @@
   "LAT": 45.35787,
   "LON": 10.42611,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb493": {
   "SCODE": "lmb493",
@@ -2149,7 +2417,8 @@
   "LAT": 45.78582,
   "LON": 8.94033,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb495": {
   "SCODE": "lmb495",
@@ -2157,7 +2426,8 @@
   "LAT": 45.19184,
   "LON": 10.97165,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb499": {
   "SCODE": "lmb499",
@@ -2165,7 +2435,8 @@
   "LAT": 45.61395,
   "LON": 9.26794,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb502": {
   "SCODE": "lmb502",
@@ -2173,7 +2444,8 @@
   "LAT": 45.4472,
   "LON": 9.09839,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb506": {
   "SCODE": "lmb506",
@@ -2181,7 +2453,8 @@
   "LAT": 45.66827,
   "LON": 9.14998,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb507": {
   "SCODE": "lmb507",
@@ -2189,7 +2462,8 @@
   "LAT": 45.6663,
   "LON": 9.30947,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb508": {
   "SCODE": "lmb508",
@@ -2197,7 +2471,8 @@
   "LAT": 45.45878,
   "LON": 10.11173,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb510": {
   "SCODE": "lmb510",
@@ -2205,7 +2480,8 @@
   "LAT": 45.9423,
   "LON": 9.47811,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb511": {
   "SCODE": "lmb511",
@@ -2213,7 +2489,8 @@
   "LAT": 45.82399,
   "LON": 9.73221,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb516": {
   "SCODE": "lmb516",
@@ -2221,7 +2498,8 @@
   "LAT": 45.66107,
   "LON": 9.16986,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb517": {
   "SCODE": "lmb517",
@@ -2229,7 +2507,8 @@
   "LAT": 45.62886,
   "LON": 9.17348,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb518": {
   "SCODE": "lmb518",
@@ -2237,7 +2516,8 @@
   "LAT": 45.91166,
   "LON": 8.80995,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb519": {
   "SCODE": "lmb519",
@@ -2245,7 +2525,8 @@
   "LAT": 45.79181,
   "LON": 9.0266,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb520": {
   "SCODE": "lmb520",
@@ -2253,7 +2534,8 @@
   "LAT": 45.35986,
   "LON": 9.70411,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb529": {
   "SCODE": "lmb529",
@@ -2261,7 +2543,8 @@
   "LAT": 45.72565,
   "LON": 8.79628,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb531": {
   "SCODE": "lmb531",
@@ -2269,7 +2552,8 @@
   "LAT": 45.8597,
   "LON": 9.41985,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb532": {
   "SCODE": "lmb532",
@@ -2277,7 +2561,8 @@
   "LAT": 45.52342,
   "LON": 9.31255,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "lmb704": {
   "SCODE": "lmb704",
@@ -2285,7 +2570,8 @@
   "LAT": 45.61048,
   "LON": 9.4187,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn007": {
   "SCODE": "pmn007",
@@ -2293,7 +2579,8 @@
   "LAT": 44.94902,
   "LON": 8.66928,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn009": {
   "SCODE": "pmn009",
@@ -2301,7 +2588,8 @@
   "LAT": 45.22707,
   "LON": 7.53987,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn016": {
   "SCODE": "pmn016",
@@ -2309,7 +2597,8 @@
   "LAT": 44.99316,
   "LON": 7.65821,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn024": {
   "SCODE": "pmn024",
@@ -2317,7 +2606,8 @@
   "LAT": 45.8,
   "LON": 8.12,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn031": {
   "SCODE": "pmn031",
@@ -2325,7 +2615,8 @@
   "LAT": 45.16045,
   "LON": 7.8906,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn033": {
   "SCODE": "pmn033",
@@ -2333,7 +2624,8 @@
   "LAT": 45.47326,
   "LON": 8.46355,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn036": {
   "SCODE": "pmn036",
@@ -2341,7 +2633,8 @@
   "LAT": 45.76962,
   "LON": 8.08259,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn040": {
   "SCODE": "pmn040",
@@ -2349,7 +2642,8 @@
   "LAT": 45.02325,
   "LON": 7.75223,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn041": {
   "SCODE": "pmn041",
@@ -2357,7 +2651,8 @@
   "LAT": 44.95,
   "LON": 7.97,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn047": {
   "SCODE": "pmn047",
@@ -2365,7 +2660,8 @@
   "LAT": 45.42,
   "LON": 8.73,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn048": {
   "SCODE": "pmn048",
@@ -2373,7 +2669,8 @@
   "LAT": 45.23688,
   "LON": 7.5719,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn061": {
   "SCODE": "pmn061",
@@ -2381,7 +2678,8 @@
   "LAT": 45.13553,
   "LON": 8.46562,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn069": {
   "SCODE": "pmn069",
@@ -2389,7 +2687,8 @@
   "LAT": 45.13578,
   "LON": 8.41987,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn074": {
   "SCODE": "pmn074",
@@ -2397,7 +2696,8 @@
   "LAT": 44.95974,
   "LON": 8.66242,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn097": {
   "SCODE": "pmn097",
@@ -2405,7 +2705,8 @@
   "LAT": 45.5382,
   "LON": 7.94789,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn103": {
   "SCODE": "pmn103",
@@ -2413,7 +2714,8 @@
   "LAT": 45.05191,
   "LON": 8.04912,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn105": {
   "SCODE": "pmn105",
@@ -2421,7 +2723,8 @@
   "LAT": 45.74165,
   "LON": 8.41085,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn113": {
   "SCODE": "pmn113",
@@ -2429,7 +2732,8 @@
   "LAT": 45.42855,
   "LON": 7.79038,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn115": {
   "SCODE": "pmn115",
@@ -2437,7 +2741,8 @@
   "LAT": 45.49899,
   "LON": 8.3382,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn117": {
   "SCODE": "pmn117",
@@ -2445,7 +2750,8 @@
   "LAT": 45.01212,
   "LON": 7.50538,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn125": {
   "SCODE": "pmn125",
@@ -2453,7 +2759,8 @@
   "LAT": 45.76384,
   "LON": 8.55414,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn126": {
   "SCODE": "pmn126",
@@ -2461,7 +2768,8 @@
   "LAT": 45.96437,
   "LON": 7.91917,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn127": {
   "SCODE": "pmn127",
@@ -2469,7 +2777,8 @@
   "LAT": 44.69949,
   "LON": 8.06934,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn128": {
   "SCODE": "pmn128",
@@ -2477,7 +2786,8 @@
   "LAT": 46.10659,
   "LON": 8.29205,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn130": {
   "SCODE": "pmn130",
@@ -2485,7 +2795,8 @@
   "LAT": 44.197,
   "LON": 8.03271,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn140": {
   "SCODE": "pmn140",
@@ -2493,7 +2804,8 @@
   "LAT": 44.80011,
   "LON": 8.79062,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn143": {
   "SCODE": "pmn143",
@@ -2501,7 +2813,8 @@
   "LAT": 44.75434,
   "LON": 8.61794,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn147": {
   "SCODE": "pmn147",
@@ -2509,7 +2822,8 @@
   "LAT": 45.47033,
   "LON": 8.69434,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn150": {
   "SCODE": "pmn150",
@@ -2517,7 +2831,8 @@
   "LAT": 44.91933,
   "LON": 7.25138,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn151": {
   "SCODE": "pmn151",
@@ -2525,7 +2840,8 @@
   "LAT": 44.91672,
   "LON": 7.26107,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn170": {
   "SCODE": "pmn170",
@@ -2533,7 +2849,8 @@
   "LAT": 45.39022,
   "LON": 7.649,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn171": {
   "SCODE": "pmn171",
@@ -2541,7 +2858,8 @@
   "LAT": 45.13457,
   "LON": 8.13607,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn172": {
   "SCODE": "pmn172",
@@ -2549,7 +2867,8 @@
   "LAT": 44.95407,
   "LON": 8.05959,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn174": {
   "SCODE": "pmn174",
@@ -2557,7 +2876,8 @@
   "LAT": 45.72598,
   "LON": 8.58108,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn175": {
   "SCODE": "pmn175",
@@ -2565,7 +2885,8 @@
   "LAT": 44.63274,
   "LON": 8.60017,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn176": {
   "SCODE": "pmn176",
@@ -2573,7 +2894,8 @@
   "LAT": 45.43301,
   "LON": 8.74403,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn481": {
   "SCODE": "pmn481",
@@ -2581,7 +2903,8 @@
   "LAT": 44.28564,
   "LON": 7.65593,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn482": {
   "SCODE": "pmn482",
@@ -2589,7 +2912,8 @@
   "LAT": 45.14257,
   "LON": 7.06698,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn484": {
   "SCODE": "pmn484",
@@ -2597,7 +2921,8 @@
   "LAT": 44.70539,
   "LON": 9.07745,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn485": {
   "SCODE": "pmn485",
@@ -2605,7 +2930,8 @@
   "LAT": 46.14371,
   "LON": 8.19621,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn487": {
   "SCODE": "pmn487",
@@ -2613,7 +2939,8 @@
   "LAT": 44.19079,
   "LON": 7.59066,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn490": {
   "SCODE": "pmn490",
@@ -2621,7 +2948,8 @@
   "LAT": 44.94514,
   "LON": 7.93638,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn491": {
   "SCODE": "pmn491",
@@ -2629,7 +2957,8 @@
   "LAT": 44.56208,
   "LON": 7.44334,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn493": {
   "SCODE": "pmn493",
@@ -2637,7 +2966,8 @@
   "LAT": 45.11103,
   "LON": 7.66317,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn494": {
   "SCODE": "pmn494",
@@ -2645,7 +2975,8 @@
   "LAT": 44.14781,
   "LON": 7.73521,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn495": {
   "SCODE": "pmn495",
@@ -2653,7 +2984,8 @@
   "LAT": 44.98881,
   "LON": 8.77075,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn496": {
   "SCODE": "pmn496",
@@ -2661,7 +2993,8 @@
   "LAT": 45.22624,
   "LON": 7.49651,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn497": {
   "SCODE": "pmn497",
@@ -2669,7 +3002,8 @@
   "LAT": 44.87162,
   "LON": 8.22137,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn499": {
   "SCODE": "pmn499",
@@ -2677,7 +3011,8 @@
   "LAT": 45.3863,
   "LON": 7.66168,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn500": {
   "SCODE": "pmn500",
@@ -2685,7 +3020,8 @@
   "LAT": 44.6615,
   "LON": 7.08738,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn501": {
   "SCODE": "pmn501",
@@ -2693,7 +3029,8 @@
   "LAT": 45.18665,
   "LON": 7.72,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn503": {
   "SCODE": "pmn503",
@@ -2701,7 +3038,8 @@
   "LAT": 44.83687,
   "LON": 7.49655,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn505": {
   "SCODE": "pmn505",
@@ -2709,7 +3047,8 @@
   "LAT": 44.79184,
   "LON": 8.78114,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn506": {
   "SCODE": "pmn506",
@@ -2717,7 +3056,8 @@
   "LAT": 45.07274,
   "LON": 6.88382,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn507": {
   "SCODE": "pmn507",
@@ -2725,7 +3065,8 @@
   "LAT": 45.48843,
   "LON": 8.70128,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn508": {
   "SCODE": "pmn508",
@@ -2733,7 +3074,8 @@
   "LAT": 44.20004,
   "LON": 7.57612,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn510": {
   "SCODE": "pmn510",
@@ -2741,7 +3083,8 @@
   "LAT": 45.04767,
   "LON": 7.34369,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "pmn514": {
   "SCODE": "pmn514",
@@ -2749,7 +3092,8 @@
   "LAT": 46.21366,
   "LON": 8.21374,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "trn003": {
   "SCODE": "trn003",
@@ -2757,7 +3101,8 @@
   "LAT": 46.16054,
   "LON": 11.17227,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "trn009": {
   "SCODE": "trn009",
@@ -2765,7 +3110,8 @@
   "LAT": 46.1,
   "LON": 11.1,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "trn012": {
   "SCODE": "trn012",
@@ -2773,7 +3119,8 @@
   "LAT": 46.12,
   "LON": 11.1,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "trn013": {
   "SCODE": "trn013",
@@ -2781,7 +3128,8 @@
   "LAT": 46.13851,
   "LON": 11.1007,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "trn014": {
   "SCODE": "trn014",
@@ -2789,7 +3137,8 @@
   "LAT": 46.06279,
   "LON": 10.99051,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "trn018": {
   "SCODE": "trn018",
@@ -2797,7 +3146,8 @@
   "LAT": 46.05,
   "LON": 10.77,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "trn032": {
   "SCODE": "trn032",
@@ -2805,7 +3155,8 @@
   "LAT": 45.92,
   "LON": 10.88,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "trn038": {
   "SCODE": "trn038",
@@ -2813,7 +3164,8 @@
   "LAT": 45.77,
   "LON": 11.0,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "trn041": {
   "SCODE": "trn041",
@@ -2821,7 +3173,8 @@
   "LAT": 45.9,
   "LON": 11.03,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "trn047": {
   "SCODE": "trn047",
@@ -2829,7 +3182,8 @@
   "LAT": 45.73566,
   "LON": 10.93781,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "trn053": {
   "SCODE": "trn053",
@@ -2837,7 +3191,8 @@
   "LAT": 45.85057,
   "LON": 11.07746,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "trn194": {
   "SCODE": "trn194",
@@ -2845,7 +3200,8 @@
   "LAT": 46.04943,
   "LON": 11.46338,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "trn196": {
   "SCODE": "trn196",
@@ -2853,7 +3209,8 @@
   "LAT": 46.06192,
   "LON": 11.12041,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "trn203": {
   "SCODE": "trn203",
@@ -2861,7 +3218,8 @@
   "LAT": 45.9343,
   "LON": 11.10027,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "trn206": {
   "SCODE": "trn206",
@@ -2869,7 +3227,8 @@
   "LAT": 46.18965,
   "LON": 11.83087,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "trn212": {
   "SCODE": "trn212",
@@ -2877,7 +3236,8 @@
   "LAT": 45.89022,
   "LON": 11.00644,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "trn217": {
   "SCODE": "trn217",
@@ -2885,7 +3245,8 @@
   "LAT": 46.04663,
   "LON": 11.25695,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "trn219": {
   "SCODE": "trn219",
@@ -2893,7 +3254,8 @@
   "LAT": 46.6761,
   "LON": 11.62895,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "trn220": {
   "SCODE": "trn220",
@@ -2901,7 +3263,8 @@
   "LAT": 46.02,
   "LON": 10.95409,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "trn224": {
   "SCODE": "trn224",
@@ -2909,7 +3272,8 @@
   "LAT": 46.04397,
   "LON": 11.55446,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "trn313": {
   "SCODE": "trn313",
@@ -2917,7 +3281,8 @@
   "LAT": 46.06864,
   "LON": 10.96187,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "trn314": {
   "SCODE": "trn314",
@@ -2925,7 +3290,8 @@
   "LAT": 46.44588,
   "LON": 11.68809,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "trn315": {
   "SCODE": "trn315",
@@ -2933,7 +3299,8 @@
   "LAT": 46.71296,
   "LON": 11.66811,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "trn352": {
   "SCODE": "trn352",
@@ -2941,7 +3308,8 @@
   "LAT": 46.38003,
   "LON": 11.66535,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "trn363": {
   "SCODE": "trn363",
@@ -2949,7 +3317,8 @@
   "LAT": 45.73586,
   "LON": 10.94114,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "trn364": {
   "SCODE": "trn364",
@@ -2957,7 +3326,8 @@
   "LAT": 46.41959,
   "LON": 11.33633,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt023": {
   "SCODE": "vnt023",
@@ -2965,7 +3335,8 @@
   "LAT": 45.7,
   "LON": 11.58,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt033": {
   "SCODE": "vnt033",
@@ -2973,7 +3344,8 @@
   "LAT": 45.0723,
   "LON": 12.23751,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt049": {
   "SCODE": "vnt049",
@@ -2981,7 +3353,8 @@
   "LAT": 45.65,
   "LON": 11.58,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt050": {
   "SCODE": "vnt050",
@@ -2989,7 +3362,8 @@
   "LAT": 45.75,
   "LON": 11.73,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt051": {
   "SCODE": "vnt051",
@@ -2997,7 +3371,8 @@
   "LAT": 45.53,
   "LON": 11.35,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt066": {
   "SCODE": "vnt066",
@@ -3005,7 +3380,8 @@
   "LAT": 45.36531,
   "LON": 11.92899,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt068": {
   "SCODE": "vnt068",
@@ -3013,7 +3389,8 @@
   "LAT": 45.8907,
   "LON": 11.72164,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt074": {
   "SCODE": "vnt074",
@@ -3021,7 +3398,8 @@
   "LAT": 45.85745,
   "LON": 11.34491,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt080": {
   "SCODE": "vnt080",
@@ -3029,7 +3407,8 @@
   "LAT": 45.516,
   "LON": 12.00219,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt089": {
   "SCODE": "vnt089",
@@ -3037,7 +3416,8 @@
   "LAT": 45.78803,
   "LON": 11.6715,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt100": {
   "SCODE": "vnt100",
@@ -3045,7 +3425,8 @@
   "LAT": 45.48968,
   "LON": 11.57556,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt102": {
   "SCODE": "vnt102",
@@ -3053,7 +3434,8 @@
   "LAT": 45.16937,
   "LON": 11.31835,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt103": {
   "SCODE": "vnt103",
@@ -3061,7 +3443,8 @@
   "LAT": 45.546,
   "LON": 11.325,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt104": {
   "SCODE": "vnt104",
@@ -3069,7 +3452,8 @@
   "LAT": 46.38939,
   "LON": 11.99827,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt106": {
   "SCODE": "vnt106",
@@ -3077,7 +3461,8 @@
   "LAT": 46.30502,
   "LON": 12.00861,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt107": {
   "SCODE": "vnt107",
@@ -3085,7 +3470,8 @@
   "LAT": 46.41212,
   "LON": 12.00994,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt108": {
   "SCODE": "vnt108",
@@ -3093,7 +3479,8 @@
   "LAT": 45.56395,
   "LON": 12.22784,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt112": {
   "SCODE": "vnt112",
@@ -3101,7 +3488,8 @@
   "LAT": 45.52701,
   "LON": 11.55981,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt114": {
   "SCODE": "vnt114",
@@ -3109,7 +3497,8 @@
   "LAT": 45.72416,
   "LON": 11.447,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt123": {
   "SCODE": "vnt123",
@@ -3117,7 +3506,8 @@
   "LAT": 46.44466,
   "LON": 12.05998,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt124": {
   "SCODE": "vnt124",
@@ -3125,7 +3515,8 @@
   "LAT": 46.35251,
   "LON": 11.969,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt136": {
   "SCODE": "vnt136",
@@ -3133,7 +3524,8 @@
   "LAT": 45.32044,
   "LON": 11.98008,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt153": {
   "SCODE": "vnt153",
@@ -3141,7 +3533,8 @@
   "LAT": 45.31359,
   "LON": 11.88236,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt157": {
   "SCODE": "vnt157",
@@ -3149,7 +3542,8 @@
   "LAT": 45.70771,
   "LON": 11.67924,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt162": {
   "SCODE": "vnt162",
@@ -3157,7 +3551,8 @@
   "LAT": 45.82126,
   "LON": 11.62163,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt165": {
   "SCODE": "vnt165",
@@ -3165,7 +3560,8 @@
   "LAT": 45.75818,
   "LON": 11.56594,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt177": {
   "SCODE": "vnt177",
@@ -3173,7 +3569,8 @@
   "LAT": 45.51341,
   "LON": 12.28384,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt178": {
   "SCODE": "vnt178",
@@ -3181,7 +3578,8 @@
   "LAT": 45.71493,
   "LON": 11.36484,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt190": {
   "SCODE": "vnt190",
@@ -3189,7 +3587,8 @@
   "LAT": 45.64669,
   "LON": 12.27036,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt191": {
   "SCODE": "vnt191",
@@ -3197,7 +3596,8 @@
   "LAT": 45.44556,
   "LON": 11.75541,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt201": {
   "SCODE": "vnt201",
@@ -3205,7 +3605,8 @@
   "LAT": 45.90505,
   "LON": 12.0234,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt216": {
   "SCODE": "vnt216",
@@ -3213,7 +3614,8 @@
   "LAT": 45.64009,
   "LON": 11.83511,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt219": {
   "SCODE": "vnt219",
@@ -3221,7 +3623,8 @@
   "LAT": 45.70828,
   "LON": 11.7016,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt230": {
   "SCODE": "vnt230",
@@ -3229,7 +3632,8 @@
   "LAT": 45.75246,
   "LON": 11.65984,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt231": {
   "SCODE": "vnt231",
@@ -3237,7 +3641,8 @@
   "LAT": 45.87332,
   "LON": 12.04527,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt241": {
   "SCODE": "vnt241",
@@ -3245,7 +3650,8 @@
   "LAT": 45.28426,
   "LON": 11.79076,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt242": {
   "SCODE": "vnt242",
@@ -3253,7 +3659,8 @@
   "LAT": 45.18665,
   "LON": 11.88335,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt245": {
   "SCODE": "vnt245",
@@ -3261,7 +3668,8 @@
   "LAT": 46.01312,
   "LON": 11.81278,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt246": {
   "SCODE": "vnt246",
@@ -3269,7 +3677,8 @@
   "LAT": 45.78642,
   "LON": 12.05778,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt255": {
   "SCODE": "vnt255",
@@ -3277,7 +3686,8 @@
   "LAT": 45.74729,
   "LON": 12.10591,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt263": {
   "SCODE": "vnt263",
@@ -3285,7 +3695,8 @@
   "LAT": 45.36408,
   "LON": 11.79203,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt266": {
   "SCODE": "vnt266",
@@ -3293,7 +3704,8 @@
   "LAT": 45.69159,
   "LON": 12.37363,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt276": {
   "SCODE": "vnt276",
@@ -3301,7 +3713,8 @@
   "LAT": 45.48527,
   "LON": 11.34295,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt282": {
   "SCODE": "vnt282",
@@ -3309,7 +3722,8 @@
   "LAT": 45.78318,
   "LON": 11.57029,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt284": {
   "SCODE": "vnt284",
@@ -3317,7 +3731,8 @@
   "LAT": 45.8797,
   "LON": 11.48579,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt355": {
   "SCODE": "vnt355",
@@ -3325,7 +3740,8 @@
   "LAT": 45.88631,
   "LON": 11.53673,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt356": {
   "SCODE": "vnt356",
@@ -3333,7 +3749,8 @@
   "LAT": 45.4908,
   "LON": 11.96139,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt362": {
   "SCODE": "vnt362",
@@ -3341,7 +3758,8 @@
   "LAT": 45.43894,
   "LON": 12.04884,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt363": {
   "SCODE": "vnt363",
@@ -3349,7 +3767,8 @@
   "LAT": 45.7624,
   "LON": 11.76262,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt364": {
   "SCODE": "vnt364",
@@ -3357,7 +3776,8 @@
   "LAT": 45.68772,
   "LON": 11.84929,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt369": {
   "SCODE": "vnt369",
@@ -3365,7 +3785,8 @@
   "LAT": 45.84377,
   "LON": 11.34712,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt370": {
   "SCODE": "vnt370",
@@ -3373,7 +3794,8 @@
   "LAT": 45.02317,
   "LON": 12.23583,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt374": {
   "SCODE": "vnt374",
@@ -3381,7 +3803,8 @@
   "LAT": 46.01139,
   "LON": 11.96609,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt375": {
   "SCODE": "vnt375",
@@ -3389,7 +3812,8 @@
   "LAT": 45.4301,
   "LON": 12.32804,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt377": {
   "SCODE": "vnt377",
@@ -3397,7 +3821,8 @@
   "LAT": 45.31572,
   "LON": 10.94823,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt378": {
   "SCODE": "vnt378",
@@ -3405,7 +3830,8 @@
   "LAT": 45.31542,
   "LON": 11.49979,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt383": {
   "SCODE": "vnt383",
@@ -3413,7 +3839,8 @@
   "LAT": 45.63359,
   "LON": 12.69056,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt384": {
   "SCODE": "vnt384",
@@ -3421,7 +3848,8 @@
   "LAT": 45.93443,
   "LON": 11.7477,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt387": {
   "SCODE": "vnt387",
@@ -3429,7 +3857,8 @@
   "LAT": 45.64268,
   "LON": 10.73399,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt391": {
   "SCODE": "vnt391",
@@ -3437,7 +3866,8 @@
   "LAT": 45.63174,
   "LON": 12.59242,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt394": {
   "SCODE": "vnt394",
@@ -3445,7 +3875,8 @@
   "LAT": 45.41449,
   "LON": 12.00828,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt398": {
   "SCODE": "vnt398",
@@ -3453,7 +3884,8 @@
   "LAT": 45.69682,
   "LON": 11.52793,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt401": {
   "SCODE": "vnt401",
@@ -3461,7 +3893,8 @@
   "LAT": 45.52691,
   "LON": 12.70117,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt402": {
   "SCODE": "vnt402",
@@ -3469,7 +3902,8 @@
   "LAT": 45.87773,
   "LON": 11.5144,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt406": {
   "SCODE": "vnt406",
@@ -3477,7 +3911,8 @@
   "LAT": 45.42911,
   "LON": 11.84558,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt412": {
   "SCODE": "vnt412",
@@ -3485,7 +3920,8 @@
   "LAT": 45.87374,
   "LON": 11.27544,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt413": {
   "SCODE": "vnt413",
@@ -3493,7 +3929,8 @@
   "LAT": 45.89786,
   "LON": 11.39254,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt416": {
   "SCODE": "vnt416",
@@ -3501,7 +3938,8 @@
   "LAT": 45.08914,
   "LON": 11.59587,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt425": {
   "SCODE": "vnt425",
@@ -3509,7 +3947,8 @@
   "LAT": 45.78312,
   "LON": 11.80229,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt427": {
   "SCODE": "vnt427",
@@ -3517,7 +3956,8 @@
   "LAT": 46.02195,
   "LON": 12.37162,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt428": {
   "SCODE": "vnt428",
@@ -3525,7 +3965,8 @@
   "LAT": 44.84931,
   "LON": 12.35367,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt430": {
   "SCODE": "vnt430",
@@ -3533,7 +3974,8 @@
   "LAT": 45.78018,
   "LON": 12.82169,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt431": {
   "SCODE": "vnt431",
@@ -3541,7 +3983,8 @@
   "LAT": 45.48138,
   "LON": 12.24769,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt432": {
   "SCODE": "vnt432",
@@ -3549,7 +3992,8 @@
   "LAT": 46.02359,
   "LON": 11.91201,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt434": {
   "SCODE": "vnt434",
@@ -3557,7 +4001,8 @@
   "LAT": 45.90398,
   "LON": 11.89363,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt435": {
   "SCODE": "vnt435",
@@ -3565,7 +4010,8 @@
   "LAT": 45.78868,
   "LON": 11.88179,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt439": {
   "SCODE": "vnt439",
@@ -3573,7 +4019,8 @@
   "LAT": 45.94812,
   "LON": 12.11943,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt442": {
   "SCODE": "vnt442",
@@ -3581,7 +4028,8 @@
   "LAT": 45.43179,
   "LON": 12.0523,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt443": {
   "SCODE": "vnt443",
@@ -3589,7 +4037,8 @@
   "LAT": 45.89722,
   "LON": 12.29928,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt445": {
   "SCODE": "vnt445",
@@ -3597,7 +4046,8 @@
   "LAT": 46.06058,
   "LON": 12.39607,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt448": {
   "SCODE": "vnt448",
@@ -3605,7 +4055,8 @@
   "LAT": 45.18984,
   "LON": 11.80522,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt449": {
   "SCODE": "vnt449",
@@ -3613,7 +4064,8 @@
   "LAT": 46.07097,
   "LON": 12.4161,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt453": {
   "SCODE": "vnt453",
@@ -3621,7 +4073,8 @@
   "LAT": 45.64902,
   "LON": 12.65031,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt454": {
   "SCODE": "vnt454",
@@ -3629,7 +4082,8 @@
   "LAT": 45.42148,
   "LON": 10.96719,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt456": {
   "SCODE": "vnt456",
@@ -3637,7 +4091,8 @@
   "LAT": 45.89257,
   "LON": 12.33491,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt457": {
   "SCODE": "vnt457",
@@ -3645,7 +4100,8 @@
   "LAT": 46.35943,
   "LON": 11.91782,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt460": {
   "SCODE": "vnt460",
@@ -3653,7 +4109,8 @@
   "LAT": 45.29908,
   "LON": 11.43939,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt461": {
   "SCODE": "vnt461",
@@ -3661,7 +4118,8 @@
   "LAT": 45.83255,
   "LON": 12.01646,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt462": {
   "SCODE": "vnt462",
@@ -3669,7 +4127,8 @@
   "LAT": 45.86166,
   "LON": 11.27936,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt463": {
   "SCODE": "vnt463",
@@ -3677,7 +4136,8 @@
   "LAT": 45.63131,
   "LON": 12.26173,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt464": {
   "SCODE": "vnt464",
@@ -3685,7 +4145,8 @@
   "LAT": 45.66119,
   "LON": 12.12932,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt468": {
   "SCODE": "vnt468",
@@ -3693,7 +4154,8 @@
   "LAT": 45.70528,
   "LON": 12.14127,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt470": {
   "SCODE": "vnt470",
@@ -3701,7 +4163,8 @@
   "LAT": 45.41008,
   "LON": 11.88894,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt476": {
   "SCODE": "vnt476",
@@ -3709,7 +4172,8 @@
   "LAT": 45.96715,
   "LON": 12.18009,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt477": {
   "SCODE": "vnt477",
@@ -3717,7 +4181,8 @@
   "LAT": 46.04718,
   "LON": 12.40477,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt478": {
   "SCODE": "vnt478",
@@ -3725,7 +4190,8 @@
   "LAT": 45.92662,
   "LON": 12.09111,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt480": {
   "SCODE": "vnt480",
@@ -3733,7 +4199,8 @@
   "LAT": 45.01856,
   "LON": 11.38214,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt481": {
   "SCODE": "vnt481",
@@ -3741,7 +4208,8 @@
   "LAT": 45.43525,
   "LON": 11.31981,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt483": {
   "SCODE": "vnt483",
@@ -3749,7 +4217,8 @@
   "LAT": 45.96967,
   "LON": 12.31425,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt484": {
   "SCODE": "vnt484",
@@ -3757,7 +4226,8 @@
   "LAT": 45.29451,
   "LON": 11.81665,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt486": {
   "SCODE": "vnt486",
@@ -3765,7 +4235,8 @@
   "LAT": 45.98783,
   "LON": 12.27459,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt487": {
   "SCODE": "vnt487",
@@ -3773,7 +4244,8 @@
   "LAT": 45.68887,
   "LON": 11.61945,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt591": {
   "SCODE": "vnt591",
@@ -3781,7 +4253,8 @@
   "LAT": 46.01117,
   "LON": 12.3131,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt592": {
   "SCODE": "vnt592",
@@ -3789,7 +4262,8 @@
   "LAT": 46.13416,
   "LON": 12.48941,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt594": {
   "SCODE": "vnt594",
@@ -3797,7 +4271,8 @@
   "LAT": 45.5424,
   "LON": 11.27614,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt595": {
   "SCODE": "vnt595",
@@ -3805,7 +4280,8 @@
   "LAT": 45.93026,
   "LON": 12.06983,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt596": {
   "SCODE": "vnt596",
@@ -3813,7 +4289,8 @@
   "LAT": 45.54582,
   "LON": 11.61333,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt597": {
   "SCODE": "vnt597",
@@ -3821,7 +4298,8 @@
   "LAT": 45.78883,
   "LON": 12.61625,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt599": {
   "SCODE": "vnt599",
@@ -3829,7 +4307,8 @@
   "LAT": 46.04119,
   "LON": 12.34448,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt601": {
   "SCODE": "vnt601",
@@ -3837,7 +4316,8 @@
   "LAT": 45.57752,
   "LON": 12.67969,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt603": {
   "SCODE": "vnt603",
@@ -3845,7 +4325,8 @@
   "LAT": 46.05939,
   "LON": 12.40589,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt604": {
   "SCODE": "vnt604",
@@ -3853,7 +4334,8 @@
   "LAT": 45.93655,
   "LON": 12.0687,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt606": {
   "SCODE": "vnt606",
@@ -3861,7 +4343,8 @@
   "LAT": 46.13881,
   "LON": 12.42363,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt607": {
   "SCODE": "vnt607",
@@ -3869,7 +4352,8 @@
   "LAT": 45.55972,
   "LON": 10.86684,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt609": {
   "SCODE": "vnt609",
@@ -3877,7 +4361,8 @@
   "LAT": 45.67819,
   "LON": 11.9706,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt610": {
   "SCODE": "vnt610",
@@ -3885,7 +4370,8 @@
   "LAT": 45.02797,
   "LON": 12.22682,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt612": {
   "SCODE": "vnt612",
@@ -3893,7 +4379,8 @@
   "LAT": 45.72294,
   "LON": 11.35996,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt613": {
   "SCODE": "vnt613",
@@ -3901,7 +4388,8 @@
   "LAT": 45.49992,
   "LON": 10.93624,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt614": {
   "SCODE": "vnt614",
@@ -3909,7 +4397,8 @@
   "LAT": 46.15827,
   "LON": 12.3838,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt617": {
   "SCODE": "vnt617",
@@ -3917,7 +4406,8 @@
   "LAT": 45.92665,
   "LON": 12.43801,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt621": {
   "SCODE": "vnt621",
@@ -3925,7 +4415,8 @@
   "LAT": 45.91153,
   "LON": 11.96577,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt627": {
   "SCODE": "vnt627",
@@ -3933,7 +4424,8 @@
   "LAT": 45.52274,
   "LON": 11.43989,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt628": {
   "SCODE": "vnt628",
@@ -3941,7 +4433,8 @@
   "LAT": 45.47246,
   "LON": 11.6088,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt630": {
   "SCODE": "vnt630",
@@ -3949,7 +4442,8 @@
   "LAT": 45.96728,
   "LON": 12.30266,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt633": {
   "SCODE": "vnt633",
@@ -3957,7 +4451,8 @@
   "LAT": 45.79016,
   "LON": 12.69152,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt634": {
   "SCODE": "vnt634",
@@ -3965,7 +4460,8 @@
   "LAT": 45.51405,
   "LON": 11.24648,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt635": {
   "SCODE": "vnt635",
@@ -3973,7 +4469,8 @@
   "LAT": 45.81326,
   "LON": 11.7401,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt637": {
   "SCODE": "vnt637",
@@ -3981,7 +4478,8 @@
   "LAT": 45.66881,
   "LON": 11.92021,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt638": {
   "SCODE": "vnt638",
@@ -3989,7 +4487,8 @@
   "LAT": 46.19221,
   "LON": 12.35343,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt641": {
   "SCODE": "vnt641",
@@ -3997,7 +4496,8 @@
   "LAT": 45.56981,
   "LON": 11.97865,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt642": {
   "SCODE": "vnt642",
@@ -4005,7 +4505,8 @@
   "LAT": 45.73092,
   "LON": 12.57672,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt643": {
   "SCODE": "vnt643",
@@ -4013,7 +4514,8 @@
   "LAT": 45.65016,
   "LON": 11.65391,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt645": {
   "SCODE": "vnt645",
@@ -4021,7 +4523,8 @@
   "LAT": 45.94537,
   "LON": 12.3436,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt646": {
   "SCODE": "vnt646",
@@ -4029,7 +4532,8 @@
   "LAT": 46.00126,
   "LON": 12.14856,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt647": {
   "SCODE": "vnt647",
@@ -4037,7 +4541,8 @@
   "LAT": 45.75604,
   "LON": 11.2354,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt648": {
   "SCODE": "vnt648",
@@ -4045,7 +4550,8 @@
   "LAT": 45.82701,
   "LON": 12.00381,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt649": {
   "SCODE": "vnt649",
@@ -4053,7 +4559,8 @@
   "LAT": 45.01886,
   "LON": 12.21033,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt650": {
   "SCODE": "vnt650",
@@ -4061,7 +4568,8 @@
   "LAT": 45.51427,
   "LON": 10.93425,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt651": {
   "SCODE": "vnt651",
@@ -4069,7 +4577,8 @@
   "LAT": 45.4377,
   "LON": 10.99305,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt652": {
   "SCODE": "vnt652",
@@ -4077,7 +4586,8 @@
   "LAT": 45.95911,
   "LON": 12.33109,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt653": {
   "SCODE": "vnt653",
@@ -4085,7 +4595,8 @@
   "LAT": 44.94676,
   "LON": 12.46502,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt654": {
   "SCODE": "vnt654",
@@ -4093,7 +4604,8 @@
   "LAT": 45.42226,
   "LON": 11.8948,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt655": {
   "SCODE": "vnt655",
@@ -4101,7 +4613,8 @@
   "LAT": 45.40807,
   "LON": 11.85807,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt656": {
   "SCODE": "vnt656",
@@ -4109,7 +4622,8 @@
   "LAT": 45.39279,
   "LON": 11.9575,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt657": {
   "SCODE": "vnt657",
@@ -4117,7 +4631,8 @@
   "LAT": 45.38978,
   "LON": 11.84982,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt667": {
   "SCODE": "vnt667",
@@ -4125,7 +4640,8 @@
   "LAT": 45.73575,
   "LON": 12.12067,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt672": {
   "SCODE": "vnt672",
@@ -4133,7 +4649,8 @@
   "LAT": 45.54431,
   "LON": 11.55097,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt673": {
   "SCODE": "vnt673",
@@ -4141,7 +4658,8 @@
   "LAT": 45.98377,
   "LON": 12.36389,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt674": {
   "SCODE": "vnt674",
@@ -4149,7 +4667,8 @@
   "LAT": 45.93366,
   "LON": 12.2294,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt675": {
   "SCODE": "vnt675",
@@ -4157,7 +4676,8 @@
   "LAT": 45.41666,
   "LON": 11.81495,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt678": {
   "SCODE": "vnt678",
@@ -4165,7 +4685,8 @@
   "LAT": 45.95428,
   "LON": 12.41251,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt679": {
   "SCODE": "vnt679",
@@ -4173,7 +4694,8 @@
   "LAT": 45.47512,
   "LON": 11.54097,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt680": {
   "SCODE": "vnt680",
@@ -4181,7 +4703,8 @@
   "LAT": 45.41072,
   "LON": 11.87227,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt681": {
   "SCODE": "vnt681",
@@ -4189,7 +4712,8 @@
   "LAT": 44.81585,
   "LON": 12.39166,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt685": {
   "SCODE": "vnt685",
@@ -4197,7 +4721,8 @@
   "LAT": 44.88731,
   "LON": 12.32515,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt686": {
   "SCODE": "vnt686",
@@ -4205,7 +4730,8 @@
   "LAT": 46.04561,
   "LON": 12.33798,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt689": {
   "SCODE": "vnt689",
@@ -4213,7 +4739,8 @@
   "LAT": 45.81598,
   "LON": 11.90642,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt691": {
   "SCODE": "vnt691",
@@ -4221,7 +4748,8 @@
   "LAT": 45.57491,
   "LON": 11.48199,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt693": {
   "SCODE": "vnt693",
@@ -4229,7 +4757,8 @@
   "LAT": 45.9746,
   "LON": 12.36565,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt694": {
   "SCODE": "vnt694",
@@ -4237,7 +4766,8 @@
   "LAT": 45.99215,
   "LON": 12.24709,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt695": {
   "SCODE": "vnt695",
@@ -4245,7 +4775,8 @@
   "LAT": 44.92567,
   "LON": 12.22081,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt696": {
   "SCODE": "vnt696",
@@ -4253,7 +4784,8 @@
   "LAT": 45.87116,
   "LON": 12.05287,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt702": {
   "SCODE": "vnt702",
@@ -4261,7 +4793,8 @@
   "LAT": 45.76701,
   "LON": 12.05374,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt705": {
   "SCODE": "vnt705",
@@ -4269,7 +4802,8 @@
   "LAT": 45.64623,
   "LON": 13.05053,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt706": {
   "SCODE": "vnt706",
@@ -4277,7 +4811,8 @@
   "LAT": 45.42398,
   "LON": 11.87082,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt707": {
   "SCODE": "vnt707",
@@ -4285,7 +4820,8 @@
   "LAT": 45.39097,
   "LON": 11.87066,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt713": {
   "SCODE": "vnt713",
@@ -4293,7 +4829,8 @@
   "LAT": 45.70395,
   "LON": 11.70383,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt715": {
   "SCODE": "vnt715",
@@ -4301,7 +4838,8 @@
   "LAT": 45.39593,
   "LON": 11.98538,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt717": {
   "SCODE": "vnt717",
@@ -4309,7 +4847,8 @@
   "LAT": 45.38842,
   "LON": 11.8998,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt718": {
   "SCODE": "vnt718",
@@ -4317,7 +4856,8 @@
   "LAT": 45.84528,
   "LON": 11.81906,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  },
  "vnt719": {
   "SCODE": "vnt719",
@@ -4325,6 +4865,7 @@
   "LAT": 45.40836,
   "LON": 11.89472,
   "COMUNE": null,
-  "PROVINCIA": null
+  "PROVINCIA": null,
+  "QUOTA": null
  }
 }

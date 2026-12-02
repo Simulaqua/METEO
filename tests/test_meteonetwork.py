@@ -64,6 +64,27 @@ class MeteoNetworkTest(unittest.TestCase):
         self.assertIn('COMUNE', stations['vnt003'])              # cercata senza esito: non si ricerca
         self.assertNotIn('COMUNE', stations['vnt004'])           # oltre il limite: il prossimo giro
 
+    def test_altitudes_once_per_station_in_batches_of_100(self):
+        stations = {'vnt%03d' % i: {'LAT': 45.0, 'LON': 11.0 + i / 1000} for i in range(103)}
+        registry = {'vnt000': {'QUOTA': 12}, 'vnt001': {'QUOTA': None}}
+        asked = []
+
+        def fetch(points):
+            asked.append(len(points))
+            return [100.4] * len(points) if len(asked) == 1 else [None]
+        with mock.patch.object(mnw.time, 'sleep'):
+            self.assertEqual(mnw.add_altitudes(stations, registry, fetch=fetch), 101)
+        self.assertEqual(asked, [100, 1])
+        self.assertEqual([stations[c]['QUOTA'] for c in ('vnt000', 'vnt001', 'vnt002', 'vnt102')],
+                         [12, None, 100, None])
+
+    def test_altitudes_stop_at_the_first_error(self):
+        def fetch(points):
+            raise IOError('429')
+        stations = {'vnt001': {'LAT': 45.1, 'LON': 11.1}}
+        self.assertEqual(mnw.add_altitudes(stations, {}, fetch=fetch), 0)
+        self.assertEqual(stations, {'vnt001': {'LAT': 45.1, 'LON': 11.1}})
+
     def test_naming_stops_at_the_first_error(self):
         def find(lat, lon, zoom):
             raise IOError('429')
