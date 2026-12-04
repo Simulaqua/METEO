@@ -144,7 +144,7 @@ def aggregate_file(region, var, path, umid_path=None):
             if not ts or len(ts) < 10:
                 continue
             x = comune.to_float(v)
-            if not quality.valid(var, x):
+            if not quality.valid(var, x) or quality.zero_glitch(var, x):
                 continue
             per.setdefault(scode, {}).setdefault(ts[:8], {})[ts] = (ts[8:10], x)
             if var == 'TEMP' and x == 0.0:
@@ -155,7 +155,7 @@ def aggregate_file(region, var, path, umid_path=None):
             for scode, tss in zero_ts.items():
                 mis = ((um.get(scode) or {}).get('MISURE')) or {}
                 zeros = set(ts for ts, v in zip(mis.get('ISTANTE') or [], mis.get(vkey) or [])
-                            if comune.to_float(v) == 0.0)
+                            if quality.zero_glitch('UMID', v))
                 for ts in tss & zeros:
                     for st in per.get(scode, {}).values():
                         st.pop(ts, None)

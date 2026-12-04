@@ -55,6 +55,15 @@ class ErStoricoTest(unittest.TestCase):
                          {'20200101': [1.2, 1.2, 1.2, 1]})
         self.assertEqual(acc, {})
 
+    def test_zero_humidity_left_out(self):
+        # UMID=0 e' un datalogger azzerato: il sito lo scarta, lo Storico pure
+        rows = [record('agrmet', '2020-01-01T%02d:00:00Z' % h, 'Carpi', 1, 2, [([254, 0, 0], 'B13003', v)])
+                for h, v in ((1, 0.0), (2, 80.0))]
+        acc = {}
+        er_storico.read_month(self.month_file('m.json.gz', rows), {(1, 2): '9'}, acc)
+        out = er_storico.flush(acc, '2020-01', UNITS)
+        self.assertEqual(out[('ER', 'UMID')]['9']['giorni'], {'20200101': [80.0, 80.0, 80.0, 1]})
+
     def test_first_hour_of_a_month_comes_from_the_month_before(self):
         dec = [record('agrmet', '2019-12-31T23:30:00Z', 'Carpi', 1, 2, [([1, 0, 900], 'B13011', 4.0)]),
                record('agrmet', '2019-12-31T12:00:00Z', 'Carpi', 1, 2, [([1, 0, 900], 'B13011', 1.0)])]

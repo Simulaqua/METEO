@@ -51,15 +51,19 @@ def valid(var, x):
     lo, hi = _limits(var)
     return _plausible(to_float(x), lo, hi)
 
+def zero_glitch(var, x):
+    ''' Lettura del datalogger azzerato: UMID=0% e' impossibile all'aperto. Vale per il sito e lo Storico. '''
+    return var == 'UMID' and to_float(x) == 0.0
+
 def drop_zero_glitches(per_var):
-    ''' Guasto del datalogger: UMID=0% e' impossibile all'aperto, e con TEMP esattamente 0 sono letture
-        "azzerate". Scarta UMID e, se pure 0, la TEMP di quell'istante. per_var = {var: {istante: valore}},
-        modificato sul posto. Ritorna il numero di istanti scartati. '''
+    ''' Scarta le UMID azzerate (zero_glitch) e, se pure 0, la TEMP di quell'istante: con TEMP esattamente 0
+        sono letture "azzerate". per_var = {var: {istante: valore}}, modificato sul posto. Ritorna il numero
+        di istanti scartati. '''
     um = per_var.get('UMID')
     if not um:
         return 0
     tp = per_var.get('TEMP')
-    zeros = [ts for ts, v in um.items() if to_float(v) == 0.0]
+    zeros = [ts for ts, v in um.items() if zero_glitch('UMID', v)]
     for ts in zeros:
         del um[ts]
         if tp and ts in tp and to_float(tp[ts]) == 0.0:

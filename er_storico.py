@@ -99,7 +99,7 @@ def read_month(path, api, acc):
             if sc is None:
                 continue
             for var, step, x in dati_mare.er_measures(o, dati_mare.ER_SEA if sea else dati_mare.ER_LAND):
-                if quality.valid(var, x):
+                if quality.valid(var, x) and not quality.zero_glitch(var, x):
                     days = acc.setdefault((region, sc, var), {}).setdefault(step, {})
                     days.setdefault(moment[:8], Day()).add(moment[8:10], x)
 

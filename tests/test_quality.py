@@ -31,6 +31,15 @@ class TestPlausibilita(unittest.TestCase):
     def test_valid_rifiuta_il_vuoto(self):
         self.assertFalse(quality.valid('TEMP', None))
 
+    def test_umidita_a_zero(self):
+        # la regola del datalogger azzerato, la stessa per il sito e per lo Storico
+        self.assertEqual([quality.zero_glitch('UMID', v) for v in (0, '0', 0.0, 0.5, None, 'x')],
+                         [True, True, True, False, False, False])
+        self.assertFalse(quality.zero_glitch('TEMP', 0.0))
+        per_var = {'UMID': {'1': '0', '2': 0.0, '3': 40}, 'TEMP': {'1': 0.0, '2': 5.0, '3': 0.0}}
+        self.assertEqual(quality.drop_zero_glitches(per_var), 2)
+        self.assertEqual(per_var, {'UMID': {'3': 40}, 'TEMP': {'2': 5.0, '3': 0.0}})
+
     def test_marea_fuori_dal_mare(self):
         # la foce del Tagliamento salta fra -2.8 e +11.7 m in dieci minuti; l'acqua alta del 1966 fu 1.94 m
         ok = quality.checker('MAREA')

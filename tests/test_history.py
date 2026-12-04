@@ -98,9 +98,11 @@ class AggregatesTest(HistoryBase):
         write_day(p, 'TEMP', '20200101', {'A': (ist, [0.0, 0.0])}, 'VALORE')
         write_day(p, 'UMID', '20200101', {'A': (ist, [0.0, 55.0])}, 'VALORE')
         days, _ = self.run_region('LOM')
-        # alle 00 TEMP=0 & UMID=0: guasto; alle 01 TEMP=0 con UMID reale: dato vero
+        # alle 00 TEMP=0 & UMID=0: guasto; alle 01 TEMP=0 con UMID reale: dato vero. UMID=0 non conta mai,
+        # come sul sito
         r = days['20200101']['A']
         self.assertEqual(r['TEMP'], [0.0, 0.0, 0.0, 1])
+        self.assertEqual(r['UMID'], [55.0, 55.0, 55.0, 1])
 
     def test_station_day_without_data_is_null(self):
         p = self.parse('LOM')
