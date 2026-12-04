@@ -269,8 +269,8 @@ def ven_station(code, run, sensors):
 
 def ven_parse(contents, date, saved=(), stamp='20261105-010600'):
     """parse di dati_veneto con i file di stazione meteo contents = {codice: testo} e i file PREC saved =
-    {nome: contenuto}, in una cartella temporanea: le chiamate a ET.parse, l'uscita e i file PREC dopo il
-    giro, nome -> contenuto."""
+    {nome: contenuto} (un .json.gz si scrive compresso), in una cartella temporanea: le chiamate a ET.parse,
+    l'uscita e i file PREC dopo il giro, nome -> contenuto."""
     ven = load_file('dati_veneto.py')
     with tempfile.TemporaryDirectory() as folder, \
             mock.patch.object(ven.ET, 'parse', wraps=ven.ET.parse) as parse, \
@@ -280,10 +280,11 @@ def ven_parse(contents, date, saved=(), stamp='20261105-010600'):
         for code, text in contents.items():
             write_text(os.path.join(ven.DOWNLOAD_DIR, 'meteo', stamp + '-' + code + '.xml'), text)
         for name in saved:
-            write_json(os.path.join(ven.PARSE_DIR, 'PREC', name), saved[name])
+            write = write_gz if name.endswith('.gz') else write_json
+            write(os.path.join(ven.PARSE_DIR, 'PREC', name), saved[name])
         ven.parse(stamp, date)
         prec = os.path.join(ven.PARSE_DIR, 'PREC')
-        days = {name: read_json(os.path.join(prec, name)) for name in os.listdir(prec)}
+        days = {name: comune.load_json(os.path.join(prec, name)) for name in os.listdir(prec)}
     return parse.call_count, output.getvalue(), days
 
 
@@ -383,6 +384,20 @@ class TestVenetoDopoMezzanotte(unittest.TestCase):
                                  (6, ['2026', '10', '01'], [datetime.date(2026, 10, 1)])]:
             with mock.patch.object(comune, 'now_solar', return_value=datetime.datetime(2026, 11, 5, hour, 6)):
                 self.assertEqual(ven.days_to_merge(date), days)
+
+
+class TestVenetoGiornoCompresso(unittest.TestCase):
+
+    def test_date(self):
+        # recover.py rifà -date anche sui giorni già compressi, che l'XML non ha più: il .json scritto, che in
+        # day_files vince sul .json.gz, ha tutto il giorno
+        moments = ['202610201000', '202610201030']
+        saved = {'PREC-20261020.json.gz': {'610': {
+            'ISTANTERUN': '202610202350', 'ORALEGALE': 1, 'STAZIONE': {}, 'SENSORE': {},
+            'MISURE': {'ISTANTE': moments, 'ORALEGALE': [1, 1], 'VM': ['0.2', '0.4']}}}}
+        _, _, days = ven_parse({'610': ven_meteo('610')}, ['2026', '10', '20'], saved)
+        measures = days['PREC-20261020.json']['610']['MISURE']
+        self.assertEqual((measures['ISTANTE'], measures['VM']), (moments, ['0.2', '0.4']))
 
 
 BZ_NOW = datetime.datetime(2026, 11, 5, 4, 12)                  # ora solare del giro

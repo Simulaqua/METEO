@@ -142,7 +142,7 @@ def parse(stamp, date, debug=False):
     dst = int(comune.is_dst_civil(datetime.datetime.now()))
     paths = {(var, day): os.path.join(PARSE_DIR, var, var + '-' + day + '.json')
              for var in VARIABLES for day in days}
-    archives = {key: comune.load_json(path) for key, path in paths.items()}
+    archives = {key: comune.load_day(path) for key, path in paths.items()}
     done = {var: set() for var in VARIABLES}    # lo stesso IDSTAZ in due file: vale il primo
     added = dict.fromkeys(days, 0)
     for station in stations.values():
