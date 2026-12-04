@@ -399,7 +399,9 @@ class TestScarico(unittest.TestCase):
             with open(day, 'w', encoding='utf-8') as fp:
                 json.dump({'7': {'STAZIONE': {'SCODE': '7'}, 'UM': '°C',
                                  'MISURE': {'ISTANTE': saved, 'VALORE': [0.0] * len(saved)}}}, fp)
-            with contextlib.redirect_stdout(io.StringIO()) as output:
+            now = (ER_REF + 30 * 60 * 1000) / 1000
+            with contextlib.redirect_stdout(io.StringIO()) as output, \
+                    mock.patch('time.time', return_value=now):
                 er.parse(er.download())
             return asked, output.getvalue(), read_json(day)['7']['MISURE']
 

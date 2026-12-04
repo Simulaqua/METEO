@@ -229,6 +229,22 @@ class EmiliaRomagna(unittest.TestCase):
                                                          '202611050830', '202611050845', '202611050900'])
         self.assertEqual(day['A_Bertinoro']['MISURE']['ISTANTE'], archive['A_Bertinoro'])
 
+    def test_riferimento_fermo(self):
+        # il campione di riferimento ha di solito 25-30 minuti: se la stazione è ferma da più di 45 minuti
+        # l'istante del giro è l'ora attuale, al quarto d'ora, con un avviso
+        now = ER_REF + 3 * 3600 * 1000 + 4 * MINUTE                            # 12:04 UTC
+        asked, output, day = self.er_run({'7': ['202611051130', '202611051145']}, now)
+        self.assertEqual(asked, [ER_REF + 3 * 3600 * 1000] * 6)
+        self.assertIn('WARN: [ER] campione di riferimento fermo da 177 min: istante del giro = ora attuale\n',
+                      output)
+        self.assertEqual(day['7']['MISURE']['ISTANTE'], ['202611051130', '202611051145', '202611051200'])
+
+    def test_riferimento_recente(self):
+        # con il campione di 43 minuti prima resta l'istante del giro, senza avvisi
+        asked, output, _ = self.er_run({}, ER_REF + 50 * MINUTE)
+        self.assertEqual(asked, [ER_REF] * 6)
+        self.assertNotIn('WARN', output)
+
 
 class RecoverEr(unittest.TestCase):
     """recover.py su un archivio ER con una stazione dell'API (7) e una 'A_' di dati_mare.py, orologio fermo
