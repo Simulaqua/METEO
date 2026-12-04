@@ -17,8 +17,8 @@ PYTHON=/usr/bin/python3
 # minuti) invece di saltare: la fonte da' solo l'ultima lettura, un run saltato la perderebbe.
 2,12,22,32,42,52 * * * * mkdir -p $BASE/BZ/logs && flock -w 300 $BASE/BZ/.lock $PYTHON $BASE/dati_altoadige.py >> $BASE/BZ/logs/download-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
 
-# --- TRENTINO: ogni 15 minuti, 24h
-4,19,34,49 * * * * mkdir -p $BASE/TN/logs && $PYTHON $BASE/dati_trentino.py >> $BASE/TN/logs/download-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
+# --- TRENTINO: ogni 15 minuti, 24h (flock -n: con un server lento il run salta, mai due insieme)
+4,19,34,49 * * * * mkdir -p $BASE/TN/logs && flock -n $BASE/TN/.lock $PYTHON $BASE/dati_trentino.py >> $BASE/TN/logs/download-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
 
 # --- VENETO (ARPAV): ogni 30 minuti, 24h + run 'ieri' una volta (dati arrivati in ritardo)
 # flock -n salta il run se il precedente non ha finito: VEN scarica centinaia di stazioni una a una
@@ -26,8 +26,8 @@ PYTHON=/usr/bin/python3
 6,36 * * * * mkdir -p $BASE/VEN/logs && flock -n $BASE/VEN/.lock $PYTHON $BASE/dati_veneto.py -date t >> $BASE/VEN/logs/download-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
 5 6  * * *   mkdir -p $BASE/VEN/logs && flock -n $BASE/VEN/.lock $PYTHON $BASE/dati_veneto.py -date y >> $BASE/VEN/logs/download-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
 
-# --- FRIULI VENEZIA GIULIA: ogni 60 minuti, 24h
-8 * * * * mkdir -p $BASE/FVG/logs && $PYTHON $BASE/dati_fvg.py >> $BASE/FVG/logs/download-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
+# --- FRIULI VENEZIA GIULIA: ogni 60 minuti, 24h (flock -n come il Trentino)
+8 * * * * mkdir -p $BASE/FVG/logs && flock -n $BASE/FVG/.lock $PYTHON $BASE/dati_fvg.py >> $BASE/FVG/logs/download-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
 
 # --- LOMBARDIA (ARPA Lombardia): ogni 30 minuti, 24h. Dato a 10 min, finestra 3h: ogni run riscarica
 # le ultime 3 ore, quindi anche 5 run falliti di fila non lasciano buchi. Il portale Socrata limita le
@@ -56,7 +56,8 @@ PYTHON=/usr/bin/python3
 #   run l'ora, a :50.
 # AIPO / BACINO DEL PO (dati_pc.py -r PO): ogni serie porta 7 giorni, quindi ogni 3 ore. Accesso
 #   anonimo, SSL incompleto gestito nello script. Pubblicato completo, anche i doppioni con ER/LOM.
-3,13,23,33,43,53 * * * * mkdir -p $BASE/logs && $PYTHON $BASE/dati_mare.py -r VEN,ER,FVG >> $BASE/logs/mare-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
+# Il meteo-marino scrive le stazioni 'A_' nell'archivio di ER: stesso blocco di dati_emilia_romagna.py.
+3,13,23,33,43,53 * * * * mkdir -p $BASE/logs && flock -w 300 $BASE/ER/.lock $PYTHON $BASE/dati_mare.py -r VEN,ER,FVG >> $BASE/logs/mare-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
 50 * * * *    mkdir -p $BASE/logs && $PYTHON $BASE/dati_mare.py -r ACQVEN >> $BASE/logs/mare-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
 37 */3 * * *   mkdir -p $BASE/logs && $PYTHON $BASE/dati_pc.py -r PO >> $BASE/logs/pc-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
 
