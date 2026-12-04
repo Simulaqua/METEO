@@ -10,7 +10,6 @@ import argparse
 import datetime
 import json
 import os
-import re
 import sys
 import time
 
@@ -36,7 +35,6 @@ RETRY_WAITS = (5, 15, 30)
 RETRY_CODES = (429, 500, 502, 503, 504)
 # i file scaricati più vecchi di STALE_HOURS ore sono di un giro interrotto: si cancellano
 STALE_HOURS = 6
-RAW_NAME = re.compile(r'^\d{8}-\d{6}-(anagrafica|dati)\.json(\.tmp)?$')
 # variabile -> tipologia dei suoi sensori nell'anagrafica
 VARIABLES = {
     'TEMP': 'Temperatura',
@@ -107,26 +105,6 @@ def write_atomic(content, path):
     os.replace(tmp, path)
 
 
-def remove_orphans(folder):
-    """Cancella i file scaricati da giri interrotti più vecchi di STALE_HOURS ore."""
-    limit = time.time() - STALE_HOURS * 3600
-    removed = freed = 0
-    for name in os.listdir(folder):
-        if not RAW_NAME.match(name):
-            continue
-        path = os.path.join(folder, name)
-        try:
-            if os.path.getmtime(path) < limit:
-                size = os.path.getsize(path)
-                os.remove(path)
-                removed += 1
-                freed += size
-        except OSError:
-            pass
-    if removed:
-        print('Grezzi orfani rimossi: %d (%s MB)' % (removed, round(freed / 1048576.0, 1)))
-
-
 def refresh_registry(debug=False):
     """Riscarica REGISTRY_JSON se la copia ha più di REGISTRY_TTL_H ore, è vuota o non si legge.
     Se il portale non risponde si tiene la copia che c'è; senza copia, DownloadError."""
@@ -157,7 +135,6 @@ def download(debug=False):
     folder = os.path.join(DOWNLOAD_DIR, RAW_SUBDIR)
     os.makedirs(folder, exist_ok=True)
     os.makedirs(PARSE_DIR, exist_ok=True)
-    remove_orphans(folder)                  # prima delle chiamate: pulisce anche se il portale non risponde
     stamp = datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
     # prima l'ultimo istante del dataset (chiamata leggera): se il portale limita le chiamate lo si scopre
     # subito, e la finestra segue il ritardo con cui il portale pubblica
@@ -280,8 +257,8 @@ def main():
     except DownloadError as error:
         sys.exit(str(error))                # riprova il prossimo giro
     parse(stamp, debug=args.debug)
-    # solo dopo un parse riuscito: i file di un giro fallito restano, li toglie remove_orphans
-    comune.delete_downloaded(DOWNLOAD_DIR, [RAW_SUBDIR], stamp, debug=args.debug)
+    # solo dopo un parse riuscito; i file di un giro interrotto li toglie un giro successivo
+    comune.delete_downloaded(DOWNLOAD_DIR, [RAW_SUBDIR], stamp, stale_min=STALE_HOURS * 60, debug=args.debug)
 
 
 if __name__ == '__main__':
