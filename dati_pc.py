@@ -2,7 +2,7 @@
 # dati_pc.py - idrometria (e affini) delle reti di Protezione Civile e vicine, ogni rete come regione a sé:
 #   FVG  PC_FVG       Protezione Civile FVG (monitor.protezionecivile.fvg.it/api): measures/latest è
 #                     un'istantanea con lat/lon, la serie si accumula a ogni giro; la mappa sensore -> codice
-#                     resta in PC_FVG/sensors_map.json
+#                     e le quote delle stazioni restano in PC_FVG/sensors_map.json
 #   TN   PC_TN        Ufficio Dighe di Trento (floods.it): catalogo con coordinate, ogni serie ha ~7 giorni
 #   PO   PC_PO        AIPO, bacino del Po (API AEGIS/datascapeA)
 #   PIE  PIE, PC_PIE  ARPA Piemonte: un solo scarico per due regioni
@@ -93,28 +93,32 @@ def is_number(x):
         return False
 
 
-def fvg_sensor_codes(debug=False):
-    """sensor_id -> codice del sensore: si costruisce scorrendo le stazioni e resta in cache."""
+def fvg_registry(debug=False):
+    """sensor_id -> codice del sensore e id della stazione -> quota: si costruiscono scorrendo le stazioni e
+    restano in cache. Una cache con i soli sensori si completa con le quote."""
     cache = os.path.join(comune.region_dir('PC_FVG'), 'sensors_map.json')
     cached = comune.load_json(cache)
-    if cached:
-        return {int(k): v for k, v in cached.items()}
-    codes = {}
-    for station in comune.get_json(FVG_API + '/stations', timeout=90).get('stations', []):
-        try:
-            sensors = comune.get_json(FVG_API + '/stations/%s/sensors' % station['id'], timeout=90)
-            for sensor in sensors.get('sensors', []):
-                codes[sensor['id']] = sensor.get('code')
-        except Exception:
-            continue
-    comune.save_json({str(k): v for k, v in codes.items()}, cache)
-    if debug:
-        print('  PC_FVG mappa sensori costruita: %d' % len(codes))
-    return codes
+    if 'quote' in cached:
+        return {int(k): v for k, v in cached['sensori'].items()}, cached['quote']
+    stations = comune.get_json(FVG_API + '/stations', timeout=90).get('stations', [])
+    altitudes = {str(s.get('id')): s['alt'] for s in stations if comune.to_float(s.get('alt')) is not None}
+    codes = {int(k): v for k, v in cached.items()}
+    if not codes:
+        for station in stations:
+            try:
+                sensors = comune.get_json(FVG_API + '/stations/%s/sensors' % station['id'], timeout=90)
+                for sensor in sensors.get('sensors', []):
+                    codes[sensor['id']] = sensor.get('code')
+            except Exception:
+                continue
+        if debug:
+            print('  PC_FVG mappa sensori costruita: %d' % len(codes))
+    comune.save_json({'sensori': {str(k): v for k, v in codes.items()}, 'quote': altitudes}, cache)
+    return codes, altitudes
 
 
 def download_fvg(debug=False):
-    codes = fvg_sensor_codes(debug)
+    codes, altitudes = fvg_registry(debug)
     stations, readings = {}, {}
     for m in comune.get_json(FVG_API + '/measures/latest', timeout=90).get('measures', []):
         var = FVG_MAP.get(codes.get(m.get('sensor_id')))
@@ -128,12 +132,15 @@ def download_fvg(debug=False):
         value = comune.to_float(m.get('value'))
         if lat is None or lon is None or (abs(lat) < 0.001 and abs(lon) < 0.001) or value is None:
             continue
-        sc = 'FVG' + str(m.get('station_id'))
+        sid = str(m.get('station_id'))
+        sc = 'FVG' + sid
         try:
             dt = datetime.datetime.strptime(m.get('dt'), '%Y-%m-%d %H:%M:%S')       # UTC
         except (ValueError, TypeError):
             continue
         stations[sc] = {'NOME': m.get('station_name') or sc, 'LAT': lat, 'LON': lon}
+        if sid in altitudes:
+            stations[sc]['QUOTA'] = altitudes[sid]
         readings.setdefault(var, {}).setdefault(sc, []).append((comune.utc_to_solar(dt), value))
     return {'PC_FVG': (stations, readings, FVG_UNITS)}
 
