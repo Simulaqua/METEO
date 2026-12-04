@@ -175,6 +175,7 @@ def export_region(region, parse_dir, out_dir, days, coords, series_subdir, serie
         drop_extra_prec(data, cutoff)
     else:
         add_et0(data, meta, region, units)
+    drop_partial_day(data, cutoff)
 
     series_dir = os.path.join(out_dir, series_subdir)
     os.makedirs(series_dir, exist_ok=True)
@@ -367,6 +368,19 @@ def drop_extra_prec(data, cutoff):
                 del per_var[name]
         if not per_var:
             del data[scode]
+
+
+def drop_partial_day(data, cutoff):
+    """Via gli indici giornalieri del giorno di cutoff: la finestra ne ha solo la parte dopo cutoff, senza
+    la notte, e cambierebbero a ogni export."""
+    stamp = cutoff[:8] + '1200'
+    for per_var in data.values():
+        for name in DAILY_DERIVED:
+            series = per_var.get(name)
+            if series and stamp in series:
+                del series[stamp]
+                if not series:
+                    del per_var[name]
 
 
 def write_series(data, series_dir):

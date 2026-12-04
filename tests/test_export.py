@@ -104,6 +104,24 @@ class TestSerie30(unittest.TestCase):
         self.assertEqual(days, ['2026-11-03T12:00', '2026-11-04T12:00'])
         self.assertTrue(all(float(r[k]) > 0 for r in rows[1:] if r[k]))
 
+    def test_niente_indici_del_giorno_tagliato(self):
+        # la finestra parte da adesso meno 7 (o 30) giorni: del primo giorno ha solo una parte, senza la notte
+        temp = every('202610190000', '202611190800', 60, lambda i: 5.0 + (i % 24) / 2.0)
+        archive = {'LIG': {'A': (station(44.4, 8.9), {'TEMP': temp})}}
+        for args, cut, after, names in (((), '20261112', '20261113', ('ET0', 'GDD', 'HDD', 'CDD')),
+                                        (('--days', '30', '--series-dir', 'series30', '--series-only'),
+                                         '20261020', '20261021', ('ET0',))):
+            with tempfile.TemporaryDirectory() as folder:
+                rete.check(export(folder, archive, epoch=MORNING, args=args))
+                path = os.path.join(folder, 'site', 'LIG', args[3] if args else 'series', 'A.csv')
+                with open(path, encoding='utf-8') as fp:
+                    rows = [row.split(',') for row in fp.read().splitlines()]
+            by_time = {row[0]: row for row in rows[1:]}
+            for name in names:
+                k = rows[0].index(name)
+                self.assertEqual(by_time[ew.iso_datetime(cut + '1200')][k], '', name)
+                self.assertNotEqual(by_time[ew.iso_datetime(after + '1200')][k], '', name)
+
     def test_et0_trentino_e_friuli(self):
         # la latitudine di TN sta in 'latitudine', quella di FVG in stazioni_coords.csv: senza, niente ET0 e
         # quindi niente bilancio idrico nella scheda
