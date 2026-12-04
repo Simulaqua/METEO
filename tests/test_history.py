@@ -439,6 +439,19 @@ class ArpavDailyTest(HistoryBase):
     def test_no_arpav_files(self):
         self.assertIsNone(history.arpav_series(self.cache))
 
+    def test_zero_humidity_day_is_missing(self):
+        # minima a 0: letture azzerate dentro il giornaliero, minima e media false. Il giorno non vale; il
+        # 31 resta quello dell'archivio, dove la regola toglie gli zeri lettura per lettura
+        self.write_arpav('UMID', 2019, {'x': (270, {'2019-12-29': {'MINIMO': 40, 'MASSIMO': 90},
+                                                     '2019-12-30': {'MINIMO': 0, 'MASSIMO': 95},
+                                                     '2019-12-31': {'MINIMO': 0, 'MASSIMO': 97}})})
+        readings = (ts_list('20191231', [10, 11, 12]), [0.0, 60.0, 70.0])
+        write_day(self.parse('VEN'), 'UMID', '20191231', {'270': readings}, 'VM')
+        self.run_ven()
+        u = self.v2('VEN', '270', 'UMID')
+        self.assertEqual((u['d0'], u['n'], u['x'], u['h']),
+                         ('20191229', [40.0, None, 60.0], [90.0, None, 70.0], [24, None, 2]))
+
     def test_one_value_variables_and_gusts(self):
         day = {'2019-12-31': None}
         for src, val in (('VVENTO', 2.5), ('RAFF', {'MASSIMO': 11.2, 'ORAMINUTI': '15:40'}),

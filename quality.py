@@ -56,6 +56,11 @@ def zero_glitch(var, x):
     ''' Lettura del datalogger azzerato: UMID=0% e' impossibile all'aperto. Vale per il sito e lo Storico. '''
     return var == 'UMID' and to_float(x) == 0.0
 
+def zero_glitch_day(var, agg):
+    ''' Giornaliero [minima, massima, media, ...] (numeri o None) fatto con letture azzerate (zero_glitch):
+        minima e media sono false e non si separano dalle vere. '''
+    return var == 'UMID' and 0 in agg[:3]
+
 def drop_zero_glitches(per_var):
     ''' Scarta le UMID azzerate (zero_glitch) e, se pure 0, la TEMP di quell'istante: con TEMP esattamente 0
         sono letture "azzerate". per_var = {var: {istante: valore}}, modificato sul posto. Ritorna il numero

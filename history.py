@@ -376,7 +376,8 @@ def daily_series(region, cache_dir, full=False):
 # ---- uscita ----
 def station_series(scode, dl, days, meta, daily):
     ''' {variabile: (d0, tipo, unita', {giorno: aggregato})} di una stazione: l'archivio, poi i giornalieri
-        ufficiali (daily, da daily_series) dove ci sono. '''
+        ufficiali (daily, da daily_series) dove ci sono. Un giornaliero con l'umidita' a 0 non vale: resta
+        il giorno dell'archivio, se c'e'. '''
     ser = {}
     for day in dl:
         for var, agg in days[day][scode].items():
@@ -398,7 +399,7 @@ def station_series(scode, dl, days, meta, daily):
             s = ser.setdefault(var, [e['k'], e['u'], {}])
             o0 = ordinal(e['d0'])
             for i, agg in enumerate(e['a']):
-                if agg:
+                if agg and not quality.zero_glitch_day(var, agg):
                     s[2][datetime.date.fromordinal(o0 + i).strftime('%Y%m%d')] = agg
     return ser
 

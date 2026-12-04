@@ -106,6 +106,28 @@ class ErStoricoTest(unittest.TestCase):
             t = json.load(f)
         self.assertEqual((t['d0'], t['m'], t['h']), ('20191230', [2.0, None, 5.0], [24, None, 1]))
 
+    def test_zero_humidity_day_left_out_of_the_history(self):
+        # giornalieri fatti prima della regola delle letture: con la minima a 0 il giorno non vale, senza
+        # rifare er_storico/
+        er = os.path.join(self.tmp, 'er_storico')
+        humidity = {'20191230': [0.0, 90.0, 45.0, 24], '20191231': [30.0, 90.0, 60.0, 24]}
+        with mock.patch.object(er_storico, 'OUT', er):
+            er_storico.write_month({('ER', 'UMID'): {'123': {'k': 'band', 'u': '%', 'giorni': humidity}}},
+                                   '2019-12')
+        base = os.path.join(self.tmp, 'base')
+        parse = os.path.join(base, 'ER', 'data-parsed', 'UMID')
+        os.makedirs(parse)
+        with open(os.path.join(parse, 'UMID-20200101.json'), 'w') as f:
+            json.dump({'123': {'UM': '%', 'MISURE': {'ISTANTE': ['202001010000'], 'VALORE': [50.0]}}}, f)
+        out, cache = os.path.join(self.tmp, 'out'), os.path.join(self.tmp, 'cache')
+        with mock.patch.object(history, 'BASE', base), mock.patch.object(history, 'ER_DIR', er), \
+                mock.patch.object(history, 'LIVE_FROM', {}):
+            days, _, meta = history.process_region('ER', cache)
+            history.write_region('ER', days, out, history.daily_series('ER', cache), meta)
+        with open(os.path.join(out, 'ER', '123', 'UMID.json'), encoding='utf-8') as f:
+            u = json.load(f)
+        self.assertEqual((u['d0'], u['n'], u['m']), ('20191231', [30.0, 50.0], [60.0, 50.0]))
+
     def test_allerta_code_in_both_archives(self):
         # la stazione dell'allerta si riconosce dalle coordinate dell'anagrafica di ER (solo codici numerici):
         # stesso codice nello scarico in tempo reale (dati_mare) e nei giornalieri ARPAE
