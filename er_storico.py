@@ -64,17 +64,6 @@ class Day:
         return [round(self.mn, dec), round(self.mx, dec), round(mean, dec), hours]
 
 
-def land_codes():
-    ''' (lon, lat) x 1e5 -> codice dell'allerta, dall'anagrafica di ER. '''
-    registry = comune.load_json(os.path.join(comune.region_dir('ER'), 'data-parsed', 'stazioni.json'))
-    out = {}
-    for sc, meta in (registry or {}).items():
-        lat, lon = comune.to_float(meta.get('LAT')), comune.to_float(meta.get('LON'))
-        if sc.isdigit() and lat is not None and lon is not None:
-            out[(round(lon * 1e5), round(lat * 1e5))] = sc
-    return out
-
-
 def read_month(path, api, acc):
     ''' Aggiunge ad acc[(regione, stazione, grandezza)][passo][giorno] le letture di un file del mese. '''
     with gzip.open(path, 'rt', encoding='utf-8') as f:
@@ -176,7 +165,7 @@ def main():
     a = ap.parse_args()
     recent = (today.replace(day=1) - datetime.timedelta(days=40)).strftime('%Y-%m')
     units = {'ER': dati_mare.ER_LAND_UNITS, 'MAR_ER': dati_mare.UNITS}
-    api, acc, prev = land_codes(), {}, None
+    api, acc, prev = dati_mare.er_api_codes(), {}, None
     tmp = os.path.join(OUT, '.mese-%d.json.gz' % os.getpid())     # piu' giri insieme, ognuno il suo
     os.makedirs(OUT, exist_ok=True)
     t0 = time.time()

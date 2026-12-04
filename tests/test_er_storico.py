@@ -106,6 +106,29 @@ class ErStoricoTest(unittest.TestCase):
             t = json.load(f)
         self.assertEqual((t['d0'], t['m'], t['h']), ('20191230', [2.0, None, 5.0], [24, None, 1]))
 
+    def test_allerta_code_in_both_archives(self):
+        # la stazione dell'allerta si riconosce dalle coordinate dell'anagrafica di ER (solo codici numerici):
+        # stesso codice nello scarico in tempo reale (dati_mare) e nei giornalieri ARPAE
+        er_dir = os.path.join(self.tmp, 'ER', 'data-parsed')
+        os.makedirs(er_dir)
+        with open(os.path.join(er_dir, 'stazioni.json'), 'w', encoding='utf-8') as f:
+            json.dump({'123': {'LAT': 44.78, 'LON': 10.88}, 'A_X': {'LAT': 44.0, 'LON': 11.0}}, f)
+        humidity = [([254, 0, 0], 'B13003', 80.0)]
+        rows = [record('agrmet', '2020-01-01T01:00:00Z', 'Carpi', 1088000, 4478000, humidity),
+                record('simnbo', '2020-01-01T01:00:00Z', 'Altra', 1100000, 4400000, humidity)]
+        src = self.month_file('m.json.gz', rows)
+        out = os.path.join(self.tmp, 'out')
+        fetch = lambda month, path: month == '2020-01' and shutil.copy(src, path) is not None
+        with mock.patch.object(comune, 'region_dir', lambda region: os.path.join(self.tmp, region)), \
+                mock.patch.object(er_storico, 'OUT', out), mock.patch.object(er_storico, 'download', fetch), \
+                mock.patch('sys.argv', ['er_storico.py', '--da', '2020-01', '--a', '2020-01']), \
+                mock.patch('sys.stdout'):
+            er_storico.main()
+            stations = dati_mare.er_land(rows)[0]
+        with gzip.open(os.path.join(out, 'ER', 'UMID', 'UMID-2020-01.json.gz'), 'rt', encoding='utf-8') as f:
+            self.assertEqual(sorted(json.load(f)), ['123', 'A_Altra'])
+        self.assertEqual(sorted(stations), ['A_Altra'])          # le stazioni dell'allerta hanno gia' la loro
+
     def test_download_waits_out_a_network_gap(self):
         ok = mock.Mock(status_code=200, content=b'x')
         with mock.patch.object(comune, 'get', side_effect=[IOError('dns'), IOError('dns'), ok]), \

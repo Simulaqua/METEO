@@ -263,14 +263,21 @@ def er_sea(records):
     return (stations,) + one_step(found, UNITS)
 
 
-def er_land(records):
-    """Le stazioni a terra: a quelle dell'API le grandezze che l'API non dà, alle altre tutte."""
+def er_api_codes():
+    """{(lon, lat) x 1e5: codice dell'allerta} dall'anagrafica di ER: le stazioni dell'API si riconoscono
+    dalle coordinate, nello scarico come nei giornalieri dell'archivio ARPAE (er_storico.py)."""
     registry = comune.load_json(os.path.join(comune.region_dir('ER'), 'data-parsed', 'stazioni.json'))
-    api = {}
+    codes = {}
     for sc, meta in (registry or {}).items():
         lat, lon = comune.to_float(meta.get('LAT')), comune.to_float(meta.get('LON'))
         if sc.isdigit() and lat is not None and lon is not None:
-            api[(round(lon * 1e5), round(lat * 1e5))] = sc
+            codes[(round(lon * 1e5), round(lat * 1e5))] = sc
+    return codes
+
+
+def er_land(records):
+    """Le stazioni a terra: a quelle dell'API le grandezze che l'API non dà, alle altre tutte."""
+    api = er_api_codes()
     if not api:                 # senza l'anagrafica dell'allerta ogni sua stazione sembrerebbe nuova
         return {}, {}, {}
     api_vars = set(dati_emilia_romagna.VARIABLES)
