@@ -37,6 +37,9 @@ VARIABLES = {
     'TEMPACQUA': 'WT',
     'SOLIDI': 'SSTF',                   # solidi sospesi
 }
+# le letture più vecchie si scartano: un sensore fermo da mesi ripete la sua ultima, e tornerebbe a toccare
+# un file del giorno già compresso
+MAX_AGE_DAYS = 3
 
 
 def download():
@@ -65,8 +68,8 @@ def solar_moment(text):
 
 
 def parse(stamp, debug=False):
-    """Salva nel file del suo giorno ogni lettura più recente dell'ultima della stazione.
-    L'anagrafica si fonde in stazioni.json: le stazioni uscite dall'anagrafica restano."""
+    """Salva nel file del suo giorno ogni lettura degli ultimi MAX_AGE_DAYS giorni più recente dell'ultima
+    della stazione. L'anagrafica si fonde in stazioni.json: le stazioni uscite dall'anagrafica restano."""
     for var in VARIABLES:
         os.makedirs(os.path.join(PARSE_DIR, var), exist_ok=True)
     stations = comune.load_json(STATIONS_JSON)
@@ -80,6 +83,7 @@ def parse(stamp, debug=False):
         stations[station['SCODE']] = station
     readings = comune.load_json(os.path.join(folder, stamp + '-sensors.json'))
     var_of_type = {sensor_type: var for var, sensor_type in VARIABLES.items()}
+    oldest = (comune.now_solar() - datetime.timedelta(days=MAX_AGE_DAYS)).strftime('%Y%m%d%H%M')
     archive = comune.DailyArchive(PARSE_DIR)
     for reading in readings:
         var = var_of_type.get(reading.get('TYPE'))
@@ -87,7 +91,7 @@ def parse(stamp, debug=False):
             continue
         moment = solar_moment(reading.get('DATE'))
         code = reading.get('SCODE')
-        if moment is None or code is None:
+        if moment is None or code is None or moment < oldest:
             continue
         archive.append(var, code, moment, {'VALORE': reading.get('VALUE')},
                        stations.get(code, {'SCODE': code}), reading.get('UNIT'))

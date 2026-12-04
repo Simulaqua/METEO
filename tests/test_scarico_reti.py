@@ -197,6 +197,13 @@ class TestLettureNuove(unittest.TestCase):
                              ['TEMP-20261104.json', 'TEMP-20261105.json', 'stazioni.json'])
             self.assertEqual(self.bz_run(folder, readings), ['stazioni.json'])
 
+    def test_sensore_fermo(self):
+        # un sensore di BZ fermo da mesi ripete la sua ultima lettura: non tocca il file di quel giorno
+        with tempfile.TemporaryDirectory() as folder:
+            written = self.bz_run(folder, [bz_reading('S1', '2026-07-30T15:20:00CEST', 5.0, 'SD'),
+                                           bz_reading('S2', '2026-11-04T09:00:00CET', 1.0)])
+            self.assertEqual(sorted(written), ['TEMP-20261104.json', 'stazioni.json'])
+
     def test_merge_readings(self):
         # merge_readings riscrive solo i giorni che hanno ricevuto qualcosa: non crea il .json di un giorno
         # compresso, che nasconderebbe il .json.gz se avesse solo una parte del giorno
