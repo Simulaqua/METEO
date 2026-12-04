@@ -36,8 +36,9 @@ VARIABLES = {
 # arrotondato per difetto al quarto d'ora
 REF_STATION = '5444'
 # il suo ultimo campione ha di solito 25-30 minuti: se è più vecchio di così la stazione è ferma e l'istante
-# del giro diventa l'ora attuale, altrimenti il giro chiederebbe sempre lo stesso istante
+# del giro diventa mezz'ora fa, l'età solita (altrimenti il giro chiederebbe sempre lo stesso istante)
 REF_MAX_AGE_MS = 45 * 60 * 1000
+REF_AGE_MS = 30 * 60 * 1000
 QUARTER_MS = 15 * 60 * 1000
 # il campione di riferimento a volte salta un quarto d'ora e un giro fallito ne perde uno: ogni giro chiede
 # anche i quarti delle ultime 2 ore che mancano nell'archivio (un buco più lungo lo ricuce recover.py)
@@ -64,8 +65,8 @@ def quarter_hour(ms):
 
 
 def reference_time(debug=False):
-    """Istante del giro (epoch in ms UTC) al quarto d'ora: l'ultimo campione di REF_STATION, o l'ora attuale
-    se la serie è vuota, illeggibile o ferma. Un errore di rete o di HTTP ferma il giro."""
+    """Istante del giro (epoch in ms UTC) al quarto d'ora: l'ultimo campione di REF_STATION, o mezz'ora fa se
+    la serie è vuota, illeggibile o ferma. Un errore di rete o di HTTP ferma il giro."""
     params = {'stazione': REF_STATION, 'variabile': VARIABLES['LIVIDRO'][0]}
     try:
         r = call('get-time-series', params, 60, debug)
@@ -79,9 +80,9 @@ def reference_time(debug=False):
     if last_ms is not None and now_ms - last_ms < REF_MAX_AGE_MS:
         return quarter_hour(last_ms)
     if last_ms is not None:
-        print('WARN: [ER] campione di riferimento fermo da %d min: istante del giro = ora attuale'
+        print('WARN: [ER] campione di riferimento fermo da %d min: istante del giro = mezz\'ora fa'
               % ((now_ms - last_ms) // 60000))
-    return quarter_hour(now_ms)
+    return quarter_hour(now_ms - REF_AGE_MS)
 
 
 def fetch(var, time_ms, path, debug=False):

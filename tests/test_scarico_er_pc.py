@@ -288,13 +288,14 @@ class EmiliaRomagna(unittest.TestCase):
 
     def test_riferimento_fermo(self):
         # il campione di riferimento ha di solito 25-30 minuti: se la stazione è ferma da più di 45 minuti
-        # l'istante del giro è l'ora attuale, al quarto d'ora, con un avviso
+        # l'istante del giro è mezz'ora fa, al quarto d'ora, con un avviso. Più fresco, alcune stazioni non
+        # sarebbero ancora arrivate e non si recupererebbero più
         now = ER_REF + 3 * 3600 * 1000 + 4 * MINUTE                            # 12:04 UTC
-        asked, output, day = self.er_run({'7': ['202611051130', '202611051145']}, now)
-        self.assertEqual(asked, [ER_REF + 3 * 3600 * 1000] * 6)
-        self.assertIn('WARN: [ER] campione di riferimento fermo da 177 min: istante del giro = ora attuale\n',
+        asked, output, day = self.er_run({'7': ['202611051100', '202611051115']}, now)
+        self.assertEqual(asked, [ER_REF + 150 * MINUTE] * 6)                   # 11:30 UTC
+        self.assertIn('WARN: [ER] campione di riferimento fermo da 177 min: istante del giro = mezz\'ora fa\n',
                       output)
-        self.assertEqual(day['7']['MISURE']['ISTANTE'], ['202611051130', '202611051145', '202611051200'])
+        self.assertEqual(day['7']['MISURE']['ISTANTE'], ['202611051100', '202611051115', '202611051130'])
 
     def test_riferimento_recente(self):
         # con il campione di 43 minuti prima resta l'istante del giro, senza avvisi
