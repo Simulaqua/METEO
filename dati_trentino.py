@@ -73,12 +73,12 @@ def compact_moment(text):
         return None
 
 
-def read_measures(path, var):
-    """Unità e misure della variabile in un file di stazione: [(AAAAMMGGhhmm, {'VALORE': testo, <EXTRA>:
-    testo})]. Gli elementi senza istante leggibile si saltano."""
+def read_measures(root, var):
+    """Unità e misure della variabile nella radice di un file di stazione: [(AAAAMMGGhhmm, {'VALORE': testo,
+    <EXTRA>: testo})]. Gli elementi senza istante leggibile si saltano."""
     section, item, value_tag, unit_attr = VARIABLES[var]
     unit, measures = None, []
-    for element in ET.parse(path).getroot().findall('mt:' + section + '/mt:' + item, NS):
+    for element in root.findall('mt:' + section + '/mt:' + item, NS):
         if unit is None:
             unit = element.get(unit_attr)
         moment = compact_moment(child_text(element, 'data'))
@@ -99,20 +99,25 @@ def parse(stamp, debug=False):
     # ordine (alfabetico)
     stations = comune.load_json(STATIONS_JSON)
     folder = os.path.join(DOWNLOAD_DIR, RAW_SUBDIR)
-    files = {}                              # codice -> file della stazione scaricato nel giro
-    for code in stations:
-        path = os.path.join(folder, stamp + '-' + code + '.xml')
-        if os.path.exists(path):
-            files[code] = path
     # ogni file ripete le misure da ieri: entrano solo quelle dopo l'ultima salvata
     archive = comune.DailyArchive(PARSE_DIR)
-    for var in sorted(VARIABLES):
-        for code, path in files.items():
-            unit, measures = read_measures(path, var)
+    read = 0
+    for code in stations:
+        path = os.path.join(folder, stamp + '-' + code + '.xml')
+        if not os.path.exists(path):
+            continue
+        try:
+            root = ET.parse(path).getroot()
+        except ET.ParseError as error:      # una pagina di errore al posto del file: salta solo la stazione
+            print('SKIP %s (%s)' % (os.path.basename(path), error))
+            continue
+        read += 1
+        for var in VARIABLES:
+            unit, measures = read_measures(root, var)
             for moment, values in measures:
                 archive.append(var, code, moment, values, stations[code], unit)
     archive.save(debug)
-    print('[TN] stazioni lette: %d | nuove letture inserite: %d' % (len(files), archive.added))
+    print('[TN] stazioni lette: %d | nuove letture inserite: %d' % (read, archive.added))
 
 
 def main():

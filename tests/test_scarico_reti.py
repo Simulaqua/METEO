@@ -30,6 +30,12 @@ def write_json(path, data):
         json.dump(data, fp)
 
 
+def write_text(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w', encoding='utf-8') as fp:
+        fp.write(text)
+
+
 def write_gz(path, data):
     """Il giorno compresso come dalla compressione notturna."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -145,6 +151,36 @@ class TestStazionePersa(unittest.TestCase):
         output, stations = self.run_source('dati_trentino.py', answers)
         self.assertEqual(stations, ['T1', 'T3'])
         self.assertIn('SKIP 20', output)
+
+
+class TestFileDiStazione(unittest.TestCase):
+    """Ogni XML di stazione si legge una volta, non una per variabile; uno che non si legge (una pagina di
+    errore) salta solo la sua stazione."""
+
+    def tn_parse(self, contents):
+        """parse di dati_trentino con i file di stazione contents = {codice: testo}: le chiamate a ET.parse,
+        l'uscita e le stazioni nel file della TEMP del 2026-11-05."""
+        tn = load_file('dati_trentino.py')
+        stamp = '20261105-030000'
+        with tempfile.TemporaryDirectory() as folder, \
+                mock.patch.object(tn.ET, 'parse', wraps=tn.ET.parse) as parse, \
+                contextlib.redirect_stdout(io.StringIO()) as output:
+            use_folder(tn, folder)
+            write_json(tn.STATIONS_JSON, {code: {'codice': code} for code in contents})
+            for code, text in contents.items():
+                write_text(os.path.join(tn.DOWNLOAD_DIR, tn.RAW_SUBDIR, stamp + '-' + code + '.xml'), text)
+            tn.parse(stamp)
+            day = read_json(os.path.join(tn.PARSE_DIR, 'TEMP', 'TEMP-20261105.json'))
+        return parse.call_count, output.getvalue(), sorted(day)
+
+    def test_trentino(self):
+        calls, _, stations = self.tn_parse({'T1': TN_STATION, 'T2': TN_STATION})
+        self.assertEqual((calls, stations), (2, ['T1', 'T2']))
+
+    def test_trentino_file_rotto(self):
+        _, output, stations = self.tn_parse({'T1': TN_STATION, 'T2': '<html>errore', 'T3': TN_STATION})
+        self.assertEqual(stations, ['T1', 'T3'])
+        self.assertIn('SKIP 20261105-030000-T2.xml', output)
 
 
 BZ_NOW = datetime.datetime(2026, 11, 5, 4, 12)                  # ora solare del giro
