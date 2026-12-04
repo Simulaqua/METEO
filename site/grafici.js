@@ -257,6 +257,7 @@ function clearChart(){
   if(chart){ chart.destroy(); chart = null; }
   if(stackObj){ stackObj.destroy(); stackObj = null; }
   document.body.classList.remove('strips');
+  el('aqStrip').hidden = true;
   el('chart').innerHTML='';
   el('chartsum').textContent = '';
 }
@@ -329,7 +330,8 @@ function cursorLabels(u){
     const j = at(i), v = (j != null && u.data[i]) ? u.data[i][j] : null;
     if(v == null || v === '' || !u.series[i].show || (only && !only.includes(i))) continue;
     const s = m && m.ss[i - 1], sr = u.series[i];
-    const c = s ? varColor(s.v) : (typeof sr.stroke === 'function' ? sr.stroke(u, i) : sr.stroke);
+    const c = s && s.colors ? s.colors[j] : s ? varColor(s.v)
+            : (typeof sr.stroke === 'function' ? sr.stroke(u, i) : sr.stroke);
     let html;
     if(u._fmt) html = u._fmt(i, v, j);
     else if(m && i === m.iCum)
@@ -576,6 +578,13 @@ function withAlpha(c, a){
 }
 // barre: align 1 = la barra parte dall'x (x = inizio ora), -1 = finisce all'x (x = ora della lettura)
 const rainBars = align => uPlot.paths.bars({ size:[0.9, 60], align: align || 0 });
+// barre ognuna del suo colore (aria: la classe), x = inizio dell'intervallo slot (un'ora o un giorno), larghe
+// quanto l'intervallo a ogni zoom; colors[i] = colore del dato i
+const classBars = (slot, colors) => uPlot.paths.bars({ disp:{
+  fill:{ unit:3, values:() => colors },
+  x0:{ unit:1, values:u => u.data[0].map(x => x == null ? null : x + 0.07 * slot) },
+  size:{ unit:1, values:() => [0.86 * slot] }
+} });
 // Dove c'e' anche il radar l'intervallo si divide: a sinistra il pluviometro, a destra il radar. x = inizio
 // dell'intervallo (align 1) o fine (align -1).
 const halfBars = (align, slot, right) => {
@@ -608,16 +617,17 @@ function mkSeries(d, hi){
     kind: d.kind || 'line'
   };
   if(d.scale) s.scale = d.scale;
-  if(d.kind === 'bars' || d.kind === 'radar'){
+  if(d.kind === 'bars' || d.kind === 'radar' || d.kind === 'aqbars'){
     // radar: barra vuota col bordo; il fondo appena tinto resta se la barra e' troppo stretta per il bordo
     const radar = d.kind === 'radar';
     s.kind = 'bars';
     s.radar = radar;
     s.fill = withAlpha(d.color, radar ? 0.22 : (d.alpha == null ? 0.6 : d.alpha));
     if(radar) s.width = hi ? 2 : 1.5;
-    if(d.solid){ s.fill = d.color; s.width = 0; }      // fasce per stazione: barre piene, nessun bordo
+    if(d.solid || d.colors){ s.fill = d.color; s.width = 0; }  // fasce per stazione, aria: piene, senza bordo
     s.points = { show:false };
-    s.paths = d.half ? halfBars(d.align, d.slot, d.half === 'right') : rainBars(d.align);
+    s.paths = d.half ? halfBars(d.align, d.slot, d.half === 'right')
+            : d.colors ? classBars(d.slot, d.colors) : rainBars(d.align);
     s.barAlign = d.align || 0;
     s.barSlot = d.slot || 0;
     s.slotTxt = d.slotTxt || '';
@@ -1286,9 +1296,11 @@ function renderChart(label){
   if(chartMode === 'tabs'){ renderCompareTabs(cv, unit); return; }
   if(chartMode === 'near') return renderNear(cv, unit);
   const m = mainModel(currentStation, selVars(), chartMode);
+  aqStripPrepare(m);                     // prima: il grafico prende l'altezza che la striscia lascia
   chart = new uPlot(mainOpts(m, { w: chartWidth(), h: chartHeight() }), m.data, el('chart'));
   chart._m = m;
   chart._hi = (W, H) => mainOpts(m, { w: W, h: H, hi: true });
+  if(m.s1 && m.s1.colors) chart._fmt = (i, v) => aqValTxt(m.s1.src, v, m.st);
   renderLegend(chart);
   addZoomUI(chart, () => m.win, HOUR);
   el('chartsum').textContent = chartSummary(m);
@@ -1393,8 +1405,9 @@ function chartSummary(m){
     let i = s.y.length - 1;
     while(i >= 0 && s.y[i] == null) i--;
     if(i < 0) return varLabel(s.v) + ': nessun dato';
-    return varLabel(s.v) + ': ' + numTxt(s.y[i], s.src) + (s.unit ? ' ' + s.unit : '') + ' alle ' +
-           fmtDayTime(s.x[i]);
+    if(s.colors) return varLabel(s.v) + ': ' + aqValTxt(s.src, s.y[i], m.st) + aqWhen(s, i);
+    return varLabel(s.v) + ': ' + numTxt(s.y[i], s.src) + (s.unit ? ' ' + s.unit : '') +
+           ' alle ' + fmtDayTime(s.x[i]);
   }).join('; ') + '.';
 }
 // Una serie per variabile (vars[0] sull'asse sinistro). Il "Vento" e' la velocita' con le frecce della
@@ -1421,9 +1434,11 @@ function mainModel(st, vars, mode){
   });
   // MN appena dopo mezzanotte, senza letture: almeno un'ora vuota
   const to = ok ? (mode === 'mn' ? Math.max(hi, from + HOUR) : hi) : 0;
+  const aq = aqStripOn(st, vars);
   const ss = vars.map(v => {
     const c = src(v), ys = applyOff(t.cols[c] || [], varOffset(c, st), varScale(c, st));
     const s = { v, src: c, unit: varUnit(c, st) };
+    if(aq && AQ_ROWS.includes(c)) return Object.assign(s, aqSeries(st, c, from, to));
     if(c === SNOWNEW){                   // una barra sulla sua giornata civile
       const fs = freshSnow(t), keep = fs.x.map(x => x >= from && x < to);
       const x = fs.x.filter((_, j) => keep[j]), y = fs.y.filter((_, j) => keep[j]);
@@ -1467,8 +1482,11 @@ function mainModel(st, vars, mode){
       dirs: X.map(x => at.has(x) ? at.get(x) : null)
     };
   }
-  // la neve fresca da sola ha solo le mezzanotti: la finestra e' il periodo (oggi fino all'ultima lettura)
-  const win = (mode === 'mn' || s1.src === SNOWNEW) ? [from, to]
+  // la neve fresca da sola ha solo le mezzanotti: la finestra e' il periodo (oggi fino all'ultima lettura);
+  // le barre dell'aria per intero e il periodo di tutte le sostanze (la striscia)
+  const aw = s1.kind === 'aqbars' ? s1.win || [from, to] : null;
+  const win = aw ? [Math.min(from, aw[0]), Math.max(to, aw[1])]
+            : (mode === 'mn' || s1.src === SNOWNEW) ? [from, to]
             : (X.length ? [X[0], X[X.length - 1]] : null);
   // l'ultima barra del radar per intero, anche oltre l'ultima lettura della stazione
   if(radar && win)
@@ -1479,7 +1497,9 @@ function mainModel(st, vars, mode){
   return {
     st, vars, ss, s1, cum, daily, wind, data, win, radar, events, radarSrc: st._radar,
     gaps: [].concat(...ss.map(s => s.rs ? s.rs.gaps : [])),
-    iCum, iHalf, iRadar: radar ? iHalf + 1 : null
+    iCum, iHalf, iRadar: radar ? iHalf + 1 : null,
+    aqStrip: aq, limit: s1.colors && AQ_LIMIT[s1.src] || null,
+    aqTop: s1.colors && s1.src === 'EAQI' ? Math.max(4, ...s1.y) : 0
   };
 }
 // Un asse per unita' di misura (temperatura e rugiada sullo stesso): il primo a sinistra, gli altri a destra.
@@ -1511,8 +1531,9 @@ function mainOpts(m, o){
     const c = col(s.v), w = s.v === WARROW;
     series.push(mkSeries({
       label: varLabel(s.v) + (hi && s.unit ? ' (' + s.unit + ')' : ''), color: w ? withAlpha(c, 0.45) : c,
-      kind: s.kind, scale: s.scale, align: s.rs && s.rs.align, slot: s.rs && s.rs.slot,
-      slotTxt: s.src === SNOWNEW ? 'day' : (s.rs && s.rs.hourly) ? (s.src === 'PREC' ? 'range' : 'end') : '',
+      kind: s.kind, scale: s.scale, align: s.rs && s.rs.align, slot: s.rs && s.rs.slot, colors: s.colors,
+      slotTxt: s.slotTxt || (s.src === SNOWNEW ? 'day'
+                             : (s.rs && s.rs.hourly) ? (s.src === 'PREC' ? 'range' : 'end') : ''),
       width: w ? (hi ? 1.6 : 1) : 0, pts: s.pts
     }, hi));
   });
@@ -1531,8 +1552,15 @@ function mainOpts(m, o){
       incrs: TICK_STEPS, values: tickTexts
     }, fnt);
     if(k) a.side = 1;
+    // aria: l'asse lascia il posto ai nomi delle righe della striscia; l'indice ha i nomi delle classi
+    if(m.aqStrip) a.size = aqAxisSize(m, hi, narrow);
+    if(m.aqTop) Object.assign(a, {
+      unit:null, splits:() => EAQI_BANDS.slice(0, m.aqTop).map(b => b.v),
+      values:(u, ticks) => ticks.map(t => (EAQI_BANDS[t - 1] || {}).l || '')
+    });
     axes.push(g.dir ? dirAxis(a) : a);
-    scales[g.key] = g.ss.some(s => isRainVar(s.src) || s.src === SNOWNEW) ? rainY() : g.dir ? dirY()
+    scales[g.key] = g.ss.some(s => s.colors) ? aqY(m)
+                  : g.ss.some(s => isRainVar(s.src) || s.src === SNOWNEW) ? rainY() : g.dir ? dirY()
                   : g.ss.some(s => s.v === WARROW) ? windY() : {};
   });
   if(m.cum){
@@ -1562,6 +1590,12 @@ function mainOpts(m, o){
   const hooks = hi ? { drawClear: [nightBandsHi, gapBands(m.gaps, true)] }
                    : { drawClear: [nightBands, gapBands(m.gaps)], setCursor: [legendCursor] };
   if(m.daily) addDailyHooks(hooks, m.daily, CC, hi);
+  if(m.limit) hooks.draw = (hooks.draw || []).concat(drawLimit(m.limit, m.s1.scale, hi));
+  // la striscia segue zoom e misure (alla nascita del grafico la prima scala arriva prima delle misure)
+  if(m.aqStrip && !hi){
+    hooks.setScale = [(u, key) => { if(key === 'x' && u.status) aqStripDraw(u); }];
+    hooks.setSize = [aqStripDraw];
+  }
   if(m.wind) hooks.draw = (hooks.draw || []).concat(
     drawArrows(m.wind.arrows, col(WARROW), hi, m.wind.dense, m.ss[m.wind.i - 1].scale));
   hooks.draw = (hooks.draw || []).concat(drawUnits);
@@ -2082,11 +2116,13 @@ function pngLegendRow(ctx, series, x, y, draw, maxW = Infinity){
         ctx.fill();
       } else {
         ctx.strokeStyle = s.stroke;
-        ctx.lineWidth = 4;
+        ctx.lineWidth = s.dash ? 2.5 : 4;
+        ctx.setLineDash(s.dash ? [8, 6] : []);
         ctx.beginPath();
         ctx.moveTo(x, y - 6);
         ctx.lineTo(x + 30, y - 6);
         ctx.stroke();
+        ctx.setLineDash([]);
       }
       ctx.fillStyle = '#22303c';
       ctx.fillText(s.label, x + 40, y);
@@ -2125,7 +2161,8 @@ async function chartPNG(){
     if(currentVar === WBIL) what = 'Ultimi 30 giorni, cumulate';
   }
   const head = { title, what, withSource: chart._stations || true };
-  const { cv, ctx, top } = pngFrame(L + W_PLOT + 12, H_PLOT, head, series);
+  const key = !tabs && m && m.s1 && m.s1.colors ? aqPngKey(m) : series;      // aria: classi e limite
+  const { cv, ctx, top } = pngFrame(L + W_PLOT + 12, H_PLOT, head, key);
   ctx.drawImage(plot.u.ctx.canvas, L, top, W_PLOT, H_PLOT);
   plot.done();
   const fname = tabs ? 'confronto_schede_' + compareVar + '_' + chartMode + '.png'

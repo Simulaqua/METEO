@@ -462,9 +462,11 @@ async function refreshStation(){
 // usa (mouse sopra, un tocco da poco, un menu o la «i» aperti): si riprova fra 15 secondi. Se intanto si
 // cambia vista, il ridisegno aspetta il giro dopo. Storico e Climatologia: i dati del giorno.
 let _liveRetry = null, _liveDirty = false, _touchAt = 0;
-// sul telefono il «passaggio» resta dopo un tocco: conta solo dove c'e' un mouse
+// sul telefono il «passaggio» resta dopo un tocco: conta solo dove c'e' un mouse; la striscia dell'aria e'
+// parte del grafico
 function chartInUse(){
-  return (matchMedia('(hover: hover)').matches && el('chartwrap').matches(':hover'))
+  const hover = matchMedia('(hover: hover)').matches;
+  return (hover && ['chartwrap', 'aqStrip'].some(id => el(id).matches(':hover')))
     || Date.now() - _touchAt < 15000
     || ['altMenu', 'cmpMenu', 'expMenu', 'stCard'].some(id => !el(id).hidden);
 }
@@ -926,8 +928,8 @@ function buildStationControls(){
     }, 250);
   });
   el('refresh').addEventListener('click', refreshStation);
-  ['touchstart', 'touchmove'].forEach(ev =>
-    el('chartwrap').addEventListener(ev, () => { _touchAt = Date.now(); }, { passive:true }));
+  ['touchstart', 'touchmove'].forEach(ev => ['chartwrap', 'aqStrip'].forEach(id =>
+    el(id).addEventListener(ev, () => { _touchAt = Date.now(); }, { passive:true })));
   el('stInfo').addEventListener('click', () => el('stCard').hidden ? cardOpen() : cardClose());
   el('expBtn').addEventListener('click', () => el('expMenu').hidden ? expOpen() : expClose());
   el('expMenu').addEventListener('click', e => {

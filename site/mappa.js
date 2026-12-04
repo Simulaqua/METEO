@@ -1421,6 +1421,16 @@ function seriesHours(p, v, endCiv){
 // 18 ore; l'Emilia-Romagna segna la fine del giorno (le 00:00 dopo). Le altre grandezze del giorno: l'ultima
 // lettura.
 const AQ_MAX = new Set(['NO2', 'O3', 'EAQI']), AQ_MEAN = new Set(['PM10', 'PM25']);
+// le regioni che danno le polveri come media del giorno (il Veneto la ripubblica piu' volte al giorno)
+const AQ_DAY_PM = new Set(['AQ_VEN', 'AQ_ER', 'AQ_LOM']);
+// il valore del giorno di una grandezza dell'aria: vals in ordine di tempo, hours = le ore con un dato
+function aqDayValue(reg, v, vals, hours){
+  const full = hours.size >= 18, mean = () => vals.reduce((a, b) => a + b, 0) / vals.length;
+  const x = AQ_MAX.has(v) ? (full ? Math.max(...vals) : null)
+    : reg === 'AQ_VEN' ? vals[vals.length - 1]
+    : AQ_DAY_PM.has(reg) || full ? mean() : null;
+  return x == null ? null : Math.floor(x + 0.5);
+}
 function seriesDays(p, v, today){
   const t = p._table, ys = t && t.cols[v], reg = p._region;
   const days = Array.from({ length:7 }, () => ({ vals:[], hours:new Set() }));
@@ -1432,15 +1442,8 @@ function seriesDays(p, v, today){
     days[k].hours.add(Math.floor(s / HOUR));
   });
   const aq = /^AQ_/.test(reg) && (AQ_MAX.has(v) || AQ_MEAN.has(v));
-  return days.map(({ vals, hours }) => {
-    if(!vals.length) return null;
-    if(!aq) return vals[vals.length - 1];
-    const full = hours.size >= 18, mean = () => vals.reduce((a, b) => a + b, 0) / vals.length;
-    const x = AQ_MAX.has(v) ? (full ? Math.max(...vals) : null)
-      : reg === 'AQ_VEN' ? vals[vals.length - 1]
-      : reg === 'AQ_ER' || reg === 'AQ_LOM' || full ? mean() : null;
-    return x == null ? null : Math.floor(x + 0.5);
-  });
+  return days.map(({ vals, hours }) =>
+    !vals.length ? null : aq ? aqDayValue(reg, v, vals, hours) : vals[vals.length - 1]);
 }
 // in un andamento di 7 giorni entrano solo le grandezze del giorno: aria, indici giornalieri, falde
 const dailyVar = (p, v) => (/^AQ_/.test(p._region) && (AQ_MAX.has(v) || AQ_MEAN.has(v))) || DAILY_CARD.has(v);
