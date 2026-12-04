@@ -189,9 +189,7 @@ def parse(stamp, debug=False):
     if not isinstance(readings, list):
         readings = []
     var_of_type = {sensor_type: var for var, sensor_type in VARIABLES.items()}
-    # variabile -> {percorso: contenuto}, letto la prima volta che serve
-    day_files = {var: {} for var in VARIABLES}
-    added = 0
+    archive = comune.DailyArchive(PARSE_DIR)
     for reading in readings:
         sensor = sensors.get(reading.get('idsensore'))
         if sensor is None:
@@ -220,30 +218,11 @@ def parse(stamp, debug=False):
             # quindi le prendono anche i record creati in questo giro
             stations[code]['LAT'] = coordinate(sensor.get('lat'))
             stations[code]['LON'] = coordinate(sensor.get('lng'))
-        path = os.path.join(PARSE_DIR, var, var + '-' + moment[:8] + '.json')
-        if path not in day_files[var]:
-            day_files[var][path] = comune.load_json(path)
-        archive = day_files[var][path]
-        if code not in archive:
-            archive[code] = {
-                'STAZIONE': stations[code],
-                'UM': sensor.get('unit_dimisura'),
-                'MISURE': {'ISTANTE': [], 'VALORE': []}
-            }
-        measures = archive[code]['MISURE']
-        if measures['ISTANTE'] and int(moment) <= int(measures['ISTANTE'][-1]):
-            continue                        # già salvata: ogni giro riscarica tutta la finestra
-        measures['ISTANTE'].append(moment)
-        measures['VALORE'].append(value)
-        added += 1
-    # in ordine alfabetico: se una scrittura si ferma (disco pieno), restano scritte le variabili precedenti
-    for var in sorted(VARIABLES):
-        for path, archive in day_files[var].items():
-            comune.save_json(archive, path)
-            if debug:
-                print('  %s: %d stazioni' % (os.path.basename(path), len(archive)))
+        # ogni giro riscarica tutta la finestra: le letture già salvate non entrano
+        archive.append(var, code, moment, {'VALORE': value}, stations[code], sensor.get('unit_dimisura'))
+    archive.save(debug)
     comune.save_json(stations, STATIONS_JSON, sort_keys=True)
-    print('[LOM] letture scaricate: %d | nuove letture inserite: %d' % (len(readings), added))
+    print('[LOM] letture scaricate: %d | nuove letture inserite: %d' % (len(readings), archive.added))
 
 
 def main():

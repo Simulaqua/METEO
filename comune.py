@@ -182,10 +182,19 @@ def slug(name, empty='staz'):
 
 
 # --- Fusione nei file giornalieri
+def load_day(path):
+    """Il file del giorno <VAR>-AAAAMMGG.json o, se il giorno è già compresso, il suo .json.gz: un .json
+    scritto con le sole letture nuove vincerebbe in day_files e nasconderebbe il resto del giorno."""
+    if not os.path.exists(path) and os.path.exists(path + '.gz'):
+        path += '.gz'
+    return load_json(path)
+
+
 def merge_readings(parse_dir, var, readings, new_record, replace=False):
     """Fonde `readings` = {scode: [(istante, valore)]} nei file <var>-<AAAAMMGG>.json di parse_dir, per
     istante; i None si saltano e un istante già salvato tiene il suo valore (con `replace` prende il
-    nuovo). `new_record(scode)` crea il record di una stazione assente. Ritorna le letture aggiunte."""
+    nuovo). `new_record(scode)` crea il record di una stazione assente. Si riscrivono solo i giorni
+    cambiati. Ritorna le letture aggiunte."""
     by_day = {}
     for sc, pts in readings.items():
         for ist, val in pts:
@@ -194,10 +203,8 @@ def merge_readings(parse_dir, var, readings, new_record, replace=False):
     added = 0
     for day, per in by_day.items():
         fn = os.path.join(parse_dir, var + '-' + day + '.json')
-        # un giorno già compresso riparte dal .json.gz: il .json con i soli punti nuovi, che vince
-        # in day_files, nasconderebbe il resto del giorno
-        source = fn + '.gz' if not os.path.exists(fn) and os.path.exists(fn + '.gz') else fn
-        bin_day = load_json(source)
+        bin_day = load_day(fn)
+        changed = False
         for sc, pts in per.items():
             rec = bin_day.get(sc)
             if rec is None:
@@ -207,14 +214,56 @@ def merge_readings(parse_dir, var, readings, new_record, replace=False):
             merged = dict(zip(m['ISTANTE'], m['VALORE']))
             before = len(merged)
             for ist, val in pts:
-                if replace or ist not in merged:
+                if ist not in merged or (replace and merged[ist] != val):
                     merged[ist] = val
+                    changed = True
             keys = sorted(merged.keys())
             m['ISTANTE'] = keys
             m['VALORE'] = [merged[k] for k in keys]
             added += len(merged) - before
-        save_json(bin_day, fn)
+        if changed:
+            save_json(bin_day, fn)
     return added
+
+
+class DailyArchive:
+    """I file <VAR>-AAAAMMGG.json di uno scarico che a ogni giro ripete le ultime letture delle stazioni: una
+    lettura entra solo se è più recente dell'ultima salvata della stazione. Ogni file si legge una volta
+    (load_day) e si riscrive solo se ha ricevuto qualcosa."""
+
+    def __init__(self, parse_dir):
+        self.parse_dir = parse_dir
+        self.files = {}
+        self.changed = set()
+        self.added = 0
+
+    def append(self, var, code, moment, values, station, unit):
+        """La lettura di code all'istante moment, values = {'VALORE': ..., altre colonne}; station e unit
+        vanno nel record se il file del giorno non ha ancora la stazione."""
+        path = os.path.join(self.parse_dir, var, var + '-' + moment[:8] + '.json')
+        if path not in self.files:
+            self.files[path] = load_day(path)
+        archive = self.files[path]
+        record = archive.get(code)
+        if record is None:
+            record = archive[code] = {'STAZIONE': station, 'UM': unit, 'MISURE': {'ISTANTE': []}}
+            record['MISURE'].update((key, []) for key in values)
+        measures = record['MISURE']
+        if measures['ISTANTE'] and int(moment) <= int(measures['ISTANTE'][-1]):
+            return
+        measures['ISTANTE'].append(moment)
+        for key, value in values.items():
+            measures[key].append(value)
+        self.changed.add(path)
+        self.added += 1
+
+    def save(self, debug=False):
+        """Riscrive i file cambiati in ordine di variabile: se una scrittura si ferma (disco pieno), restano
+        scritte le variabili precedenti."""
+        for path in sorted(self.changed):
+            save_json(self.files[path], path)
+            if debug:
+                print('  %s: %d stazioni' % (os.path.basename(path), len(self.files[path])))
 
 
 def write_parsed(region_code, stations, readings, units, days=8, replace=()):

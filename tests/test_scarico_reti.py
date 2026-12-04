@@ -1,7 +1,7 @@
 # Prove degli scarichi a stazioni (Veneto, FVG, Trentino, Alto Adige, Lombardia), dell'aria e degli attrezzi
 # di comune.py che usano, senza rete: le risposte sono finte e le cartelle temporanee.
 #   /usr/bin/python3 -m unittest tests.test_scarico_reti -v
-import contextlib, importlib.util, io, json, os, sys, tempfile, time, unittest
+import contextlib, datetime, gzip, importlib.util, io, json, os, sys, tempfile, time, unittest
 from unittest import mock
 
 import requests
@@ -28,6 +28,22 @@ def write_json(path, data):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'w', encoding='utf-8') as fp:
         json.dump(data, fp)
+
+
+def write_gz(path, data):
+    """Il giorno compresso come dalla compressione notturna."""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'wb') as fp:
+        fp.write(gzip.compress(json.dumps(data).encode('utf-8')))
+
+
+def record(code, moments, values):
+    return {'STAZIONE': {'SCODE': code}, 'UM': '°C', 'MISURE': {'ISTANTE': moments, 'VALORE': values}}
+
+
+def saved_names(save):
+    """I nomi dei file scritti con il comune.save_json finto save, in ordine."""
+    return [os.path.basename(args[1]) for args, _ in save.call_args_list]
 
 
 def use_folder(script, folder):
@@ -129,6 +145,78 @@ class TestStazionePersa(unittest.TestCase):
         output, stations = self.run_source('dati_trentino.py', answers)
         self.assertEqual(stations, ['T1', 'T3'])
         self.assertIn('SKIP 20', output)
+
+
+BZ_NOW = datetime.datetime(2026, 11, 5, 4, 12)                  # ora solare del giro
+
+
+def bz_reading(code, date, value, sensor_type='LT'):
+    return {'SCODE': code, 'TYPE': sensor_type, 'UNIT': '°C', 'DATE': date, 'VALUE': value}
+
+
+class TestLettureNuove(unittest.TestCase):
+    """BZ, FVG, TN e LOM aggiungono una lettura se è più recente dell'ultima della stazione (qui la prova è
+    con BZ): ogni file del giorno si legge una volta, anche se il giorno è già compresso, e si riscrive
+    solo se è entrato qualcosa."""
+
+    def bz_run(self, folder, readings, stamp='20261105-041200'):
+        """Un parse di dati_altoadige con le letture readings: i nomi dei file scritti."""
+        bz = load_file('dati_altoadige.py')
+        use_folder(bz, folder)
+        raw = os.path.join(bz.DOWNLOAD_DIR, bz.RAW_SUBDIR)
+        write_json(os.path.join(raw, stamp + '-stations.json'), {'features': []})
+        write_json(os.path.join(raw, stamp + '-sensors.json'), readings)
+        with mock.patch.object(comune, 'now_solar', return_value=BZ_NOW), \
+                mock.patch.object(comune, 'save_json', wraps=comune.save_json) as save, \
+                contextlib.redirect_stdout(io.StringIO()):
+            bz.parse(stamp)
+        return saved_names(save)
+
+    def test_giorno_compresso(self):
+        # una lettura nuova di un giorno già compresso: il .json scritto, che in day_files vince sul
+        # .json.gz, ha tutto il giorno; una lettura già nel .json.gz non scrive niente
+        with tempfile.TemporaryDirectory() as folder:
+            temp = os.path.join(folder, 'data-parsed', 'TEMP')
+            write_gz(os.path.join(temp, 'TEMP-20261103.json.gz'),
+                     {'S1': record('S1', ['202611031000', '202611031010'], [1.0, 2.0])})
+            write_gz(os.path.join(temp, 'TEMP-20261104.json.gz'),
+                     {'S1': record('S1', ['202611041000'], [4.0])})
+            self.bz_run(folder, [bz_reading('S1', '2026-11-03T10:20:00CET', 3.0),
+                                 bz_reading('S1', '2026-11-04T10:00:00CET', 4.0)])
+            measures = read_json(os.path.join(temp, 'TEMP-20261103.json'))['S1']['MISURE']
+            self.assertEqual(measures['ISTANTE'], ['202611031000', '202611031010', '202611031020'])
+            self.assertEqual(measures['VALORE'], [1.0, 2.0, 3.0])
+            self.assertFalse(os.path.exists(os.path.join(temp, 'TEMP-20261104.json')))
+
+    def test_niente_di_nuovo(self):
+        # lo stesso giro due volte: la seconda volta nessun file del giorno si riscrive, solo stazioni.json
+        readings = [bz_reading('S1', '2026-11-05T04:00:00CET', 1.0),
+                    bz_reading('S2', '2026-11-04T23:50:00CET', 2.0)]
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(sorted(self.bz_run(folder, readings)),
+                             ['TEMP-20261104.json', 'TEMP-20261105.json', 'stazioni.json'])
+            self.assertEqual(self.bz_run(folder, readings), ['stazioni.json'])
+
+    def test_merge_readings(self):
+        # merge_readings riscrive solo i giorni che hanno ricevuto qualcosa: non crea il .json di un giorno
+        # compresso, che nasconderebbe il .json.gz se avesse solo una parte del giorno
+        new_record = lambda code: record(code, [], [])
+        same = {'S1': [('202611041000', 1.0), ('202611051000', 2.0)]}
+        changed = {'S1': [('202611041000', 1.0), ('202611051000', 2.5)]}
+        with tempfile.TemporaryDirectory() as folder:
+            write_gz(os.path.join(folder, 'TEMP-20261104.json.gz'),
+                     {'S1': record('S1', ['202611041000'], [1.0])})
+            write_json(os.path.join(folder, 'TEMP-20261105.json'),
+                       {'S1': record('S1', ['202611051000'], [2.0])})
+            with mock.patch.object(comune, 'save_json', wraps=comune.save_json) as save:
+                self.assertEqual(comune.merge_readings(folder, 'TEMP', same, new_record), 0)
+                self.assertEqual(comune.merge_readings(folder, 'TEMP', same, new_record, replace=True), 0)
+                self.assertEqual(saved_names(save), [])
+                self.assertEqual(comune.merge_readings(folder, 'TEMP', changed, new_record, replace=True), 0)
+                self.assertEqual(saved_names(save), ['TEMP-20261105.json'])
+            self.assertEqual(sorted(os.listdir(folder)), ['TEMP-20261104.json.gz', 'TEMP-20261105.json'])
+            day = read_json(os.path.join(folder, 'TEMP-20261105.json'))
+            self.assertEqual(day['S1']['MISURE']['VALORE'], [2.5])
 
 
 class TestComune(unittest.TestCase):

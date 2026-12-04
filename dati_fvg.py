@@ -141,40 +141,18 @@ def parse(stamp, debug=False):
             continue
         observations[code] = obs
         stations[code] = obs['station']
-    added = 0
-    # in ordine alfabetico: se un file rotto ferma il giro, restano scritte le variabili precedenti
+    archive = comune.DailyArchive(PARSE_DIR)
     for var in sorted(VARIABLES):
         tag, extra = VARIABLES[var], EXTRA.get(var, {})
-        day_files = {}                      # percorso -> contenuto, letto la prima volta che serve
         for code, obs in observations.items():
             if tag not in obs['values'] or obs['moment'] is None:
                 continue
-            path = os.path.join(PARSE_DIR, var, var + '-' + obs['moment'][:8] + '.json')
-            if path not in day_files:
-                day_files[path] = comune.load_json(path)
-            archive = day_files[path]
-            if code not in archive:
-                archive[code] = {
-                    'STAZIONE': obs['station'],
-                    'UM': obs['units'].get(tag),
-                    'MISURE': {'ISTANTE': [], 'VALORE': []}
-                }
-                for label in extra:
-                    archive[code]['MISURE'][label] = []
-            measures = archive[code]['MISURE']
-            if measures['ISTANTE'] and int(obs['moment']) <= int(measures['ISTANTE'][-1]):
-                continue
-            measures['ISTANTE'].append(obs['moment'])
-            measures['VALORE'].append(obs['values'][tag])
-            for label, extra_tag in extra.items():
-                measures[label].append(obs['values'].get(extra_tag))
-            added += 1
-        for path, archive in day_files.items():
-            comune.save_json(archive, path)
-            if debug:
-                print('  %s: %d stazioni' % (os.path.basename(path), len(archive)))
+            values = {'VALORE': obs['values'][tag]}
+            values.update((label, obs['values'].get(extra_tag)) for label, extra_tag in extra.items())
+            archive.append(var, code, obs['moment'], values, obs['station'], obs['units'].get(tag))
+    archive.save(debug)
     comune.save_json(stations, STATIONS_JSON, sort_keys=True)
-    print('[FVG] stazioni lette: %d | nuove letture inserite: %d' % (len(observations), added))
+    print('[FVG] stazioni lette: %d | nuove letture inserite: %d' % (len(observations), archive.added))
 
 
 def main():

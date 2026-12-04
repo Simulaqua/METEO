@@ -74,8 +74,8 @@ def compact_moment(text):
 
 
 def read_measures(path, var):
-    """Unità e misure della variabile in un file di stazione: [{'ISTANTE': AAAAMMGGhhmm, 'VALORE': testo,
-    <EXTRA>: testo}]. Gli elementi senza istante leggibile si saltano."""
+    """Unità e misure della variabile in un file di stazione: [(AAAAMMGGhhmm, {'VALORE': testo, <EXTRA>:
+    testo})]. Gli elementi senza istante leggibile si saltano."""
     section, item, value_tag, unit_attr = VARIABLES[var]
     unit, measures = None, []
     for element in ET.parse(path).getroot().findall('mt:' + section + '/mt:' + item, NS):
@@ -84,10 +84,10 @@ def read_measures(path, var):
         moment = compact_moment(child_text(element, 'data'))
         if moment is None:
             continue
-        measure = {'ISTANTE': moment, 'VALORE': child_text(element, value_tag)}
+        values = {'VALORE': child_text(element, value_tag)}
         for label, tag in EXTRA.get(var, {}).items():
-            measure[label] = child_text(element, tag)
-        measures.append(measure)
+            values[label] = child_text(element, tag)
+        measures.append((moment, values))
     return unit, measures
 
 
@@ -104,39 +104,15 @@ def parse(stamp, debug=False):
         path = os.path.join(folder, stamp + '-' + code + '.xml')
         if os.path.exists(path):
             files[code] = path
-    added = 0
-    # in ordine alfabetico: se un file rotto ferma il giro, restano scritte le variabili precedenti
+    # ogni file ripete le misure da ieri: entrano solo quelle dopo l'ultima salvata
+    archive = comune.DailyArchive(PARSE_DIR)
     for var in sorted(VARIABLES):
-        extra = EXTRA.get(var, {})
-        day_files = {}                      # percorso -> contenuto, letto la prima volta che serve
         for code, path in files.items():
             unit, measures = read_measures(path, var)
-            for measure in measures:
-                day_path = os.path.join(PARSE_DIR, var, var + '-' + measure['ISTANTE'][:8] + '.json')
-                if day_path not in day_files:
-                    day_files[day_path] = comune.load_json(day_path)
-                archive = day_files[day_path]
-                if code not in archive:
-                    archive[code] = {
-                        'STAZIONE': stations[code],
-                        'UM': unit,
-                        'MISURE': {'ISTANTE': [], 'VALORE': []}
-                    }
-                    for label in extra:
-                        archive[code]['MISURE'][label] = []
-                saved = archive[code]['MISURE']
-                if saved['ISTANTE'] and int(measure['ISTANTE']) <= int(saved['ISTANTE'][-1]):
-                    continue                # ogni file ripete le misure da ieri
-                saved['ISTANTE'].append(measure['ISTANTE'])
-                saved['VALORE'].append(measure['VALORE'])
-                for label in extra:
-                    saved[label].append(measure[label])
-                added += 1
-        for day_path, archive in day_files.items():
-            comune.save_json(archive, day_path)
-            if debug:
-                print('  %s: %d stazioni' % (os.path.basename(day_path), len(archive)))
-    print('[TN] stazioni lette: %d | nuove letture inserite: %d' % (len(files), added))
+            for moment, values in measures:
+                archive.append(var, code, moment, values, stations[code], unit)
+    archive.save(debug)
+    print('[TN] stazioni lette: %d | nuove letture inserite: %d' % (len(files), archive.added))
 
 
 def main():

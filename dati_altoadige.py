@@ -80,9 +80,7 @@ def parse(stamp, debug=False):
         stations[station['SCODE']] = station
     readings = comune.load_json(os.path.join(folder, stamp + '-sensors.json'))
     var_of_type = {sensor_type: var for var, sensor_type in VARIABLES.items()}
-    # variabile -> {percorso: contenuto}, letto la prima volta che serve
-    day_files = {var: {} for var in VARIABLES}
-    added = 0
+    archive = comune.DailyArchive(PARSE_DIR)
     for reading in readings:
         var = var_of_type.get(reading.get('TYPE'))
         if var is None:
@@ -91,30 +89,11 @@ def parse(stamp, debug=False):
         code = reading.get('SCODE')
         if moment is None or code is None:
             continue
-        path = os.path.join(PARSE_DIR, var, var + '-' + moment[:8] + '.json')
-        if path not in day_files[var]:
-            day_files[var][path] = comune.load_json(path)
-        archive = day_files[var][path]
-        if code not in archive:
-            archive[code] = {
-                'STAZIONE': stations.get(code, {'SCODE': code}),
-                'UM': reading.get('UNIT'),
-                'MISURE': {'ISTANTE': [], 'VALORE': []}
-            }
-        measures = archive[code]['MISURE']
-        if measures['ISTANTE'] and int(moment) <= int(measures['ISTANTE'][-1]):
-            continue
-        measures['ISTANTE'].append(moment)
-        measures['VALORE'].append(reading.get('VALUE'))
-        added += 1
-    # in ordine alfabetico: se una scrittura si ferma (disco pieno), restano scritte le variabili precedenti
-    for var in sorted(VARIABLES):
-        for path, archive in day_files[var].items():
-            comune.save_json(archive, path)
-            if debug:
-                print('  %s: %d stazioni' % (os.path.basename(path), len(archive)))
+        archive.append(var, code, moment, {'VALORE': reading.get('VALUE')},
+                       stations.get(code, {'SCODE': code}), reading.get('UNIT'))
+    archive.save(debug)
     comune.save_json(stations, STATIONS_JSON, sort_keys=True)
-    print('[BZ] sensori: %d | nuove letture inserite: %d' % (len(readings), added))
+    print('[BZ] sensori: %d | nuove letture inserite: %d' % (len(readings), archive.added))
 
 
 def main():
