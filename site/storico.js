@@ -1195,7 +1195,7 @@ async function setHistMode(on, v, w){
   if(w) histView = w;
   histMode = true;
   document.body.classList.add('hist-mode');
-  altClose();
+  menuClose('altMenu');
   syncModes();
   buildVarRow();
   await renderHist();

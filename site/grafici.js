@@ -122,8 +122,8 @@ function roseSvg(r, S, k){
 }
 
 // CONFRONTO SCHEDE: stessa variabile, una serie per ogni stazione aperta in scheda
-function renderCompareTabs(label, unit){
-  renderCompareSet(label, unit, openTabs, 'Servono almeno due schede con ' + varLabel(label) + '.');
+function renderCompareTabs(label){
+  renderCompareSet(label, undefined, openTabs, 'Servono almeno due schede con ' + varLabel(label) + '.');
 }
 // VICINE: la stazione e le vicine (stazione.js), come il Confronto schede; sotto il nome distanza e quota
 let _nearSeq = 0;
@@ -201,7 +201,7 @@ function renderCompareSet(label, unit, list, why){
   }));
   const xs = data[0], full = xs.length ? [xs[0], xs[xs.length - 1]] : null;
   const opts = (hi, W, H) => {
-    const fnt = { font: cssFont(hi ? 20 : 12) }, grid = hi ? '#e3e9f0' : GRID(), ax = hi ? '#33475a' : AXTX();
+    const { fnt, grid, ax } = plotLook(hi);
     const yAx = Object.assign({
       grid:{ stroke: grid }, size: hi ? 82 : 58, unit: uLab, unitSize: hi ? 20 : 12, stroke: ax,
       incrs: TICK_STEPS, values: tickTexts
@@ -219,8 +219,7 @@ function renderCompareSet(label, unit, list, why){
       series: [{}].concat(specs.map(d => mkSeries(d, hi))),
       axes: timeAxes(hi, ax, true).concat(dir ? dirAxis(yAx) : yAx),
       padding: [hi ? 44 : 24, null, null, null],
-      cursor: hi ? { show:false }
-                 : { y:false, drag:{ x:true, y:false }, dataIdx: cursorDataIdx, points:{ show: hoverPt } },
+      cursor: plotCursor(hi),
       hooks: hi ? { drawClear: [nightBandsHi], draw: [drawUnits] }
                 : { drawClear: [nightBands], draw: [drawUnits], setCursor: [legendCursor] }
     };
@@ -266,9 +265,15 @@ function fmtDayTimeC(c){
   return pad(d.getUTCDate())+'/'+pad(d.getUTCMonth()+1)+' '+pad(d.getUTCHours())+':'+pad(d.getUTCMinutes());
 }
 function fmtDayTime(ts){ return fmtDayTimeC(civT(ts)); }
-const isCompareMode = () => ['compare', 'compare30', 'tabs', 'near'].includes(chartMode);
+const isCompareMode = () => ['compare', 'compare30', 'near'].includes(chartMode);
 const GRID = () => document.body.classList.contains('dark') ? '#223146' : '#eef2f7';
 const AXTX = () => document.body.classList.contains('dark') ? '#c7d3e0' : '#1c2733';
+// carattere, griglia e assi dei grafici; hi = PNG: su bianco, font grandi e niente cursore
+const plotLook = hi => ({ fnt:{ font:cssFont(hi ? 20 : 12) }, grid:hi ? '#e3e9f0' : GRID(),
+                          ax:hi ? '#33475a' : AXTX() });
+// solo la linea verticale: una orizzontale varrebbe per un asse solo
+const plotCursor = (hi, more) => hi ? { show:false } : Object.assign({
+  y:false, drag:{ x:true, y:false }, dataIdx:cursorDataIdx, points:{ show:hoverPt } }, more);
 
 // valori al cursore accanto ai punti (cursorLabels); la colonna a destra la usa solo il Confronto schede
 function renderLegend(u){
@@ -599,9 +604,9 @@ function dirAxis(a){
   a.values = (u, ticks) => ticks.map(t => ['N', 'E', 'S', 'O', 'N'][Math.round(t / 90)] || '');
   return a;
 }
-// Serie uPlot da d = {label, color, kind:'line'|'bars'|'dots'|'cum', align, slot, slotTxt, scale, alpha,
-// width, pts, ptSize, ptSizeHi, spanGaps}. hi = versione ad alta risoluzione per il PNG. kind, barAlign,
-// barSlot e slotTxt restano sulla serie: li usano cursore, legenda e PNG.
+// Serie uPlot da d = {label, color, kind:'line'|'bars'|'dots'|'cum', align, slot, slotTxt, scale, width,
+// pts, ptSize, ptSizeHi, spanGaps}. hi = versione ad alta risoluzione per il PNG. kind, barAlign, barSlot e
+// slotTxt restano sulla serie: li usano cursore, legenda e PNG.
 function mkSeries(d, hi){
   const s = {
     label: d.label, stroke: d.color, width: d.width || (hi ? 3 : 2), spanGaps: !!d.spanGaps,
@@ -613,7 +618,7 @@ function mkSeries(d, hi){
     const radar = d.kind === 'radar';
     s.kind = 'bars';
     s.radar = radar;
-    s.fill = withAlpha(d.color, radar ? 0.22 : (d.alpha == null ? 0.6 : d.alpha));
+    s.fill = withAlpha(d.color, radar ? 0.22 : 0.6);
     if(radar) s.width = hi ? 2 : 1.5;
     if(d.solid || d.colors){ s.fill = d.color; s.width = 0; }  // fasce per stazione, aria: piene, senza bordo
     s.points = { show:false };
@@ -1289,7 +1294,6 @@ function renderChart(label){
     });
     return;
   }
-  if(chartMode === 'tabs'){ renderCompareTabs(cv, unit); return; }
   if(chartMode === 'near') return renderNear(cv, unit);
   const m = mainModel(currentStation, selVars(), chartMode);
   aqStripPrepare(m);                     // prima: il grafico prende l'altezza che la striscia lascia
@@ -1350,8 +1354,7 @@ async function renderBilancio(){
   if(!b){ setStatus('Dati insufficienti per il bilancio.'); return; }
   setStatus('');
   const opts = (hi, W, H) => {
-    const fnt = { font:cssFont(hi ? 20 : 12) }, grid = hi ? '#e3e9f0' : GRID(), ax = hi ? '#33475a' : AXTX();
-    const cP = varColor('PREC', false, hi), cE = varColor('ET0', false, hi);
+    const { fnt, grid, ax } = plotLook(hi), cP = varColor('PREC', false, hi), cE = varColor('ET0', false, hi);
     return {
       width:W, height:H, tzDate:TZ_CIV, legend:{ show:false },
       scales:{ x:{ time:true }, y:{ range:(u, mn, mx) => [0, Math.max(1, mx * 1.08)] } },
@@ -1364,8 +1367,7 @@ async function renderBilancio(){
         incrs:TICK_STEPS, values:tickTexts
       }, fnt)],
       padding:[hi ? 44 : 24, null, null, null],
-      cursor:hi ? { show:false }
-                : { y:false, drag:{ x:true, y:false }, dataIdx:cursorDataIdx, points:{ show:hoverPt } },
+      cursor:plotCursor(hi),
       hooks:hi ? { draw:[drawUnits] } : { draw:[drawUnits], setCursor:[legendCursor] }
     };
   };
@@ -1525,9 +1527,8 @@ const windY = () => ({ range: (u, mn, mx) => [0, Math.max(1, (mx || 0) * 1.15)] 
 // Con piu' assi ognuno ha il colore della sua variabile; neutro se ne porta piu' d'una.
 function mainOpts(m, o){
   // schermo stretto (telefono): assi piu' sottili, il grafico resta largo anche con tre variabili
-  const hi = !!o.hi, narrow = !hi && o.w < 520, fnt = { font: cssFont(hi ? 20 : 12) };
-  const grid = hi ? '#e3e9f0' : GRID(), ax = hi ? '#33475a' : AXTX(), CC = hi ? '#1a365d' : CUMC();
-  const col = (v, text) => varColor(v, text, hi);
+  const hi = !!o.hi, narrow = !hi && o.w < 520, { fnt, grid, ax } = plotLook(hi);
+  const CC = hi ? '#1a365d' : CUMC(), col = (v, text) => varColor(v, text, hi);
   const groups = mainAxes(m), many = groups.length > 1;
   const series = [{}];
   m.ss.forEach(s => {
@@ -1606,8 +1607,7 @@ function mainOpts(m, o){
   return {
     width: o.w, height: o.h, tzDate: TZ_CIV, legend: { show:false }, series, axes, scales, hooks,
     padding: [hi ? 44 : 24, null, null, null],
-    cursor: hi ? { show:false }
-               : { y:false, drag:{ x:true, y:false }, dataIdx: cursorDataIdx, points:{ show: hoverPt } }
+    cursor: plotCursor(hi)
   };
 }
 
@@ -1674,11 +1674,11 @@ function renderCompare(t, label, unit){
   });
   const full = rain ? [0, DAY_S] : [X[0], X[X.length - 1]];
   const opts = hi => {
-    const fnt = { font: cssFont(hi ? 20 : 12) }, grid = hi ? '#e3e9f0' : GRID();
+    const { fnt, grid, ax } = plotLook(hi);
     const yAx = Object.assign({
       grid:{ stroke: grid }, size: hi ? 82 : 58, unit, unitSize: hi ? 20 : 12,
       incrs: TICK_STEPS, values: tickTexts
-    }, hi ? { stroke:'#33475a' } : {}, fnt);
+    }, hi ? { stroke:ax } : {}, fnt);
     return {
       width: chartWidth(), height: chartHeight(), tzDate: TZ_UTC, legend: { show:false },
       // pioggia: l'asse va da 00 a 24 e parte da 0 mm
@@ -1691,12 +1691,11 @@ function renderCompare(t, label, unit){
         mkSeries(Object.assign({}, d, { width: d.isToday ? (hi ? 3 : 2.5) : (hi ? 1.5 : 1.2) }), hi))),
       axes: [
         Object.assign({ grid:{ stroke: grid }, values: (u, ticks) => ticks.map(fmtTod) },
-                      hi ? { stroke:'#33475a', size:46 } : {}, fnt),
+                      hi ? { stroke:ax, size:46 } : {}, fnt),
         dir ? dirAxis(yAx) : yAx
       ],
       padding: [hi ? 44 : 24, null, null, null],
-      cursor: hi ? { show:false }
-                 : { y:false, drag:{ x:true, y:false }, dataIdx: cursorDataIdx, points:{ show: hoverPt } },
+      cursor: plotCursor(hi),
       hooks: hi ? { draw: [drawUnits] } : { draw: [drawUnits], setCursor: [ legendCursor ] },
     };
   };
@@ -1739,16 +1738,13 @@ function stackPanelH(n){
   return mob ? (n <= 2 ? 150 : 128) : (n === 1 ? 300 : (n === 2 ? 210 : 165));
 }
 
-// Opzioni uPlot di UN pannello. p = {v, src, label, kind, rs, cum, gaps, npts, wind}; una fascia per stazione
+// Opzioni uPlot di UN pannello. p = {v, src, label, kind, rs, cum, gaps, wind}; una fascia per stazione
 // porta anche color (al posto di quello della variabile), solid (barre piene senza bordo) e ymax (la scala di
 // tutte le fasce). o = {w,h,last,win,hi,sync,hooks,rgut}. hi = versione ad alta risoluzione per il PNG (font
 // grandi, niente cursore). rgut = spazio a destra per l'asse della cumulata: i pannelli senza cumulata lo
 // lasciano vuoto, cosi' gli assi del tempo restano allineati.
 function stackPanelOpts(p, o){
-  const hi = !!o.hi;
-  // niente 'font: undefined': uPlot lo prenderebbe alla lettera
-  const fnt = { font: cssFont(hi ? 20 : 12) };
-  const grid = hi ? '#e3e9f0' : GRID(), ax = hi ? '#33475a' : AXTX(), CC = hi ? '#1a365d' : CUMC();
+  const hi = !!o.hi, { fnt, grid, ax } = plotLook(hi), CC = hi ? '#1a365d' : CUMC();
   const color = p.color || varColor(p.v, false, hi);
   const series = [
     {},
@@ -1793,12 +1789,8 @@ function stackPanelOpts(p, o){
     width:o.w, height:o.h, tzDate:TZ_CIV, legend:{ show:false },
     padding:[hi ? 10 : 6, (hi ? 14 : 8) + (p.cum ? 0 : rg), 0, 0],
     scales, series, axes,
-    // cursore: solo la linea verticale (fra variabili diverse la orizzontale non ha senso); sincronizza
-    // l'asse X
-    cursor: hi ? { show:false } : {
-      y:false, drag:{ x:true, y:false }, sync:{ key:o.sync, setSeries:false, scales:['x', null] },
-      dataIdx: cursorDataIdx, points:{ show: hoverPt }
-    },
+    // cursore e zoom insieme in tutte le fasce
+    cursor: plotCursor(hi, { sync:{ key:o.sync, setSeries:false, scales:['x', null] } }),
     hooks: p.daily ? addDailyHooks(h, p.daily, CC, hi) : h
   };
 }
@@ -1815,12 +1807,10 @@ function varPanels(cfg, hourly){
   const panels = cfg.vars.map(v => {
     const src = srcOf(v);
     const ys = applyOff(t.cols[src] || [], varOffset(src, st), varScale(src, st, units));
-    let npts = 0;
-    for(let k = 0; k < ys.length; k++) if(ys[k] != null && t.x[k] >= win[0] && t.x[k] <= win[1]) npts++;
     const unit = varUnit(src, st, units);
     const p = {
       v, src, label: varLabel(v), unit, kind: isRainVar(src) ? 'bars' : (isDirVar(src) ? 'dots' : 'line'),
-      npts, gaps: [], cum: false, head: { color: varColor(v), name: varShort(v), extra: unit }
+      gaps: [], cum: false, head: { color: varColor(v), name: varShort(v), extra: unit }
     };
     if(isRainVar(src)){            // pioggia: barre orarie (7 e 3 giorni), buchi tratteggiati, cumulata PREC
       p.rs = rainSeries(t.x, ys, src, win0[0], win0[1], hourly);
@@ -1868,8 +1858,7 @@ function stationPanels(cfg, hourly){
     const cum = sum && any ? rainCum(rs, win[1]) : null;
     return {
       v: src, src, label: name, unit: cfg.unit, kind: 'bars', rs, gaps: rs.gaps, cum: !!cum,
-      npts: rs.y.filter(y => y != null).length, color, solid: true,
-      data: cum ? uPlot.join([[rs.x, rs.y], [cum.x, cum.y]]) : [rs.x, rs.y],
+      color, solid: true, data: cum ? uPlot.join([[rs.x, rs.y], [cum.x, cum.y]]) : [rs.x, rs.y],
       head: { color, name, extra, sub: t.sub }, pngTitle: name + (extra ? ' (' + extra + ')' : '')
     };
   });

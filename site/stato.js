@@ -51,12 +51,11 @@ async function checkStale(){
   } catch(e){ b.style.display = 'none'; }   // status assente o illeggibile: niente banner
 }
 
-// il pallino accanto alla "i" mostra lo stato peggiore fra le fonti
-const TL_COLOR = { g:'#2f9e44', y:'#f0a800', r:'#d33' };
+// il pallino di «Fonti» mostra lo stato peggiore fra le fonti
 function updateSrcUI(){
   const dot = el('srcdot');
   const regs = _lastStatus && _lastStatus.regions;
-  if(!regs){ dot.style.background = '#9aa5b1'; return; }
+  if(!regs){ dot.className = ''; return; }
   const nowIt = nowRome();
   let worst = 'g';
   for(const reg in regs){
@@ -64,7 +63,7 @@ function updateSrcUI(){
     if(st === 'r'){ worst = 'r'; break; }
     if(st === 'y') worst = 'y';
   }
-  dot.style.background = TL_COLOR[worst];
+  dot.className = 'tl-' + worst;
   const p = el('srcpanel');
   if(p.style.display === 'block') renderSrcPanel();
 }

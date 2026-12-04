@@ -2723,7 +2723,7 @@
       if(vis(el('altBtn'))){
         el('altBtn').click(); await sleep(60);
         offered.push(...[...el('altMenu').querySelectorAll('[data-var]')].map(b => b.dataset.var));
-        altClose(); await sleep(60);
+        menuClose('altMenu'); await sleep(60);
       }
       log(openTabs.length >= 3 && vars.some(v => n(v) === 1) && vars.some(v => n(v) === 2),
           'Confronto schede: tre schede, variabili in una sola e in due',
@@ -3295,7 +3295,7 @@
     let item = await radarItem();
     log(!!item && item.getAttribute('aria-checked') === 'false' && item.textContent.trim() === 'Radar',
         'radar: voce «Radar» in «Altro», spenta', item ? item.outerHTML : '');
-    altClose();
+    menuClose('altMenu');
     const ys = P._table.cols.PREC, last = P._table.x.filter((x, i) => x != null && ys[i] != null).pop();
     // 0.1 mm ogni 5 minuti dalle 6 ore prima dell'ultima lettura a 2 ore dopo (stazione in ritardo)
     const T = [];
@@ -3312,7 +3312,7 @@
     item = await radarItem();
     log(!!item && item.getAttribute('aria-checked') === 'true' && item.classList.contains('on'),
         'radar: voce segnata quando è acceso', item ? item.outerHTML : '');
-    altClose();
+    menuClose('altMenu');
     const radarVals = () => {
       const iR = chart && chart._m && chart._m.iRadar;
       return iR ? chart.data[iR].map((v, j) => v == null ? null : [chart.data[0][j], v]).filter(Boolean) : [];
@@ -3372,7 +3372,7 @@
     await open(P, 'TEMP');
     item = await radarItem();
     log(!item, 'radar: niente voce fuori dalla pioggia', item ? item.outerHTML : '');
-    altClose();
+    menuClose('altMenu');
 
     // Vicine: voce in Confronta; la stazione e fino a 3 vicine entro 25 km, dalla più vicina
     await open(P, 'TEMP');
@@ -4290,11 +4290,11 @@
     log(!!f1 && f1[1] > f0[1] && Math.abs(s1.max - f1[1]) < 1 && Math.abs(s1.max - s1.min - SPAN) < 1,
         'scheda: stesso zoom, che segue l\'ultimo dato', JSON.stringify([f0, f1, s1 && [s1.min, s1.max]]));
     newer(P);
-    expOpen(); await sleep(50);
+    menuOpen('expMenu'); await sleep(50);
     const c2 = chart;
     await liveStation();
     log(chart === c2, 'scheda: menu aperto, niente ridisegno', '');
-    expClose(); await sleep(50);
+    menuClose('expMenu'); await sleep(50);
     await liveStation();
     log(!!chart && chart !== c2, 'scheda: menu chiuso, ridisegno', '');
     {                                                 // il «passaggio» rimasto dopo un tocco sul telefono non blocca

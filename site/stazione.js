@@ -10,12 +10,10 @@ function resetPanel(){
   el('stNow').hidden = true;
   el('stInfo').hidden = true;
   cardClose();
-  expClose();
+  closeMenus();
   el('vars').innerHTML = '';
   el('source').innerHTML = '';
   el('pm10year').hidden = true;
-  cmpClose();
-  altClose();
   el('pact').hidden = el('ptools').hidden = el('pbar').hidden = true;
   document.body.classList.remove('rose-mode', 'clima-mode');
   el('windrose').innerHTML = '';
@@ -294,8 +292,8 @@ function addVar(v){
 // "Altro": misure secondarie, derivate, indici (e la rosa), in tre gruppi; nel Confronto schede quelle
 // con dati in almeno due schede
 function altOpen(){
-  const m = el('altMenu'), b = el('altBtn');
-  if(!b) return;
+  const m = el('altMenu');
+  if(!el('altBtn')) return;
   const cmp = document.body.classList.contains('view-compare');
   const all = cmp ? compareVars : rowVars(), sel = cmp ? [compareVar] : selVars();
   const rest = all.filter(v => !isMainVar(v, all)).sort(byVarOrder);
@@ -324,19 +322,7 @@ function altOpen(){
         m.appendChild(it);
       });
     });
-  m.hidden = false;
-  b.setAttribute('aria-expanded', 'true');
-  placeMenu(m, b);
-  (m.querySelector('.on') || m.querySelector('button')).focus({ preventScroll:true });
-}
-function altClose(refocus){
-  const m = el('altMenu'), b = el('altBtn');
-  if(m.hidden) return;
-  m.hidden = true;
-  if(b){
-    b.setAttribute('aria-expanded', 'false');
-    if(refocus) b.focus({ preventScroll:true });
-  }
+  menuOpen('altMenu');
 }
 
 // Una sola richiesta per stazione anche se piu' righe della scheda la chiedono insieme; una serie gia' in
@@ -454,7 +440,7 @@ function chartInUse(){
   const hover = matchMedia('(hover: hover)').matches;
   return (hover && ['chartwrap', 'aqStrip'].some(id => el(id).matches(':hover')))
     || Date.now() - _touchAt < 15000
-    || ['altMenu', 'cmpMenu', 'expMenu', 'stCard'].some(id => !el(id).hidden);
+    || Object.keys(MENUS).concat('stCard').some(id => !el(id).hidden);
 }
 const liveView = () => [currentStation, chartMode, currentVar, histMode, compareVar,
   document.body.classList.contains('view-station'), document.body.classList.contains('view-compare')];
@@ -629,7 +615,7 @@ const tabHas = (t, v) => hasData(t.props, v);
 async function renderCompareView(){
   exitHist();
   exitStack();
-  altClose();
+  menuClose('altMenu');
   document.body.classList.add('view-station', 'view-compare');
   document.body.classList.remove('rose-mode', 'clima-mode');
   showPm10Year();                                   // la striscia del PM10 e' di una stazione: qui va via
@@ -650,7 +636,7 @@ async function renderCompareView(){
   if(!compareVars.includes(compareVar))
     compareVar = compareVars.includes(currentVar) ? currentVar : compareVars[0] || null;
   buildCompareRow();
-  if(['compare','compare30','tabs','near'].indexOf(chartMode) >= 0) chartMode = 'week';
+  if(isCompareMode()) chartMode = 'week';
   syncModes();
   if(compareVar) renderCompareTabs(compareVar);
   else {
@@ -669,7 +655,6 @@ function showMapView(){
   document.body.classList.remove('view-station', 'view-compare');
   renderTabbar(null);
   history.replaceState(null, '', location.pathname + location.search);
-  setTimeout(() => map.invalidateSize(), 40);
 }
 function closeTab(key){
   openTabs = openTabs.filter(t => t.key !== key);
@@ -760,22 +745,9 @@ function syncModes(){
   el('histOff').hidden = !histMode;
 }
 
-// Menu sotto il comando: frecce, Inizio e Fine fra le voci; Esc e Tab chiudono tornando al comando; il clic
-// fuori chiude.
 function cmpOpen(){
-  const m = el('cmpMenu');
-  m.querySelector('[data-mode="near"]').hidden = !stationVars.some(nearOk);
-  m.hidden = false;
-  el('cmpBtn').setAttribute('aria-expanded', 'true');
-  placeMenu(m, el('cmpBtn'));
-  (m.querySelector('.on') || m.querySelector('button')).focus({ preventScroll:true });
-}
-function cmpClose(refocus){
-  const m = el('cmpMenu');
-  if(m.hidden) return;
-  m.hidden = true;
-  el('cmpBtn').setAttribute('aria-expanded', 'false');
-  if(refocus) el('cmpBtn').focus({ preventScroll:true });
+  el('cmpMenu').querySelector('[data-mode="near"]').hidden = !stationVars.some(nearOk);
+  menuOpen('cmpMenu');
 }
 // La "i" della stazione: dove sta (se la fonte lo dice), rete, coordinate, codice, misure, ultimo dato
 function stationCard(){
@@ -811,20 +783,6 @@ function cardClose(){
 
 // Esporta: i dati della vista mostrata (la serie, lo Storico, la Climatologia o le schede confrontate),
 // l'immagine o il link
-function expOpen(){
-  const m = el('expMenu');
-  m.hidden = false;
-  el('expBtn').setAttribute('aria-expanded', 'true');
-  placeMenu(m, el('expBtn'));
-  m.querySelector('button').focus({ preventScroll:true });
-}
-function expClose(refocus){
-  const m = el('expMenu');
-  if(m.hidden) return;
-  m.hidden = true;
-  el('expBtn').setAttribute('aria-expanded', 'false');
-  if(refocus) el('expBtn').focus({ preventScroll:true });
-}
 function exportData(){
   if(document.body.classList.contains('view-compare'))
     exportCompareCSV('confronto_schede_' + compareVar + '.csv');
@@ -848,10 +806,30 @@ async function copyLink(){
   } catch(e){ toast('Link non copiato'); }
 }
 
-function menuNav(menu, close){
+// Menu sotto il comando (Esporta, Confronta, Altro): frecce, Inizio e Fine fra le voci; Esc e Tab chiudono
+// tornando al comando; il clic fuori chiude. "Altro" sta nella riga delle variabili e puo' mancare.
+const MENUS = { expMenu:'expBtn', cmpMenu:'cmpBtn', altMenu:'altBtn' };
+function menuOpen(id){
+  const m = el(id), b = el(MENUS[id]);
+  m.hidden = false;
+  b.setAttribute('aria-expanded', 'true');
+  placeMenu(m, b);
+  (m.querySelector('.on') || m.querySelector('button')).focus({ preventScroll:true });
+}
+function menuClose(id, refocus){
+  const m = el(id), b = el(MENUS[id]);
+  if(m.hidden) return;
+  m.hidden = true;
+  if(!b) return;
+  b.setAttribute('aria-expanded', 'false');
+  if(refocus) b.focus({ preventScroll:true });
+}
+const closeMenus = () => Object.keys(MENUS).forEach(id => menuClose(id));
+function menuNav(id){
+  const menu = el(id);
   menu.addEventListener('keydown', e => {
     const bs = [...menu.querySelectorAll('button:not([hidden])')], i = bs.indexOf(document.activeElement);
-    if(e.key === 'Tab'){ close(true); if(e.shiftKey) e.preventDefault(); return; }
+    if(e.key === 'Tab'){ menuClose(id, true); if(e.shiftKey) e.preventDefault(); return; }
     const j = {
       ArrowDown:Math.min(i + 1, bs.length - 1), ArrowUp:Math.max(i - 1, 0), Home:0, End:bs.length - 1
     }[e.key];
@@ -926,11 +904,13 @@ function buildStationControls(){
   ['touchstart', 'touchmove'].forEach(ev => ['chartwrap', 'aqStrip'].forEach(id =>
     el(id).addEventListener(ev, () => { _touchAt = Date.now(); }, { passive:true })));
   el('stInfo').addEventListener('click', () => el('stCard').hidden ? cardOpen() : cardClose());
-  el('expBtn').addEventListener('click', () => el('expMenu').hidden ? expOpen() : expClose());
+  el('expBtn').addEventListener('click', () => {
+    if(el('expMenu').hidden) menuOpen('expMenu'); else menuClose('expMenu');
+  });
   el('expMenu').addEventListener('click', e => {
     const b = e.target.closest('[data-act]');
     if(!b) return;
-    expClose(true);
+    menuClose('expMenu', true);
     ({ csv:exportData, png:exportPNG, link:copyLink })[b.dataset.act]();
   });
   el('tabMap').addEventListener('click', showMapView);
@@ -939,7 +919,7 @@ function buildStationControls(){
   el('vars').addEventListener('click', e => {
     const b = e.target.closest('button');
     if(!b) return;
-    if(b.id === 'altBtn'){ el('altMenu').hidden ? altOpen() : altClose(); return; }
+    if(b.id === 'altBtn'){ el('altMenu').hidden ? altOpen() : menuClose('altMenu'); return; }
     if(b.id === 'stackbtn'){ setStackMode(!stackMode); return; }
     const v = b.dataset.var;
     if(!v) return;
@@ -952,10 +932,10 @@ function buildStationControls(){
     }
   });
   el('altMenu').addEventListener('click', e => {
-    if(e.target.closest('[data-opt="radar"]')){ altClose(true); setRadar(!showRadar); return; }
+    if(e.target.closest('[data-opt="radar"]')){ menuClose('altMenu', true); setRadar(!showRadar); return; }
     const b = e.target.closest('[data-var]');
     if(!b) return;
-    altClose();
+    menuClose('altMenu');
     if(document.body.classList.contains('view-compare')) pickCompareVar(b.dataset.var);
     else {
       exitStack();
@@ -964,33 +944,25 @@ function buildStationControls(){
     }
     if(el('altBtn')) el('altBtn').focus({ preventScroll:true });
   });
-  el('cmpBtn').addEventListener('click', () => el('cmpMenu').hidden ? cmpOpen() : cmpClose());
+  el('cmpBtn').addEventListener('click', () => el('cmpMenu').hidden ? cmpOpen() : menuClose('cmpMenu'));
   el('cmpMenu').addEventListener('click', e => {
     const b = e.target.closest('[data-mode]');
-    if(b){ cmpClose(true); pickMode(b.dataset.mode === chartMode ? lastPeriod : b.dataset.mode); }
+    if(b){ menuClose('cmpMenu', true); pickMode(b.dataset.mode === chartMode ? lastPeriod : b.dataset.mode); }
   });
   el('cmpOff').addEventListener('click', () => pickMode(lastPeriod));
-  menuNav(el('cmpMenu'), cmpClose);
-  menuNav(el('altMenu'), altClose);
-  menuNav(el('expMenu'), expClose);
+  Object.keys(MENUS).forEach(id => menuNav(id));
   document.addEventListener('click', e => {
-    if(!e.target.closest('#cmpMenu, #cmpBtn')) cmpClose();
-    if(!e.target.closest('#altMenu, #altBtn')) altClose();
-    if(!e.target.closest('#expMenu, #expBtn')) expClose();
+    for(const [m, b] of Object.entries(MENUS)) if(!e.target.closest('#' + m + ', #' + b)) menuClose(m);
     if(!e.target.closest('#stCard, #stInfo')) cardClose();
   });
   document.addEventListener('keydown', e => {
     if(e.key !== 'Escape') return;
-    cmpClose(el('cmpMenu').contains(document.activeElement));
-    altClose(el('altMenu').contains(document.activeElement));
-    expClose(el('expMenu').contains(document.activeElement));
+    Object.keys(MENUS).forEach(id => menuClose(id, el(id).contains(document.activeElement)));
     if(!el('stCard').hidden){ cardClose(); el('stInfo').focus({ preventScroll:true }); }
   });
   // I menu sono fissi: non seguirebbero il comando se scorre il pannello
-  el('panel').addEventListener('scroll', () => { cmpClose(); altClose(); expClose(); }, { passive:true });
+  el('panel').addEventListener('scroll', closeMenus, { passive:true });
   window.addEventListener('resize', () => {
-    if(!el('cmpMenu').hidden) placeMenu(el('cmpMenu'), el('cmpBtn'));
-    if(!el('altMenu').hidden && el('altBtn')) placeMenu(el('altMenu'), el('altBtn'));
-    if(!el('expMenu').hidden) placeMenu(el('expMenu'), el('expBtn'));
+    for(const [m, b] of Object.entries(MENUS)) if(!el(m).hidden && el(b)) placeMenu(el(m), el(b));
   });
 }

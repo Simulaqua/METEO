@@ -11,13 +11,6 @@ body.dark { --accent:#6795A1; --on-accent:#0e1621; --atint:rgba(103,149,161,.22)
             --aring:rgba(103,149,161,.3); }
 /* override scuri (scoped: il tema chiaro resta intatto) */
 body.dark input { background:var(--card); color:var(--fg); border-color:var(--line); }
-body.dark .btn { background:var(--soft); color:var(--fg); border-color:var(--line); }
-body.dark .btn:hover { background:var(--soft2); }
-body.dark #tabbar { background:var(--bar); }
-body.dark #tabbar .tab { background:var(--soft2); border-color:var(--line); color:var(--muted); }
-body.dark #tabbar .tab.active { background:var(--card); color:var(--fg); }
-body.dark #srcpanel, body.dark #notepanel, body.dark #stCard { background:var(--card);
-                                                               border-color:var(--line); }
 body.dark .vlab { background:rgba(21,31,45,.9); color:var(--fg); }
 * { box-sizing:border-box; }
 /* iPhone: niente ingrandimento automatico dei testi (sballa il layout) */
@@ -29,20 +22,20 @@ html,body { height:100%; margin:0; font-family:var(--font); color:var(--fg); bac
 #layout { display:flex; flex:1 1 auto; min-height:0; }
 #content { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; }
 #tabbar { display:flex; align-items:flex-end; gap:3px; padding:6px 8px 0; border-bottom:1px solid var(--line);
-          overflow-x:auto; flex:0 0 auto; scrollbar-width:thin; background:#f6f8fb; }
+          overflow-x:auto; flex:0 0 auto; scrollbar-width:thin; background:var(--bar); }
 #tabbar .tab { padding:7px 12px; border:1px solid var(--line); border-bottom:none; border-radius:8px 8px 0 0;
-               background:#eef2f7; font-size:13px; cursor:pointer; white-space:nowrap; color:var(--muted);
-               display:inline-flex; align-items:center; gap:7px; max-width:190px; }
+               background:var(--soft2); font-size:13px; cursor:pointer; white-space:nowrap;
+               color:var(--muted); display:inline-flex; align-items:center; gap:7px; max-width:190px; }
 #tabbar .tab .tnm { overflow:hidden; text-overflow:ellipsis; }
-#tabbar .tab.active { background:#fff; color:var(--fg); font-weight:600; }
+#tabbar .tab.active { background:var(--card); color:var(--fg); font-weight:600; }
 #tabbar .tab .x { color:#9aa8b8; font-size:14px; line-height:1; }
 #tabbar .tab .x:hover { color:#d33; }
 #tabbar .brand { align-self:center; padding:0 10px 6px 4px; font-size:14px; font-weight:700;
                  white-space:nowrap; color:var(--atext); }
 #views { flex:1 1 auto; position:relative; min-height:0; }
-.btn { padding:5px 10px; border:1px solid var(--line); border-radius:6px; background:#f7fafc;
+.btn { padding:5px 10px; border:1px solid var(--line); border-radius:6px; background:var(--soft);
        font-size:13px; cursor:pointer; color:var(--fg); }
-.btn:hover { background:#edf2f7; }
+.btn:hover { background:var(--soft2); }
 #map { position:absolute; inset:0; }
 #panel { position:absolute; inset:0; z-index:1200; background:var(--bg); display:none;
          flex-direction:column; padding:8px 16px 14px; gap:8px; overflow:auto; }
@@ -63,7 +56,7 @@ body.view-station #panel { display:flex; }
 .ib[hidden] { display:none; }
 /* la scheda della stazione, sotto il nome */
 #stCard { position:absolute; left:0; top:calc(100% + 6px); z-index:25; width:max-content;
-          max-width:min(380px, calc(100vw - 32px)); padding:10px 12px; background:#fff;
+          max-width:min(380px, calc(100vw - 32px)); padding:10px 12px; background:var(--card);
           border:1px solid var(--line); border-radius:8px; box-shadow:0 4px 16px rgba(0,0,0,.18);
           font-size:12px; line-height:1.5; }
 #stCard[hidden] { display:none; }
@@ -155,11 +148,10 @@ body.hist-mode #refresh, body.view-compare #refresh, body.clima-mode #refresh { 
 .cl-v.l { transform:translateX(calc(-100% - 8px)); }
 .cl-v .k { display:inline-block; width:10px; height:2px; margin-right:5px; border-radius:1px;
            vertical-align:middle; }
-/* riquadro al passaggio dello Storico */
-.ctip { position:absolute; left:0; top:0; z-index:4; display:none; pointer-events:none; padding:3px 7px;
-        background:rgba(255,255,255,.95); border:1px solid var(--line); border-radius:6px;
-        box-shadow:0 1px 4px rgba(0,0,0,.15); font-size:12px; line-height:1.35; white-space:nowrap;
-        font-variant-numeric:tabular-nums; color:var(--fg); }
+/* riquadro al passaggio: Storico (.hv-tip) e striscia dell'aria (.aq-tip) */
+.ctip { position:absolute; pointer-events:none; padding:3px 7px; background:rgba(255,255,255,.95);
+        border:1px solid var(--line); border-radius:6px; box-shadow:0 1px 4px rgba(0,0,0,.15); font-size:12px;
+        line-height:1.35; font-variant-numeric:tabular-nums; color:var(--fg); }
 body.dark .ctip { background:rgba(21,31,45,.95); }
 .ctip b { font-weight:600; }
 /* "Tutto": torna all'intero periodo dopo uno zoom (angolo in alto a destra del grafico) */
@@ -201,11 +193,7 @@ body.rose-mode #aqStrip, body.clima-mode #aqStrip { display:none; }
 .aq-key span { display:inline-flex; align-items:center; gap:5px; white-space:nowrap; }
 .aq-key i { display:inline-block; width:11px; height:11px; border-radius:3px; }
 .aq-key i.aq-lim { width:18px; height:0; border-top:1.5px dashed var(--fg); border-radius:0; }
-.aq-tip { position:absolute; z-index:6; pointer-events:none; padding:3px 7px; box-sizing:border-box;
-          width:max-content; max-width:100%; background:rgba(255,255,255,.95); border:1px solid var(--line);
-          border-radius:6px; box-shadow:0 1px 4px rgba(0,0,0,.15); font-size:12px; line-height:1.35;
-          font-variant-numeric:tabular-nums; color:var(--fg); }
-body.dark .aq-tip { background:rgba(21,31,45,.95); }
+.aq-tip { z-index:6; width:max-content; max-width:100%; }
 .aq-tip[hidden] { display:none; }
 /* Vicine: sotto il nome distanza e quota */
 .lg-row.two { align-items:flex-start; padding:2px 0; }
@@ -218,10 +206,11 @@ body.dark .aq-tip { background:rgba(21,31,45,.95); }
 /* banner "dati fermi": compare solo se l'ultimo dato pubblicato ha piu' di STALE_HOURS ore */
 #stalebanner { display:none; background:#c0392b; color:#fff; padding:6px 14px; font-size:13px;
                text-align:center; font-weight:600; }
-/* "i" stato fonti + pannello semafori */
-#srcdot { width:8px; height:8px; border-radius:50%; background:#9aa5b1; display:inline-block; }
+/* pallino di «Fonti» e semafori del pannello: il colore dello stato (.tl-g, .tl-y, .tl-r) sta in --tl; il
+   pallino e' grigio finche' lo stato non arriva */
+#srcdot { width:8px; height:8px; border-radius:50%; background:var(--tl, #9aa5b1); display:inline-block; }
 /* stato delle fonti e note: sotto le pillole della barra in alto (sono dentro #topbar) */
-#srcpanel { display:none; position:absolute; left:0; top:calc(100% + 8px); z-index:3; background:#fff;
+#srcpanel { display:none; position:absolute; left:0; top:calc(100% + 8px); z-index:3; background:var(--card);
             border:1px solid var(--line); border-radius:8px; box-shadow:0 4px 16px rgba(0,0,0,.18);
             padding:8px 10px; min-width:280px; max-width:430px; max-height:70vh; overflow:auto;
             font-size:12px; }
@@ -234,10 +223,11 @@ body.dark .aq-tip { background:rgba(21,31,45,.95); }
 .src-age { color:var(--muted); white-space:nowrap; }
 .src-lic { color:var(--muted); white-space:nowrap; }
 .src-lic a, .src-note a { color:inherit; text-decoration:none; }
-.tl { width:10px; height:10px; border-radius:50%; flex:none; box-shadow:inset 0 0 1px rgba(0,0,0,.4); }
-.tl-g { background:#2f9e44; } .tl-y { background:#f0a800; } .tl-r { background:#d33; }
+.tl { width:10px; height:10px; border-radius:50%; flex:none; background:var(--tl);
+      box-shadow:inset 0 0 1px rgba(0,0,0,.4); }
+.tl-g { --tl:#2f9e44; } .tl-y { --tl:#f0a800; } .tl-r { --tl:#d33; }
 .src-note { color:var(--muted); font-size:11px; margin-top:6px; }
-#notepanel { display:none; position:absolute; left:0; top:calc(100% + 8px); z-index:3; background:#fff;
+#notepanel { display:none; position:absolute; left:0; top:calc(100% + 8px); z-index:3; background:var(--card);
              border:1px solid var(--line); border-radius:8px; box-shadow:0 4px 16px rgba(0,0,0,.18);
              padding:10px 12px; max-width:430px; font-size:12px; line-height:1.5; color:var(--fg); }
 @media (max-width:420px){ #notepanel dl { grid-template-columns:1fr; gap:1px; }
@@ -423,10 +413,8 @@ body.dark .leaflet-control-layers-toggle { filter:invert(1); }
 .dock.min #tsLab { min-width:0; }
 @media (max-width:720px){
   .leaflet-control-zoom { display:none; }                 /* sul telefono si ingrandisce con due dita */
-  .leaflet-top.leaflet-left .leaflet-control { margin:10px 0 0 10px; }
   .leaflet-top.leaflet-right .leaflet-control { margin:10px 10px 0 0; }
   .dock { left:8px; right:8px; bottom:8px; border-radius:14px; }
-  .dock.only-credits { left:auto; border-radius:8px; }
   .dk-grab { display:block; width:32px; height:4px; margin:6px auto 0; border-radius:2px;
              background:var(--pl); }
   .dk-toggle { display:inline-flex; position:absolute; top:12px; right:6px; width:32px; height:32px; }
@@ -449,7 +437,7 @@ body.dark .leaflet-control-layers-toggle { filter:invert(1); }
 #histview { display:none; flex-direction:column; gap:8px; }
 /* lo Storico e' alto quanto il grafico delle misure */
 body.hist-mode #histview { display:flex; flex:1 1 auto; min-height:0; }
-body.hist-mode #chartwrap, body.hist-mode #windrose { display:none; }
+body.hist-mode #chartwrap { display:none; }
 .hv-bar { display:none; }
 body.hist-mode .hv-bar { display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; flex:1 1 auto;
                          min-width:0; }       /* nella riga 2, dopo le variabili */
@@ -498,9 +486,9 @@ body.dark .hv-ys rect.part { opacity:.25; }
   .hv-period label { flex:1 1 auto; }
   .hv-period input { flex:1 1 auto; height:32px; font-size:16px; }
 }
-/* barre della tabella: pioggia, temperatura (calda), incompleto */
-#histview { --hv-rain:#b5d4f4; --hv-warm:#f5c4b3; --hv-part:var(--line); }
-body.dark #histview { --hv-rain:rgba(99,164,232,.42); --hv-warm:rgba(237,137,54,.36); }
+/* barre della tabella: pioggia, incompleto */
+#histview { --hv-rain:#b5d4f4; --hv-part:var(--line); }
+body.dark #histview { --hv-rain:rgba(99,164,232,.42); }
 #hvChart { width:100%; min-height:120px; }
 body.hist-mode #hvChart { flex:1 1 0; min-height:240px; }
 /* telefono: il grafico ha un'altezza sua (46% dello schermo), i riquadri seguono anni e grafico e la scheda
@@ -526,7 +514,7 @@ body.hist-mode #hvChart { flex:1 1 0; min-height:240px; }
          justify-content:flex-end; column-gap:10px; font-size:12px; font-weight:600; line-height:16px;
          white-space:nowrap; pointer-events:none; }
 .hv-yk.rows { position:static; padding:0 12px 4px; }
-.hv-tip { white-space:normal; max-width:calc(100% - 4px); }
+.hv-tip { left:0; top:0; z-index:4; display:none; max-width:calc(100% - 4px); }
 .hv-tip .part { color:var(--muted); }
 /* tabella: mesi in riga, anni in colonna (--ny anni: ~96 px l'uno, al massimo 520 px; sul telefono larga
    quanto lo schermo; se non ci sta scorre e i mesi restano fermi). Pioggia: barra lunga --f dello spazio
@@ -541,7 +529,6 @@ body.hist-mode #hvChart { flex:1 1 0; min-height:240px; }
 #hvTable td { min-width:56px; padding-left:4px; }
 #hvTable tr > :first-child { position:sticky; left:0; z-index:1; background:var(--bg); text-align:left; }
 #hvTable .rain { --hvc:var(--hv-rain); }
-#hvTable .warm { --hvc:var(--hv-warm); }
 #hvTable td.b { background-image:linear-gradient(var(--hvc), var(--hvc)); background-repeat:no-repeat;
                 background-origin:content-box; background-position:left center;
                 background-size:calc((100% - 4ch) * var(--f)) 100%; }
@@ -558,18 +545,18 @@ body.hist-mode #hvChart { flex:1 1 0; min-height:240px; }
 #hvTable .warm td[class*="hv-k"] { border:2px solid var(--bg); }
 #hvTable .warm td.part { color:var(--fg); opacity:.6; }
 #hvTable .warm td.hv-k0, #hvTable .warm td.hv-k6 { color:#fff; }
-.hv-k0 { background:#2166ac; color:#fff; } .hv-k1 { background:#67a9cf; } .hv-k2 { background:#d1e5f0; }
+.hv-k0 { background:#2166ac; } .hv-k1 { background:#67a9cf; } .hv-k2 { background:#d1e5f0; }
 .hv-k3 { background:#eeeeec; } .hv-k4 { background:#fddbc7; } .hv-k5 { background:#ef8a62; }
-.hv-k6 { background:#b2182b; color:#fff; }
+.hv-k6 { background:#b2182b; }
 body.dark .hv-k1 { background:#3b5f8a; } body.dark .hv-k2 { background:#2c4058; }
 body.dark .hv-k3 { background:#223146; } body.dark .hv-k4 { background:#4a2f38; }
 body.dark .hv-k5 { background:#8a3b3b; }
 /* Livelli e portate: marrone piu' basso del solito, verde acqua piu' alto (hv-w3 nella norma) */
 #hvTable .warm td[class*="hv-w"] { border:2px solid var(--bg); }
 #hvTable .warm td.hv-w0, #hvTable .warm td.hv-w6 { color:#fff; }
-.hv-w0 { background:#8c510a; color:#fff; } .hv-w1 { background:#d8b365; } .hv-w2 { background:#f6e8c3; }
+.hv-w0 { background:#8c510a; } .hv-w1 { background:#d8b365; } .hv-w2 { background:#f6e8c3; }
 .hv-w3 { background:#eeeeec; } .hv-w4 { background:#c7eae5; } .hv-w5 { background:#5ab4ac; }
-.hv-w6 { background:#01665e; color:#fff; }
+.hv-w6 { background:#01665e; }
 body.dark .hv-w1 { background:#6b5024; } body.dark .hv-w2 { background:#3e3627; }
 body.dark .hv-w3 { background:#223146; } body.dark .hv-w4 { background:#1f4644; }
 body.dark .hv-w5 { background:#2a6f69; }
@@ -770,7 +757,7 @@ body.sheet-open #dock, body.sheet-open #prodMenu { display:none; }
   .pm-filter { height:38px; font-size:16px; }
   #srcpanel, #notepanel { right:0; min-width:0; max-width:none; }
   #sheet { left:8px; right:8px; bottom:8px; width:auto; max-width:none; }
-  #panel { padding:10px 12px 18px; }
+  #panel { padding:10px 12px 28px; }
   /* riga 1: nome e azioni (il nome va a capo); sotto periodi, Storico e Confronta su una riga loro; poi le
      variabili */
   #phead { display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; gap:4px 12px; }
@@ -801,7 +788,6 @@ body.sheet-open #dock, body.sheet-open #prodMenu { display:none; }
   body.rose-mode #windrose { flex:0 0 auto; min-height:0; }
   body.clima-mode #climaview { flex:0 0 auto; height:46vh; min-height:220px; }
   #windrose .wr-plot { flex:0 0 auto; height:46vh; min-height:220px; }
-  #panel { padding-bottom:28px; }
   #chartlegend { width:100%; flex:0 0 auto; font-size:12px; padding-top:8px; overflow-y:visible;
                  display:flex; flex-wrap:wrap; gap:4px 16px; }
 }

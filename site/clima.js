@@ -40,8 +40,7 @@ function climaYears(o){
 // delle due grandezze il suo asse sta a sinistra.
 function climaOpts(s, o){
   const hi = !!o.hi, has = climaHas(s), narrow = !hi && o.w < 520;
-  const fnt = { font:cssFont(hi ? 20 : 12) };
-  const grid = hi ? '#e3e9f0' : GRID(), ax = hi ? '#33475a' : AXTX(), size = hi ? 82 : narrow ? 38 : 54;
+  const { fnt, grid, ax } = plotLook(hi), size = hi ? 82 : narrow ? 38 : 54;
   const months = MESI_BR.map((_, m) => m);
   const axes = [Object.assign({
     grid:{ show:false }, stroke:ax, size:hi ? 46 : 30, splits:() => months,
@@ -123,7 +122,7 @@ function exportClimaCSV(){
 async function climaPNG(){
   if(!climaData || !currentStation) return null;
   const { h, s } = climaData, W = 1500, H = 760, L = 12;
-  const opts = hvLight(() => climaOpts(s, { w:W, h:H, hi:true }));
+  const opts = climaOpts(s, { w:W, h:H, hi:true });
   const plot = await offPlot(opts, climaSeries(s), W, H);
   const day = ts => new Date(ts * 1000).toISOString().slice(0, 10).split('-').reverse().join('/');
   const { cv, ctx, top } = pngFrame(L + W + 12, H, {

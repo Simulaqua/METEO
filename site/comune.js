@@ -27,7 +27,7 @@ let map, chart = null;
 // currentVar = prima variabile del grafico (asse sinistro); extraVars = quelle aggiunte col "+"
 let unitsByRegion = {}, currentStation = null, currentVar = null, extraVars = [], currentUnits = {};
 let allFeatures = [], filterVar = '', selectedKey = '';
-// grafico principale: 'week' | 'day3' | 'day' | 'mn'; confronti: 'compare' | 'compare30' | 'tabs'
+// grafico principale: 'week' | 'day3' | 'day' | 'mn'; confronti: 'compare' | 'compare30' | 'near'
 let chartMode = 'week';
 
 // Ogni voce geografica del menu carica piu' cartelle-dati: meteo/idro, qualita' dell'aria (AQ_),

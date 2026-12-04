@@ -191,7 +191,8 @@ function aqStripRender(m, a, b, L, W){
   box.innerHTML = svgEl('svg', { width:L + W, height:H, role:'img',
                                  'aria-label':"Classe della qualità dell'aria ora per ora" },
     svgEl('rect', { class:'aq-plot', x:L, y:0, width:W, height:H }) + rows + seps + sel) +
-    '<div class="aq-key" style="padding-left:' + L + 'px">' + key + '</div><div class="aq-tip" hidden></div>';
+    '<div class="aq-key" style="padding-left:' + L + 'px">' + key + '</div>' +
+    '<div class="ctip aq-tip" hidden></div>';
   box._aq = { s, a, b, L, W, rh, gap, st:m.st };
   if(!box._wired) aqWire(box);
 }
