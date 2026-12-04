@@ -259,13 +259,15 @@ def _derive_accumulations(per_var, meta, region, units):
         # un giorno non supera step_cap: le letture perse lo allungherebbero. Una finestra usa la cadenza piu'
         # lenta fra il suo primo e il suo ultimo giorno, e vale solo se e' quasi piena (ACC_MIN_COVER) e piu'
         # lunga della cadenza: dopo un buco resta vuota, non sottostima.
-        steps = sorted((ep[i + 1][0] - ep[i][0]).total_seconds() for i in range(len(ep) - 1))
+        secs = [(e[0] - ep[0][0]).total_seconds() for e in ep]       # minuti interi: differenze esatte
+        steps = sorted(secs[i + 1] - secs[i] for i in range(len(ep) - 1))
         step = steps[len(steps) // 2] if steps else 0
         cap = step_cap(region, step)
         by_day = {}
-        for a, b in zip(ep, ep[1:]):
-            if a[1][:8] == b[1][:8]:
-                by_day.setdefault(b[1][:8], []).append((b[0] - a[0]).total_seconds())
+        for i in range(len(ep) - 1):
+            day = ep[i + 1][1][:8]
+            if ep[i][1][:8] == day:
+                by_day.setdefault(day, []).append(secs[i + 1] - secs[i])
         day_step = {d: min(sorted(s)[len(s) // 2], cap) for d, s in by_day.items() if len(s) >= 2}
         cadence = [day_step.get(e[1][:8], step) for e in ep]
         for win_h, name in ACC_WINDOWS:
@@ -276,7 +278,7 @@ def _derive_accumulations(per_var, meta, region, units):
             left = 0; run = 0.0                                   # somma scorrevole O(n)
             for right in range(len(ep)):
                 run += ep[right][2]
-                while (ep[right][0] - ep[left][0]).total_seconds() >= win:
+                while secs[right] - secs[left] >= win:
                     run -= ep[left][2]; left += 1
                 slow = max(cadence[left], cadence[right])
                 if slow and win < slow:

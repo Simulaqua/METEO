@@ -623,6 +623,19 @@ class TestDerivate(unittest.TestCase):
         out = derive.derive_station({'PREC': dict(hourly + today)}, {}, 'VEN', {})
         self.assertIn('202611190800', out.get('PREC24', {}))
 
+    def test_piogge_con_passi_irregolari(self):
+        # 10, 5 e 60 minuti, poi passi da 5 minuti a 2 ore: quante somme e quanta pioggia per finestra
+        moment, rain, mixed = datetime.datetime(2026, 11, 10), {}, (5, 10, 10, 15, 60, 5, 120, 10)
+        for i in range(1600):
+            step = 10 if i < 400 else 5 if i < 900 else 60 if i < 1000 else mixed[i % 8]
+            moment += datetime.timedelta(minutes=step)
+            rain[moment.strftime('%Y%m%d%H%M')] = (i * 7 % 11) / 10
+        out = derive.derive_station({'PREC': rain}, {}, 'LIG', {})
+        totals = {name: (len(out[name]), round(sum(out[name].values()), 1)) for _, name in derive.ACC_WINDOWS}
+        self.assertEqual(totals,
+                         {'PREC1': (1045, 4583.4), 'PREC3': (888, 12332.3), 'PREC6': (876, 24124.7),
+                          'PREC12': (853, 46110.5), 'PREC24': (813, 84066.7), 'PREC48': (733, 136622.1)})
+
 
 class TestScrittura(unittest.TestCase):
 
