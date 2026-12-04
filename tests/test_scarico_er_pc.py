@@ -12,6 +12,8 @@ import tempfile
 import unittest
 from unittest import mock
 
+import requests
+
 import comune
 import dati_emilia_romagna as er
 import dati_pc
@@ -30,14 +32,19 @@ class ProtezioneCivileFvg(unittest.TestCase):
         self.addCleanup(patcher.stop)
         self.asked = []
 
-    def api(self, measures, alt=91.0):
-        answers = {'/stations': {'stations': [{'id': 558, 'name': 'Udine S+M', 'alt': alt}]},
+    def api(self, measures, alt=91.0, stations=None, broken=()):
+        """L'API finta; i percorsi in broken falliscono come la rete."""
+        if stations is None:
+            stations = [{'id': 558, 'name': 'Udine S+M', 'alt': alt}]
+        answers = {'/stations': {'stations': stations},
                    '/stations/558/sensors': {'sensors': [{'id': 7, 'code': 'T'}]},
                    '/measures/latest': {'measures': measures}}
 
         def get_json(url, *args, **kwargs):
             path = url[len(dati_pc.FVG_API):]
             self.asked.append(path)
+            if path in broken:
+                raise requests.ConnectionError(path)
             return answers[path]
         return mock.patch.object(comune, 'get_json', side_effect=get_json)
 
@@ -79,6 +86,37 @@ class ProtezioneCivileFvg(unittest.TestCase):
         self.assertEqual(self.asked, ['/stations', '/measures/latest'])
         self.assertEqual(stations['FVG558']['QUOTA'], 91.0)
         self.assertEqual(readings['TEMP']['FVG558'], [('202611180800', 9.4)])
+
+    def test_mappa_vuota_non_salvata(self):
+        # /stations risponde ma i sensori no (la rete che cade, un 429): salvata, la mappa vuota fermerebbe
+        # PC_FVG per sempre. Non si salva e il giro dopo la ricostruisce
+        cache = os.path.join(self.folder, 'PC_FVG', 'sensors_map.json')
+        latest = [self.measure('2026-11-18 07:00:00', 9.4)]
+        with self.api(latest, broken={'/stations/558/sensors'}), \
+                contextlib.redirect_stdout(io.StringIO()) as output:
+            _, readings, _ = dati_pc.download_fvg()['PC_FVG']
+        self.assertEqual(readings, {})
+        self.assertIn('[PC_FVG] ERRORE: ', output.getvalue())
+        self.assertFalse(os.path.exists(cache))
+        with self.api(latest):
+            _, readings, _ = dati_pc.download_fvg()['PC_FVG']
+        self.assertEqual(readings['TEMP']['FVG558'], [('202611180800', 9.4)])
+
+    def test_stazioni_vuote_non_salvate(self):
+        # lo stesso per un elenco delle stazioni vuoto: con la cache dei soli sensori le quote resterebbero
+        # vuote per sempre
+        cache = os.path.join(self.folder, 'PC_FVG', 'sensors_map.json')
+        comune.save_json({'7': 'T'}, cache)
+        latest = [self.measure('2026-11-18 07:00:00', 9.4)]
+        with self.api(latest, stations=[]), contextlib.redirect_stdout(io.StringIO()) as output:
+            stations, readings, _ = dati_pc.download_fvg()['PC_FVG']
+        self.assertNotIn('QUOTA', stations['FVG558'])
+        self.assertEqual(readings['TEMP']['FVG558'], [('202611180800', 9.4)])
+        self.assertIn('[PC_FVG] ERRORE: ', output.getvalue())
+        self.assertEqual(comune.load_json(cache), {'7': 'T'})
+        with self.api(latest):
+            stations, _, _ = dati_pc.download_fvg()['PC_FVG']
+        self.assertEqual(stations['FVG558']['QUOTA'], 91.0)
 
 
 class Piemonte(unittest.TestCase):

@@ -107,6 +107,11 @@ def fvg_registry(debug=False):
                 continue
         if debug:
             print('  PC_FVG mappa sensori costruita: %d' % len(codes))
+    # una cache vuota resterebbe per sempre: PC_FVG non scriverebbe più (o resterebbe senza quote)
+    if not codes or not stations:
+        print('[PC_FVG] ERRORE: %d stazioni e %d sensori: mappa non salvata, si rifà al giro dopo'
+              % (len(stations), len(codes)))
+        return codes, altitudes
     comune.save_json({'sensori': {str(k): v for k, v in codes.items()}, 'quote': altitudes}, cache)
     return codes, altitudes
 
