@@ -26,8 +26,8 @@
 # Uscita: <out>/<REGIONE>/<STAZIONE>/<VAR>.json = {"v":2, "d0":"AAAAMMGG", "k":tipo, "u":unita',
 #         "n","x","m","h" (band) | "s","h" (sum) | "d","h" (dir)}: un elemento per giorno da d0, null = nessun
 #         dato; <out>/<REGIONE>/vars.json = {stazione: [variabili]}; <out>/index.json.
-#         Finche' la pagina legge anche la versione 1: <out>/<REGIONE>/<STAZIONE>.json con le chiavi di
-#         OUT_KEYS (pioggia, temperatura, livelli, portate).
+#         Per la Climatologia anche la versione 1: <out>/<REGIONE>/<STAZIONE>.json con le chiavi di
+#         OUT_KEYS (pioggia e temperatura).
 #
 # Uso:   python3 history.py [--out DIR] [--cache DIR] [--regions VEN,LOM] [--full]
 
@@ -50,9 +50,8 @@ ER_DIR = os.path.join(BASE, 'er_storico')                     # giornalieri dall
 # giornalieri sono gia' in ER_DIR: rifarli gonfierebbe la cache
 LIVE_FROM = {'ER': '20260709', 'MAR_ER': '20260719'}
 # versione 1: variabile -> chiavi nel file della stazione (somma e ore per la pioggia; minima, massima,
-# media e ore per le altre)
-OUT_KEYS = {'PREC': ('p', 'hp'), 'TEMP': ('tn', 'tx', 'tm', 'ht'), 'LIVIDRO': ('ln', 'lx', 'lm', 'hl'),
-            'LIVLAGO': ('gn', 'gx', 'gm', 'hg'), 'PORTATA': ('qn', 'qx', 'qm', 'hq')}
+# media e ore per la temperatura)
+OUT_KEYS = {'PREC': ('p', 'hp'), 'TEMP': ('tn', 'tx', 'tm', 'ht')}
 V2_KEYS = {'band': ('n', 'x', 'm', 'h'), 'sum': ('s', 'h'), 'dir': ('d', 'h')}
 DIR_VARS = frozenset(('DVENTO', 'DVENTOMAX', 'DVENTO2', 'DVENTOMAX2', 'DVENTOMAX1S', 'DVENTOVETT',
                       'DVENTOVETT2', 'ONDEDIR', 'CORRENTEDIR'))

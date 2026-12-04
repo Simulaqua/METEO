@@ -56,6 +56,13 @@ class HistoryBase(unittest.TestCase):
         with open(os.path.join(self.out, region, scode + '.json'), encoding='utf-8') as f:
             return json.load(f)
 
+    def has_v1(self, region, scode):
+        return os.path.exists(os.path.join(self.out, region, scode + '.json'))
+
+    def v2(self, region, scode, var):
+        with open(os.path.join(self.out, region, scode, var + '.json'), encoding='utf-8') as f:
+            return json.load(f)
+
 
 class AggregatesTest(HistoryBase):
     def test_prec_sum_and_hours(self):
@@ -158,9 +165,9 @@ class LevelsAndDischargeTest(HistoryBase):
         write_day(self.parse('LOM'), 'LIVIDRO', '20200101', {'A': (ist, [1.234, 1.236, 1.5])}, 'VALORE')
         days, _ = self.run_region('LOM')
         self.assertEqual(days['20200101']['A']['LIVIDRO'], [1.23, 1.5, 1.37, 2])
-        s = self.station('LOM', 'A')
-        self.assertEqual((s['ln'], s['lx'], s['lm'], s['hl']), ([1.23], [1.5], [1.37], [2]))
-        self.assertNotIn('p', s)
+        s = self.v2('LOM', 'A', 'LIVIDRO')
+        self.assertEqual((s['n'], s['x'], s['m'], s['h']), ([1.23], [1.5], [1.37], [2]))
+        self.assertFalse(self.has_v1('LOM', 'A'))            # la versione 1 e' solo per la Climatologia
 
     def test_discharge_three_decimals_and_negative(self):
         # tre decimali per i torrenti quasi asciutti; alla foce la marea fa risalire l'acqua: negativa e' vera
@@ -170,13 +177,16 @@ class LevelsAndDischargeTest(HistoryBase):
         days, _ = self.run_region('PC_FVG')
         self.assertEqual(days['20200101']['A']['PORTATA'], [0.012, 0.014, 0.013, 2])
         self.assertEqual(days['20200101']['B']['PORTATA'], [-5.9, 39.7, 16.9, 2])
-        self.assertEqual(self.station('PC_FVG', 'B')['qn'], [-5.9])
+        self.assertEqual(self.v2('PC_FVG', 'B', 'PORTATA')['n'], [-5.9])
 
-    def test_lake_level_keys(self):
-        write_day(self.parse('LAGHI'), 'LIVLAGO', '20200101', {'Garda': (ts_list('20200101', [0]), [0.6])}, 'VALORE')
+    def test_lake_level(self):
+        garda = {'Garda': (ts_list('20200101', [0]), [0.6])}
+        write_day(self.parse('LAGHI'), 'LIVLAGO', '20200101', garda, 'VALORE', unit='m')
         self.run_region('LAGHI')
-        self.assertEqual(self.station('LAGHI', 'Garda'),
-                         {'v': 1, 'd0': '20200101', 'gn': [0.6], 'gx': [0.6], 'gm': [0.6], 'hg': [1]})
+        self.assertEqual(self.v2('LAGHI', 'Garda', 'LIVLAGO'),
+                         {'v': 2, 'd0': '20200101', 'k': 'band', 'u': 'm', 'n': [0.6], 'x': [0.6], 'm': [0.6],
+                          'h': [1]})
+        self.assertFalse(self.has_v1('LAGHI', 'Garda'))
 
     def test_region_with_only_levels_is_found(self):
         write_day(self.parse('PC_PO'), 'LIVIDRO', '20200101', {'A': (ts_list('20200101', [0]), [2.0])}, 'VALORE')
@@ -187,8 +197,8 @@ class LevelsAndDischargeTest(HistoryBase):
         write_day(ven, 'LIVIDRO', '20220506', {'A': (ts_list('20220506', [0, 1]), [0.5, 0.7])}, 'VM')
         write_day(ven, 'LIVIDRO', '20220508', {'A': (ts_list('20220508', [0]), [0.9])}, 'VM')
         self.run_region('VEN')
-        s = self.station('VEN', 'A')
-        self.assertEqual((s['d0'], s['lm'], s['hl']), ('20220506', [0.6, None, 0.9], [2, None, 1]))
+        s = self.v2('VEN', 'A', 'LIVIDRO')
+        self.assertEqual((s['d0'], s['m'], s['h']), ('20220506', [0.6, None, 0.9], [2, None, 1]))
 
     def test_er_readings_before_the_live_download_skipped(self):
         for day in ('20200101', history.LIVE_FROM['ER']):
@@ -293,10 +303,6 @@ class CacheAndOutputTest(HistoryBase):
 class AllVariablesTest(HistoryBase):
     """Ogni grandezza dell'archivio: tipo secondo variabile e unita', un file per stazione e variabile."""
 
-    def v2(self, region, scode, var):
-        with open(os.path.join(self.out, region, scode, var + '.json'), encoding='utf-8') as f:
-            return json.load(f)
-
     def test_sums_in_hours_and_energy(self):
         p = self.parse('BZ')
         sec = ts_list('20200101', [10], range(0, 60, 10))                   # 6 x 600 s = un'ora di sole
@@ -368,7 +374,6 @@ class ArpavDailyTest(HistoryBase):
     def run_ven(self):
         days, _, meta = history.process_region('VEN', self.cache)
         history.write_region('VEN', days, self.out, history.arpav_series(self.cache), meta)
-        return self.station('VEN', '270')
 
     def test_arpav_before_archive_and_wins_on_overlap(self):
         self.write_arpav('LIVIDRO', 2019, {'300005668': (270, {
@@ -379,12 +384,15 @@ class ArpavDailyTest(HistoryBase):
         two_hours = (ts_list('20200101', [0, 1]), [-6.5, -6.3])
         write_day(self.parse('VEN'), 'LIVIDRO', '20191231', {'270': full_day}, 'VM')
         write_day(self.parse('VEN'), 'LIVIDRO', '20200101', {'270': two_hours}, 'VM')
-        s = self.run_ven()
-        self.assertEqual(s['d0'], '20191230')
-        self.assertEqual(s['ln'], [-7.5, -7.2, -6.5])              # il 31 vale ARPAV, anche con 24 ore nostre
-        self.assertEqual(s['lm'], [-7.4, -7.1, -6.4])
-        self.assertEqual(s['hl'], [24, 24, 2])
-        self.assertEqual((s['p'], s['hp']), ([4.2, None, None], [24, None, None]))   # -999 scartato
+        self.run_ven()
+        level = self.v2('VEN', '270', 'LIVIDRO')
+        self.assertEqual(level['d0'], '20191230')
+        self.assertEqual(level['n'], [-7.5, -7.2, -6.5])           # il 31 vale ARPAV, anche con 24 ore nostre
+        self.assertEqual(level['m'], [-7.4, -7.1, -6.4])
+        self.assertEqual(level['h'], [24, 24, 2])
+        s = self.station('VEN', '270')                                # la pioggia -999 non c'e'
+        self.assertEqual((s['d0'], s['p'], s['hp']), ('20191230', [4.2, None, None], [24, None, None]))
+        self.assertNotIn('ln', s)
 
     def test_sensor_with_more_days_wins(self):
         self.write_arpav('PORTATA', 2019, {
@@ -392,8 +400,9 @@ class ArpavDailyTest(HistoryBase):
             'b': (270, {'2019-12-30': {'MINIMO': 10, 'MEDIO': 20, 'MASSIMO': 30},
                         '2019-12-31': {'MINIMO': 11, 'MEDIO': 21, 'MASSIMO': 31}})})
         write_day(self.parse('VEN'), 'PORTATA', '20200101', {'270': (ts_list('20200101', [0]), [5.0])}, 'VM')
-        s = self.run_ven()
-        self.assertEqual((s['d0'], s['qm'], s['hq']), ('20191230', [20.0, 21.0, 5.0], [24, 24, 1]))
+        self.run_ven()
+        q = self.v2('VEN', '270', 'PORTATA')
+        self.assertEqual((q['d0'], q['m'], q['h']), ('20191230', [20.0, 21.0, 5.0], [24, 24, 1]))
 
     def test_rebuilt_only_when_files_change(self):
         self.write_arpav('TEMP', 2019, {'x': (270, {'2019-12-31': {'MINIMO': 1, 'MEDIO': 2, 'MASSIMO': 3}})})
