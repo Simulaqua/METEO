@@ -107,6 +107,18 @@ class Piemonte(unittest.TestCase):
         self.assertEqual(pc_pie, {'PIE001': {'zero': 205.123}})
         self.assertEqual(sorted(po_stations), ['PIE001'])
 
+    def test_zeri_di_tutti_gli_idrometri(self):
+        # un idrometro senza letture nella finestra (muto da 7 ore) tiene il suo zero: senza, il sito mostrerebbe il
+        # livello relativo in m invece della quota
+        registry = [self.station('001', 'PO', 205.123), self.station('002', 'DORA', '210.5'),
+                    self.station('003', '-', None)]
+        records = [self.level('001', 1.2),
+                   {'station_code': '003', 'date': '2026-11-04T10:00:00+01:00', 'air_temperature': 5.0}]
+        (pie, pc_pie), _ = self.run_pie(registry, records)
+        expected = {'PIE001': {'zero': 205.123}, 'PIE002': {'zero': 210.5}}
+        self.assertEqual(pie, expected)
+        self.assertEqual(pc_pie, expected)
+
 
 if __name__ == '__main__':
     unittest.main()
