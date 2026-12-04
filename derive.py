@@ -82,12 +82,17 @@ def put(out, name, ist, val):
     if val is not None:
         out.setdefault(name, {})[ist] = val
 
+def _wind_factor(units):
+    ''' Fattore per avere il vento in m/s: OSMER (FVG) lo da' in km/h. '''
+    return 1 / 3.6 if (units or {}).get('VVENTO') == 'km/h' else 1.0
+
 # --- Grandezze derivate istantanee: per istante, dove esistono gli input concomitanti
-def _derive_instant(per_var, meta, region):
+def _derive_instant(per_var, meta, region, units):
     out = {}
     T  = per_var.get('TEMP', {}); RH = per_var.get('UMID', {})
     WS = per_var.get('VVENTO', {}); WD = per_var.get('DVENTO', {}); P = per_var.get('PRESS', {})
     alt = _first_number(meta, ALT_KEYS)
+    to_ms = _wind_factor(units)
 
     # punto di rugiada (Magnus) e VPD: servono T + RH
     for ist in T:
@@ -103,7 +108,7 @@ def _derive_instant(per_var, meta, region):
         ws = to_float(WS.get(ist))
         if ws is not None:
             e = (rh / 100.0) * 6.105 * math.exp(17.27 * t / (237.7 + t))   # hPa
-            put(out, 'TAPP', ist, round(t + 0.33 * e - 0.70 * ws - 4.00, 1))
+            put(out, 'TAPP', ist, round(t + 0.33 * e - 0.70 * ws * to_ms - 4.00, 1))
         # umidita' specifica: T + RH + P (della quota: quella gia' ridotta darebbe valori bassi in montagna)
         p = to_float(P.get(ist))
         if p is not None and region in SEA_LEVEL_PRESS and alt is not None:
@@ -130,6 +135,7 @@ def _derive_instant(per_var, meta, region):
         ws = to_float(WS[ist]); wd = to_float(WD.get(ist))
         if ws is None or wd is None:
             continue
+        ws *= to_ms
         th = math.radians(wd)
         put(out, 'UWND', ist, round(-ws * math.sin(th), 2))
         put(out, 'VWND', ist, round(-ws * math.cos(th), 2))
@@ -280,8 +286,8 @@ def _daily_temp(per_var):
 def daily_et0(per_var, meta, region='', units=None):
     ''' {'ET0': {giorno + '1200': mm}}: Penman-Monteith dove ci sono tutti gli input (T, umidita',
         radiazione, vento), altrimenti Hargreaves (sola temperatura). Anche da sola, per la serie a 30
-        giorni che non ha le altre derivate. units = unita' della regione: la radiazione di OSMER (FVG) e'
-        l'energia dell'ora in kJ/m², non W/m². '''
+        giorni che non ha le altre derivate. units = unita' della regione: OSMER (FVG) da' la radiazione
+        come energia dell'ora in kJ/m², non W/m², e il vento in km/h. '''
     out = {}
     lat, z = _first_number(meta, LAT_KEYS), _first_number(meta, ALT_KEYS)
     if lat is None:
@@ -291,6 +297,7 @@ def daily_et0(per_var, meta, region='', units=None):
     Wd = _daily_agg(per_var, 'VVENTO')
     Pd = _daily_agg(per_var, 'PRESS') if region not in SEA_LEVEL_PRESS else {}
     to_mj = 0.024 if (units or {}).get('RADSOL') == 'KJ/m^2' else 0.0864     # media dell'ora -> MJ/m2/giorno
+    to_ms = _wind_factor(units)
     for day, a in _daily_temp(per_var):
         tmin, tmax, tmean = a[0], a[1], a[2] / a[3]
         doy = datetime.datetime.strptime(day, '%Y%m%d').timetuple().tm_yday
@@ -301,7 +308,7 @@ def daily_et0(per_var, meta, region='', units=None):
             zz = z if z is not None else 0.0
             rh = rh_a[2] / rh_a[3]
             rs_mj = (ra_a[2] / ra_a[3]) * to_mj
-            u2 = (w_a[2] / w_a[3]) * 0.748
+            u2 = (w_a[2] / w_a[3]) * to_ms * 0.748
             p_a = Pd.get(day)
             p_kpa = (p_a[2] / p_a[3]) / 10.0 if p_a else 101.3 * ((293 - 0.0065 * zz) / 293) ** 5.26
             et0 = _et0_penman(tmin, tmax, tmean, rh, rs_mj, u2, p_kpa, lat, doy, zz)
@@ -315,9 +322,9 @@ def daily_et0(per_var, meta, region='', units=None):
 def derive_station(per_var, meta, region='', units=None):
     ''' Ritorna {sigla_derivata: {istante: valore}} da unire a per_var. Calcola solo dove esistono
         gli input; non tocca l'archivio. region e units (le unita' della regione) servono dove le fonti
-        misurano in modo diverso (pressione gia' ridotta, radiazione in kJ/m²). '''
+        misurano in modo diverso (pressione gia' ridotta, radiazione in kJ/m², vento in km/h). '''
     out = {}
-    out.update(_derive_instant(per_var, meta or {}, region))
+    out.update(_derive_instant(per_var, meta or {}, region, units))
     out.update(_derive_airquality(per_var))
     out.update(_derive_accumulations(per_var, meta or {}, region, units))
     return out

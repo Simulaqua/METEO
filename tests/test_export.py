@@ -493,6 +493,25 @@ class TestDerivate(unittest.TestCase):
         et_k = derive.daily_et0(kilo, meta, 'FVG', {'RADSOL': 'KJ/m^2'})['ET0']['202611181200']
         self.assertAlmostEqual(et_k, et_w, places=2)
 
+    def test_vento_in_km_h(self):
+        # OSMER (FVG) da' il vento in km/h: 20 km/h sono 5,56 m/s, non 20 (la percepita usciva -5,2 °C)
+        t = '202611190800'
+        per_var = {'TEMP': {t: '10'}, 'UMID': {t: '70'}, 'VVENTO': {t: '20'}, 'DVENTO': {t: '270'}}
+        fvg = derive.derive_station(per_var, {}, 'FVG', {'VVENTO': 'km/h'})
+        self.assertEqual((fvg['TAPP'][t], fvg['UWND'][t]), (4.9, 5.56))
+        ms = derive.derive_station(dict(per_var, VVENTO={t: 20 / 3.6}), {}, 'LIG', {'VVENTO': 'm/s'})
+        self.assertEqual((ms['TAPP'][t], ms['UWND'][t]), (4.9, 5.56))
+
+    def test_et0_vento_in_km_h(self):
+        hours = 24
+        base = {'TEMP': self.day([8 + 6 * math.sin(math.pi * h / hours) for h in range(hours)]),
+                'UMID': self.day([70.0] * hours),
+                'RADSOL': self.day([max(0.0, 400 * math.sin(math.pi * (h - 6) / 12)) for h in range(hours)])}
+        meta = {'LAT': 46.0, 'QUOTA': 100}
+        ms = derive.daily_et0(dict(base, VVENTO=self.day([2.0] * hours)), meta, 'FVG', {'VVENTO': 'm/s'})
+        kmh = derive.daily_et0(dict(base, VVENTO=self.day([7.2] * hours)), meta, 'FVG', {'VVENTO': 'km/h'})
+        self.assertAlmostEqual(kmh['ET0']['202611181200'], ms['ET0']['202611181200'], places=2)
+
     def test_et0_pressione_gia_al_livello_mare(self):
         # a 1470 m la pressione alla stazione e' ~850 hPa: quella ridotta (1000) non va nella costante
         # psicrometrica
