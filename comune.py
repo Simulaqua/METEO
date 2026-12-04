@@ -61,9 +61,10 @@ def value_key(region):
     return 'VM' if region == 'VEN' else 'VALORE'
 
 
-def save_json(data, path, sort_keys=False):
+def save_json(data, path, sort_keys=False, sync=True):
     """Scrittura atomica: .tmp, fsync, rename. Il pid nel nome del .tmp evita che due processi
-    sullo stesso file (recover.py e uno scarico) si mescolino."""
+    sullo stesso file (recover.py e uno scarico) si mescolino. sync=False per i file che il giro dopo
+    riscrive comunque: dopo un blackout si rifanno, non serve aspettare il disco."""
     folder = os.path.dirname(path)
     if folder:
         os.makedirs(folder, exist_ok=True)
@@ -71,8 +72,9 @@ def save_json(data, path, sort_keys=False):
     with open(tmp, 'w', encoding='utf-8') as fp:
         # dumps e non dump: solo dumps usa il codificatore in C, dieci volte più veloce (stesso testo)
         fp.write(json.dumps(data, ensure_ascii=False, separators=(',', ':'), sort_keys=sort_keys))
-        fp.flush()
-        os.fsync(fp.fileno())
+        if sync:
+            fp.flush()
+            os.fsync(fp.fileno())
     os.replace(tmp, path)
 
 

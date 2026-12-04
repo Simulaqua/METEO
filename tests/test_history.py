@@ -119,6 +119,17 @@ class AggregatesTest(HistoryBase):
         c = self.v2('FVG', 'A', 'CLOUDINESS')
         self.assertEqual((c['n'], c['x'], c['m'], c['h']), ([3.0], [5.0], [4.0], [2]))
 
+    def test_outputs_without_fsync_cache_with(self):
+        # i file dello Storico si riscrivono ogni notte: non si aspetta il disco; per la cache si'
+        write_day(self.parse('LOM'), 'TEMP', '20200101', {'A': (ts_list('20200101', [0, 1]), [1.0, 2.0])},
+                  'VALORE')
+        with mock.patch.object(os, 'fsync') as fsync:
+            days, _, meta = history.process_region('LOM', self.cache)
+            cache = fsync.call_count
+            history.write_region('LOM', days, self.out, meta=meta)
+        self.assertEqual((cache > 0, fsync.call_count), (True, cache))
+        self.assertEqual(self.v2('LOM', 'A', 'TEMP')['m'], [1.5])
+
     def test_station_day_without_data_is_null(self):
         p = self.parse('LOM')
         write_day(p, 'PREC', '20200101', {'A': (ts_list('20200101', [0]), [1.0])}, 'VALORE')

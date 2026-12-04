@@ -441,7 +441,7 @@ def write_region(region, days, out_dir, daily=None, meta=None):
             cols = columns(d0, d_last, by_day, len(V2_KEYS[kind]))
             obj = {'v': 2, 'd0': d0, 'k': kind, 'u': unit}
             obj.update(zip(V2_KEYS[kind], cols))
-            comune.save_json(obj, os.path.join(sdir, var + '.json'))
+            comune.save_json(obj, os.path.join(sdir, var + '.json'), sync=False)
             firsts.append(d0)
             if var in OUT_KEYS and len(OUT_KEYS[var]) == len(cols):
                 v1[var] = (d0, by_day)
@@ -454,7 +454,7 @@ def write_region(region, days, out_dir, daily=None, meta=None):
             obj = {'v': 1, 'd0': d0}
             for var, (_, by_day) in v1.items():
                 obj.update(zip(OUT_KEYS[var], columns(d0, d_last, by_day, len(OUT_KEYS[var]))))
-            comune.save_json(obj, os.path.join(rdir, name + '.json'))
+            comune.save_json(obj, os.path.join(rdir, name + '.json'), sync=False)
             keep.add(name + '.json')
     for fn in os.listdir(rdir):                                # via le stazioni sparite
         p = os.path.join(rdir, fn)
@@ -463,7 +463,7 @@ def write_region(region, days, out_dir, daily=None, meta=None):
                 shutil.rmtree(p)
         elif fn not in keep:
             os.remove(p)
-    comune.save_json(index, os.path.join(rdir, 'vars.json'), sort_keys=True)
+    comune.save_json(index, os.path.join(rdir, 'vars.json'), sort_keys=True, sync=False)
     return len(index), min(firsts) if firsts else None, d_last
 
 def main():
@@ -493,7 +493,7 @@ def main():
         print('%-8s %4d stazioni, giorni %s..%s (%d elaborati ora)' % (region, ns, d_first, d_last, n_new))
         if ns:
             index['regions'][region] = {'stations': ns, 'from': d_first, 'to': d_last}
-    comune.save_json(index, os.path.join(a.out, 'index.json'))
+    comune.save_json(index, os.path.join(a.out, 'index.json'), sync=False)
     print('Fatto in %.0fs -> %s' % (time.time() - t0, a.out))
 
 if __name__ == '__main__':

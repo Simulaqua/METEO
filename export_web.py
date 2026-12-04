@@ -202,7 +202,7 @@ def export_region(region, parse_dir, out_dir, days, coords, series_subdir, serie
 
     zeros = comune.load_json(os.path.join(os.path.dirname(parse_dir), 'zero_idrometrici.json'))
     on_map = write_map(region, data, station_meta, zeros, coords, out_dir)
-    comune.save_json(units, os.path.join(out_dir, 'units.json'))
+    comune.save_json(units, os.path.join(out_dir, 'units.json'), sync=False)
     write_snapshots(data, on_map, units, out_dir)
     if region.startswith('AQ_'):
         write_pm10_year(region, parse_dir, out_dir)
@@ -443,7 +443,7 @@ def write_map(region, data, station_meta, zeros, coords, out_dir):
     # copia vecchia, o l'ora fra mezzanotte e l'una d'estate, quando il giorno solare e' ancora quello prima)
     comune.save_json({'type': 'FeatureCollection', 'name': region,
                       'ieri': (now.date() - datetime.timedelta(days=1)).isoformat(), 'features': features},
-                     os.path.join(out_dir, 'stations.geojson'))
+                     os.path.join(out_dir, 'stations.geojson'), sync=False)
     print('Stations on map (with lat/lon): ' + str(len(features)))
     if no_coord:
         print('Stazioni senza coordinate, non in mappa: ' + str(len(no_coord)) + ' (' +
@@ -702,7 +702,7 @@ def write_snapshots(data, scodes, units, out_dir):
                 series[scode] = values
         if series:
             comune.save_json({'t': epochs, 'u': units.get(var, ''), 's': series},
-                             os.path.join(snap_dir, var + '.json'))
+                             os.path.join(snap_dir, var + '.json'), sync=False)
             written.add(var + '.json')
     # il file di una variabile che la regione non ha più resterebbe: il cursore mostrerebbe dati vecchi
     if os.path.isdir(snap_dir):

@@ -678,6 +678,22 @@ class TestScrittura(unittest.TestCase):
             with open(os.path.join(folder, 'A.csv'), encoding='utf-8') as fp:
                 self.assertEqual(fp.read(), before)
 
+    def test_file_rifatti_senza_fsync(self):
+        # mappa, unita' e fotogrammi si riscrivono al giro dopo: non si aspetta il disco. Si aspetta per le
+        # impronte dell'export e il PM10 dell'anno, che non si rifanno da soli
+        with tempfile.TemporaryDirectory() as folder:
+            parse_dir = os.path.join(folder, 'LIG', 'data-parsed')
+            write_json(os.path.join(parse_dir, 'stazioni.json'), {'S': station(44.4, 8.9)})
+            write_json(os.path.join(parse_dir, 'TEMP', 'TEMP-20261119.json'),
+                       {'S': {'UM': '°C', 'MISURE': {'ISTANTE': ['202611190800'], 'VALORE': [8.0]}}})
+            out_dir = os.path.join(folder, 'site', 'LIG')
+            with mock.patch.object(comune, 'now_solar', return_value=datetime.datetime(2026, 11, 19, 9)), \
+                    mock.patch.object(os, 'fsync') as fsync, mock.patch('sys.stdout'):
+                ew.export_region('LIG', parse_dir, out_dir, 7, {}, 'series', False)
+            written = sorted(os.listdir(out_dir)) + sorted(os.listdir(os.path.join(out_dir, 'snap')))
+        self.assertEqual(written, ['series', 'snap', 'stations.geojson', 'units.json', 'TEMP.json'])
+        self.assertEqual(fsync.call_count, 0)
+
 
 class TestFinestra(unittest.TestCase):
 
