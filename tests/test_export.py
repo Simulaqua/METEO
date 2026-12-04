@@ -211,6 +211,12 @@ class TestMappa(unittest.TestCase):
         self.assertEqual([feature['properties']['scode'] for feature in json.loads(text)['features']], ['S4'])
         self.assertEqual(series, ['S1.csv', 'S2.csv', 'S3.csv', 'S4.csv'])     # tutte esportate, in mappa solo S4
 
+    def test_quota_della_protezione_civile_fvg(self):
+        # l'anagrafica di PC_FVG ha la quota in QUOTA, come VEN e LOM: serve alla scheda e alle derivate
+        meta = {'NOME': 'Prova', 'LAT': 46.1, 'LON': 13.2, 'QUOTA': '512.4'}
+        self.assertEqual(ew.station_place('PC_FVG', meta), {'quota': 512})
+        self.assertEqual(ew.derive_meta('PC_FVG', {'S1': {}}, {'S1': meta}, {})['S1']['QUOTA'], 512.4)
+
     def test_umidita_sempre_a_zero(self):
         # drop_zero_glitches toglie le letture UMID=0, impossibili all'aperto: alla stazione con l'umidita' sempre a
         # zero restava una serie vuota, max() cadeva e l'export si fermava senza le regioni dopo (LAGHI viene dopo LIG)
