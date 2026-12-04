@@ -104,6 +104,24 @@ class TestSerie30(unittest.TestCase):
         self.assertEqual(days, ['2026-11-03T12:00', '2026-11-04T12:00'])
         self.assertTrue(all(float(r[k]) > 0 for r in rows[1:] if r[k]))
 
+    def test_et0_trentino_e_friuli(self):
+        # la latitudine di TN sta in 'latitudine', quella di FVG in stazioni_coords.csv: senza, niente ET0 e
+        # quindi niente bilancio idrico nella scheda
+        temp = {'TEMP': [(day + '%02d00' % h, 10.0 + h / 2.0) for day in ('20261103', '20261104') for h in range(24)]}
+        archive = {'TN': {'T1': ({'nome': 'Prova', 'latitudine': '46.0', 'longitudine': '11.1', 'quota': '500'},
+                                 temp)},
+                   'FVG': {'101': ({'station_name': 'Prova', 'station_altitude': '136'}, temp)}}
+        for args in ((), ('--days', '30', '--series-dir', 'series30', '--series-only')):
+            with tempfile.TemporaryDirectory() as folder:
+                os.makedirs(os.path.join(folder, 'FVG'))
+                with open(os.path.join(folder, 'FVG', 'stazioni_coords.csv'), 'w', encoding='utf-8') as fp:
+                    fp.write('scode,lat,lon,nome,match\n101,45.97707,13.59432,Prova,sigla\n')
+                rete.check(export(folder, archive, args=args))
+                for region, scode in (('TN', 'T1'), ('FVG', '101')):
+                    path = os.path.join(folder, 'site', region, args[3] if args else 'series', scode + '.csv')
+                    with open(path, encoding='utf-8') as fp:
+                        self.assertIn('ET0', fp.readline().rstrip('\n').split(','), (region, args))
+
 
 class TestPm10Anno(unittest.TestCase):
 

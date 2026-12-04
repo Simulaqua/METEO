@@ -169,11 +169,12 @@ def export_region(region, parse_dir, out_dir, days, coords, series_subdir, serie
             if not data[scode]:
                 del data[scode]
 
+    meta = derive_meta(region, data, station_meta, coords)
     if not series_only:
-        add_derived(data, units, station_meta, region)
+        add_derived(data, units, meta, region)
         drop_extra_prec(data, cutoff)
     else:
-        add_et0(data, station_meta, region, units)
+        add_et0(data, meta, region, units)
 
     series_dir = os.path.join(out_dir, series_subdir)
     os.makedirs(series_dir, exist_ok=True)
@@ -305,6 +306,26 @@ def read_file(path, var, value_key, var_cutoff, plausible, data, units, station_
                 data.setdefault(scode, {}).setdefault(var, {})[moment] = value
         if scode not in station_meta:
             station_meta[scode] = record.get('STAZIONE', {})
+
+
+def derive_meta(region, data, station_meta, coords):
+    """{scode: anagrafica} delle stazioni di data per derive.py, con latitudine e quota sotto LAT e QUOTA
+    (ET0, pressione al livello del mare): presi dai campi della regione, la latitudine di FVG da coords."""
+    lat_field = STATION_FIELDS.get(region, ('NOME', 'LAT', 'LON'))[1]
+    out = {}
+    for scode in data:
+        meta = station_meta.get(scode)
+        meta = dict(meta) if isinstance(meta, dict) else {}
+        lat = coordinate(meta.get(lat_field))
+        if lat is None and scode in coords:
+            lat = coords[scode][0]
+        quota = coordinate(meta.get(ALT_FIELDS.get(region)))
+        if lat is not None:
+            meta['LAT'] = lat
+        if quota is not None:
+            meta['QUOTA'] = quota
+        out[scode] = meta
+    return out
 
 
 def add_et0(data, station_meta, region, units):
