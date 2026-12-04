@@ -119,26 +119,30 @@ NETWORK_ERRORS = (requests.ConnectionError, requests.Timeout, requests.exception
 
 
 class Fetcher:
-    """Scarica i file di stazione di un giro. Un file che non arriva dà una riga SKIP e il giro va avanti;
-    dopo MAX_ERRORS errori di rete di fila il server non risponde più e il giro si ferma, invece di aspettare
-    il timeout di ogni stazione. Ogni risposta, anche un 404, azzera il conto."""
+    """Scarica i file di stazione di un giro. Un file che non arriva dà una riga SKIP e il giro va avanti.
+    Dopo MAX_ERRORS errori di rete di fila il server non risponde più: lo scarico si ferma, invece di
+    aspettare il timeout di ogni stazione, e il giro fonde i file arrivati. Ogni risposta, anche un 404,
+    azzera il conto."""
     MAX_ERRORS = 5
 
     def __init__(self):
         self.errors = 0
 
     def fetch(self, url, path, timeout=30):
-        """Salva in path il file di url e restituisce path; None, con una riga SKIP, se non arriva."""
+        """Salva in path il file di url e restituisce path; None se non arriva o se lo scarico è fermo."""
+        if self.errors >= self.MAX_ERRORS:
+            return None
         try:
             r = get(url, timeout=timeout)
             self.errors = 0
             r.raise_for_status()
         except NETWORK_ERRORS as error:
             self.errors += 1
-            if self.errors >= self.MAX_ERRORS:
-                sys.exit('Error downloading %s: %s (%d errori di rete di fila: giro fermato)'
-                         % (url, error, self.errors))
-            print('SKIP %s (%s)' % (os.path.basename(path), error))
+            if self.errors < self.MAX_ERRORS:
+                print('SKIP %s (%s)' % (os.path.basename(path), error))
+            else:
+                print('Error downloading %s: %s (%d errori di rete di fila: scarico fermato)'
+                      % (url, error, self.errors))
             return None
         except requests.RequestException as error:
             print('SKIP %s (%s)' % (os.path.basename(path), error))

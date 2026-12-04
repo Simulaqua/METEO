@@ -1,7 +1,7 @@
 # Prove degli scarichi a stazioni (Veneto, FVG, Trentino, Alto Adige, Lombardia), dell'aria e degli attrezzi
 # di comune.py che usano, senza rete: le risposte sono finte e le cartelle temporanee.
 #   /usr/bin/python3 -m unittest tests.test_scarico_reti -v
-import contextlib, datetime, gzip, importlib.util, io, json, os, sys, tempfile, time, unittest
+import contextlib, datetime, gzip, importlib.util, io, json, os, sys, tempfile, time, types, unittest
 from unittest import mock
 
 import requests
@@ -153,7 +153,7 @@ class TestStazionePersa(unittest.TestCase):
         self.assertIn('SKIP 20', output)
 
 
-CODES = ['S%d' % number for number in range(1, 13)]
+CODES = ['S%02d' % number for number in range(1, 13)]           # FVG li chiede in ordine di testo
 TN_NS = 'http://www.meteotrentino.it/'
 VEN_LIST_FIELDS = ('IDSTAZ', 'NOME', 'X', 'Y', 'QUOTA', 'TIPOSTAZ', 'COMUNE', 'PROVINCIA', 'LINKSTAZ')
 
@@ -179,15 +179,27 @@ def ven_page(url):
         return answer('non trovato', 404)
 
 
-class TestServerAppeso(unittest.TestCase):
-    """Un server che non risponde più: dopo 5 errori di rete di fila il giro si ferma, come una volta al primo
-    timeout, invece di aspettare 30 s per ognuna delle ~200 stazioni. Un 404 resta lo SKIP della sua stazione
-    e ogni risposta del server azzera il conto."""
+def ven_today(code):
+    return ven_station(code, '202611050630', {'TEMP': [('202611050100', '9.5')]})
 
-    def download(self, name, page, station_answers):
-        """download dello script name: page(url) dà la pagina principale o gli elenchi, il file della stazione
-        numero i risponde station_answers[i] (un'eccezione si solleva). Le stazioni chieste e il messaggio di
-        uscita del giro fermato (None se va fino in fondo)."""
+
+# script -> pagina principale o elenchi (None per un file di stazione), file di una stazione con la TEMP del
+# 2026-11-05, argomenti di parse dopo il prefisso del giro
+SOURCES = {'dati_fvg.py': (fvg_page, lambda code: FVG_STATION % (code, code), ()),
+           'dati_trentino.py': (tn_page, lambda code: TN_STATION, ()),
+           'dati_veneto.py': (ven_page, ven_today, (['2026', '11', '05'],))}
+
+
+class TestServerAppeso(unittest.TestCase):
+    """Un server che non risponde più: dopo 5 errori di rete di fila lo scarico si ferma, invece di aspettare
+    il timeout di ognuna delle ~200 stazioni, e il giro fonde le stazioni arrivate. Un 404 resta lo SKIP della
+    sua stazione e ogni risposta del server azzera il conto."""
+
+    def run_source(self, name, station_answers):
+        """download e parse dello script name (SOURCES): il file della stazione numero i risponde
+        station_answers[i] (un'eccezione si solleva). Le stazioni chieste, l'uscita del giro e le stazioni nel
+        file della TEMP del 2026-11-05."""
+        page, _, parse_args = SOURCES[name]
         script = load_file(name)
         asked = []
 
@@ -202,32 +214,35 @@ class TestServerAppeso(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as folder, \
                 mock.patch.object(comune, 'get', side_effect=get), \
-                contextlib.redirect_stdout(io.StringIO()):
+                contextlib.redirect_stdout(io.StringIO()) as output:
             use_folder(script, folder)
-            try:
-                script.download()
-            except SystemExit as stop:
-                return len(asked), str(stop)
-        return len(asked), None
+            script.parse(script.download(), *parse_args)
+            path = os.path.join(script.PARSE_DIR, 'TEMP', 'TEMP-20261105.json')
+            stations = sorted(read_json(path)) if os.path.exists(path) else []
+        return types.SimpleNamespace(asked=len(asked), output=output.getvalue(), stations=stations)
 
-    def check(self, name, page):
+    def check(self, name):
+        _, station, _ = SOURCES[name]
         timeout, refused = requests.Timeout('nessuna risposta'), requests.ConnectionError('rifiutata')
-        asked, stop = self.download(name, page, [timeout] * len(CODES))
-        self.assertEqual(asked, 5)
-        self.assertIn('5 errori di rete di fila', stop)
+        arrived = [answer(station(code)) for code in CODES[:6]]
+        run = self.run_source(name, arrived + [timeout] * 6)
+        self.assertEqual((run.asked, run.stations), (11, CODES[:6]))
+        self.assertIn('5 errori di rete di fila', run.output)
         # mai 5 di fila: una risposta, anche un 404, azzera il conto
-        mixed = [timeout, refused, timeout, timeout, answer('<a/>'), timeout, timeout, refused, timeout,
+        mixed = [timeout, refused, timeout, timeout, arrived[4], timeout, timeout, refused, timeout,
                  answer('non trovato', 404), timeout, timeout]
-        self.assertEqual(self.download(name, page, mixed), (len(CODES), None))
+        run = self.run_source(name, mixed)
+        self.assertEqual((run.asked, run.stations), (len(CODES), ['S05']))
+        self.assertNotIn('errori di rete di fila', run.output)
 
     def test_fvg(self):
-        self.check('dati_fvg.py', fvg_page)
+        self.check('dati_fvg.py')
 
     def test_trentino(self):
-        self.check('dati_trentino.py', tn_page)
+        self.check('dati_trentino.py')
 
     def test_veneto(self):
-        self.check('dati_veneto.py', ven_page)
+        self.check('dati_veneto.py')
 
 
 VEN_FIELDS = ('IDSTAZ', 'NOME', 'X', 'Y', 'QUOTA', 'TIPOSTAZ', 'COMUNE', 'PROVINCIA', 'ATTIVAZIONE')
