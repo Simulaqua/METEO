@@ -18,6 +18,13 @@ with open(FIXTURE, 'rb') as _fp:
 RAW = np.array(Image.open(io.BytesIO(FIXTURE_BYTES)), dtype=np.float32)
 PREC1_STEPS = (0.1, 0.5, 1, 2, 5, 10, 20, 30, 50)            # RAIN_STEPS.PREC1 di site/mappa.js
 PALETTE_HEX = ['#a9d6f2', '#6db3e6', '#3a8fd9', '#2a62c4', '#4b3fb8', '#8a2fb0', '#d0238c', '#e5412d', '#8e0b0b']
+WINDOW_N = 72                                                 # SRI: ultime 6 ore, un fotogramma ogni 5 minuti
+
+
+def render_frame(tif_bytes, lut, grid, key='SRI'):
+    ''' GeoTIFF -> PNG della griglia della mappa, come nel giro. '''
+    prod = dr.product(key)
+    return dr.render_values(dr.frame_values(tif_bytes, lut, grid, prod), prod)
 
 
 class TestGeometria(unittest.TestCase):
@@ -84,17 +91,10 @@ class TestCacheLut(unittest.TestCase):
 
 class TestFotogramma(unittest.TestCase):
 
-    def test_read_fixture(self):
-        a = dr.read_sri(FIXTURE_BYTES)
-        self.assertEqual(a.shape, (1400, 1200))
-        self.assertEqual(a.dtype, np.float32)
-        self.assertAlmostEqual(float(a.max()), 50.02, delta=0.01)
-        self.assertTrue((a == -9999).any())
-
     def test_read_garbage_raises(self):
         # il DPC puo' rispondere con una pagina d'errore al posto del GeoTIFF
         with self.assertRaises((OSError, dr.GeorefError)):
-            dr.read_sri(b'<html>errore</html>')
+            dr.read_grid(b'<html>errore</html>', 'tm')
 
     def test_georef_reject(self):
         dr.check_georef((1000.0, 1000.0, 0.0), (0.0, 0.0, 0.0, -600000.0, 650000.0, 0.0))
@@ -104,11 +104,6 @@ class TestFotogramma(unittest.TestCase):
             dr.check_georef((1000.0, 1000.0, 0.0), (0.0, 0.0, 0.0, -500000.0, 650000.0, 0.0))
         with self.assertRaises(dr.GeorefError):
             dr.check_georef(None, None)                       # tag assenti
-
-    def test_classify_edges(self):
-        v = np.array([0.0999, 0.1, 0.4999, 0.5, 49.99, 50, 120, -9999, np.nan], dtype=np.float32)
-        self.assertEqual(dr.classify(v).tolist(), [0, 1, 1, 2, 8, 9, 9, 0, 0])
-        self.assertEqual(dr.classify(v).dtype, np.uint8)
 
     def test_png_palette(self):
         cls = np.zeros((517, 773), np.uint8)
@@ -128,7 +123,7 @@ class TestFotogramma(unittest.TestCase):
     def test_render_fixture(self):
         g = dr.merc_grid()
         lut = dr.build_lut(g)
-        png = dr.render_frame(FIXTURE_BYTES, lut, g)
+        png = render_frame(FIXTURE_BYTES, lut, g)
         self.assertLess(len(png), 30 * 1024)
         im = Image.open(io.BytesIO(png))
         self.assertEqual(im.size, (773, 517))
@@ -163,7 +158,7 @@ class TestFinestra(unittest.TestCase):
         shutil.rmtree(self.out, ignore_errors=True)
 
     def test_frame_times(self):
-        ts = dr.frame_times(T_LAST * 1000)
+        ts = dr.frame_times(T_LAST * 1000, WINDOW_N)
         self.assertEqual(len(ts), 72)
         self.assertEqual(ts[-1], T_LAST)
         self.assertEqual(ts[0], T_LAST - 21300)
@@ -171,20 +166,20 @@ class TestFinestra(unittest.TestCase):
 
     def test_frame_times_floors_to_step(self):
         # un istante non allineato non deve produrre nomi di file che al DPC non esistono
-        self.assertEqual(dr.frame_times(T_LAST * 1000 + 61234)[-1], T_LAST)
+        self.assertEqual(dr.frame_times(T_LAST * 1000 + 61234, WINDOW_N)[-1], T_LAST)
 
     def test_frame_name(self):
         self.assertEqual(dr.frame_name(T_LAST), 'SRI/202610220845.png')
 
     def test_missing_order(self):
-        ts = dr.frame_times(T_LAST * 1000)
+        ts = dr.frame_times(T_LAST * 1000, WINDOW_N)
         for t in ts:
             if t not in (ts[10], ts[50]):
                 touch(os.path.join(self.out, dr.frame_name(t)))
         self.assertEqual(dr.missing_frames(self.out, ts), [ts[50], ts[10]])   # prima il piu' recente
 
     def test_prune(self):
-        ts = dr.frame_times(T_LAST * 1000)
+        ts = dr.frame_times(T_LAST * 1000, WINDOW_N)
         for name in ('SRI/202610220225.png', 'SRI/202610220845.png', 'index.json', 'LICENSE.txt', '.lut-abc.npy'):
             touch(os.path.join(self.out, name))
         self.assertEqual(dr.prune(self.out, ts), ['SRI/202610220225.png'])  # 02:25 < 02:50 = inizio finestra
@@ -192,7 +187,7 @@ class TestFinestra(unittest.TestCase):
             self.assertTrue(os.path.exists(os.path.join(self.out, name)), name)
 
     def test_manifest(self):
-        ts = dr.frame_times(T_LAST * 1000)
+        ts = dr.frame_times(T_LAST * 1000, WINDOW_N)
         present = [t for t in ts if t not in (ts[0], ts[30])]
         for t in present:
             touch(os.path.join(self.out, dr.frame_name(t)))
@@ -214,11 +209,11 @@ class TestFinestra(unittest.TestCase):
 
     def test_window_ignores_clock(self):
         # Pi senza RTC: dopo un riavvio l'orologio puo' segnare il 1970. La finestra dipende solo dall'API.
-        ts = dr.frame_times(T_LAST * 1000)
+        ts = dr.frame_times(T_LAST * 1000, WINDOW_N)
         touch(os.path.join(self.out, dr.frame_name(ts[-1])))
         for fake_now in (0, 1900000000):
             with mock.patch('time.time', return_value=fake_now):
-                self.assertEqual(dr.frame_times(T_LAST * 1000), ts)
+                self.assertEqual(dr.frame_times(T_LAST * 1000, WINDOW_N), ts)
                 self.assertEqual(dr.prune(self.out, ts), [])
                 self.assertEqual(len(dr.missing_frames(self.out, ts)), 71)
 
@@ -288,7 +283,7 @@ class TestGiro(unittest.TestCase):
         self.assertEqual(pngs(self.out)[0], 'SRI/202610220255.png')            # 02:50 ora va via
 
     def test_download_404(self):
-        ts = dr.frame_times(T_LAST * 1000)
+        ts = dr.frame_times(T_LAST * 1000, WINDOW_N)
         s = self.run_once(FakeDPC(fail=[ts[40]]))
         self.assertEqual((s['new'], s['failed'], s['missing']), (71, 1, 1))
         self.assertNotIn(dr.frame_name(ts[40]), pngs(self.out))
@@ -354,7 +349,7 @@ class TestPunti(unittest.TestCase):
     def test_points_written(self):
         self.run_once(FakeDPC())
         p = self.punti()
-        self.assertEqual(p['t'], dr.frame_times(T_LAST * 1000))
+        self.assertEqual(p['t'], dr.frame_times(T_LAST * 1000, WINDOW_N))
         self.assertEqual(sorted(p['s']), ['FUORI', 'UD'])
         want = udine_mm5()
         self.assertGreater(want, 0)
@@ -498,7 +493,7 @@ class TestRigaDiComando(unittest.TestCase):
         self.assertIn('rete irraggiungibile', out)
 
     def test_frame_errors_are_logged(self):
-        ts = dr.frame_times(T_LAST * 1000)
+        ts = dr.frame_times(T_LAST * 1000, WINDOW_N)
         rc, out = self.main(FakeDPC(fail=[ts[-1]]), '--no-push')
         self.assertEqual(rc, 0)
         self.assertIn('errori 1', out)
@@ -604,16 +599,16 @@ class TestValori(unittest.TestCase):
     def test_valori_impossibili(self):                      # 857 mm in 3 h (pixel spurio visto nel DPC) = nessun dato
         self.assertEqual(self.png_classes('CUM3', [856.8, 12.0]), [0, 5])
 
-    def test_pioggia_identica_al_rilascio1(self):
+    def test_pioggia_classe_zero_trasparente(self):
         g = dr.merc_grid()
         lut = dr.build_lut(g)
-        self.assertEqual(dr.render_frame(FIXTURE_BYTES, lut, g), dr.render_frame(FIXTURE_BYTES, lut, g, dr.product('SRI')))
-        self.assertEqual(Image.open(io.BytesIO(dr.render_frame(FIXTURE_BYTES, lut, g))).info.get('transparency'), 0)
+        png = render_frame(FIXTURE_BYTES, lut, g)
+        self.assertEqual(Image.open(io.BytesIO(png)).info.get('transparency'), 0)
 
     def test_frame_cum_e_temp(self):
         g = dr.merc_grid()
         for key, tif, src in (('CUM3', CUM3_TIF, 'll01'), ('TEMP', TEMP_TIF, 'temp')):
-            png = dr.render_frame(tif, dr.build_lut(g, src), g, dr.product(key))
+            png = render_frame(tif, dr.build_lut(g, src), g, key)
             self.assertEqual(Image.open(io.BytesIO(png)).size, (773, 517), key)
             self.assertLess(len(png), 60 * 1024, key)
 

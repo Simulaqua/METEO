@@ -24,7 +24,6 @@ _BASE_DIR = os.path.dirname(os.path.realpath(__file__))
 
 PRODUCT = 'SRI'
 STEP_S = 300
-WINDOW_N = 72                                        # = ultime 6 ore
 SOURCE = 'Radar-DPC – Dipartimento della Protezione Civile'
 LICENSE = 'CC BY-SA 4.0'
 API = 'https://radar-api.protezionecivile.it'
@@ -230,19 +229,6 @@ def read_grid(tif_bytes, src):
     return a
 
 
-def read_sri(tif_bytes):
-    ''' GeoTIFF SRI -> array float32 (1400, 1200) in mm/h; -9999 = fuori copertura. '''
-    return read_grid(tif_bytes, 'tm')
-
-
-def classify(values):
-    ''' mm/h -> classe 0..9 come rainClass del sito (n. di soglie <= valore). NaN e sentinelle negative -> 0.
-        (np.where e non nan_to_num(nan=...), che numpy 1.16 non ha.) '''
-    v = np.asarray(values, dtype=np.float32)
-    v = np.where(np.isfinite(v), v, -1.0)
-    return np.digitize(v, PREC1_STEPS).astype(np.uint8)
-
-
 def encode_png(indices2d, colors=None):
     ''' Indici 2D -> PNG a palette: indice i = colors[i] ('' = trasparente). Se la classe 0 e' colorata,
         l'indice len(colors) e' il "nessun dato" trasparente. Default = pioggia: indice 0 trasparente. '''
@@ -301,16 +287,10 @@ def frame_values(tif_bytes, lut, grid, prod):
     return prepare(vals, prod).reshape(grid['height'], grid['width'])
 
 
-def render_frame(tif_bytes, lut, grid, prod=None):
-    ''' GeoTIFF -> PNG della griglia (default: SRI). '''
-    prod = prod or product('SRI')
-    return render_values(frame_values(tif_bytes, lut, grid, prod), prod)
-
-
 # --- finestra delle ultime 6 ore, buchi, potatura, indice ----------------------------------------------
 # Tutto parte dall'ultimo istante dichiarato dall'API, mai dall'orologio del Pi (senza RTC: dopo un riavvio
 # puo' segnare il 1970 finche' l'NTP non si sincronizza).
-def frame_times(last_ms, n=WINDOW_N, step_s=STEP_S):
+def frame_times(last_ms, n, step_s=STEP_S):
     ''' Gli n istanti (epoch s UTC, crescenti) che finiscono nell'ultimo, allineato al passo. '''
     last = int(last_ms // 1000) // step_s * step_s
     return [last - i * step_s for i in range(n - 1, -1, -1)]

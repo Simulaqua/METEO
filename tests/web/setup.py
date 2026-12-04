@@ -23,7 +23,10 @@ for f in ('test.html', 'it_tests.js', 'w.html'):
 sys.path.insert(0, ROOT)
 import dati_radar as dr
 g = dr.merc_grid()
-png = dr.render_frame(open(os.path.join(ROOT, 'tests', 'fixtures', 'SRI_202610220820.tif'), 'rb').read(), dr.build_lut(g), g)
+def render(fx, src, prod):                           # GeoTIFF dei fixture -> PNG, come nel giro
+    tif = open(os.path.join(ROOT, 'tests', 'fixtures', fx), 'rb').read()
+    return dr.render_values(dr.frame_values(tif, dr.build_lut(g, src), g, prod), prod)
+png = render('SRI_202610220820.tif', 'tm', dr.product('SRI'))
 T = 1792658700                                        # 2026-10-22 08:45 UTC: 72 fotogrammi + uno piu' recente
 for t in [T - i * 300 for i in range(71, -2, -1)]:
     open(os.path.join(DST, 'data', dr.frame_name(t)), 'wb').write(png)
@@ -32,7 +35,7 @@ for key, fx, src, times in (('VMI', 'VMI_202610221240.tif', 'tm', [T - i * 300 f
                             ('TEMP', 'TEMP_202610221200.tif', 'temp', [T - 2700 - i * 3600 for i in range(5, -1, -1)])):
     os.makedirs(os.path.join(DST, 'data', key), exist_ok=True)
     pr = dr.product(key)
-    one = dr.render_frame(open(os.path.join(ROOT, 'tests', 'fixtures', fx), 'rb').read(), dr.build_lut(g, src), g, pr)
+    one = render(fx, src, pr)
     for t in times:
         open(os.path.join(DST, 'data', dr.frame_name(t, key)), 'wb').write(one)
 # manifest vero (v2) dei dati locali, per la pagina it_prod.html (radar locale a piu' prodotti)
