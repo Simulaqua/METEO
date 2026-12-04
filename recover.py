@@ -117,6 +117,20 @@ def flush_points(parse_dir, points, station_records, um_map):
         comune.save_json(station_list, stazioni_path)
     return added
 
+# Il blocco della regione e' <REG>/.lock, lo stesso che il cron prende con flock attorno agli scarichi
+# (flock(2) in entrambi). Si prende solo mentre si scrive: un recupero e uno scarico che salvano insieme lo
+# stesso file del giorno perderebbero le letture di uno dei due.
+@contextlib.contextmanager
+def region_lock(region):
+    folder = comune.region_dir(region)
+    os.makedirs(folder, exist_ok=True)                  # con un archivio nuovo la cartella non c'e' ancora
+    with open(os.path.join(folder, '.lock'), 'a') as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(f, fcntl.LOCK_UN)
+
 # --- Fonti storiche per regione -> points, station_records, um_map
 def bz_pairs(mod):
     ''' Coppie (stazione, sensore, variabile) attive di Bolzano e unita' per (variabile, stazione). '''
@@ -258,19 +272,9 @@ def fetch_lom(mod, days, debug=False):
 
 # --- Storico lungo (--da): a blocchi in ordine di tempo, ognuno scritto e subito compresso (aperti, gli
 # anni recuperati riempirebbero il disco prima della compressione notturna, che aspetta 8 giorni). Il file
-# di avanzamento fa ripartire un giro interrotto dal primo blocco mancante. Il blocco della regione
-# (<REG>/.lock, lo stesso degli scarichi) si prende solo mentre si scrive.
+# di avanzamento fa ripartire un giro interrotto dal primo blocco mancante.
 STATE_PATH = os.path.join(comune.BASE, '.tracking', 'recover_storico.json')
 PAUSE = 0.5                                                    # secondi fra due richieste
-
-@contextlib.contextmanager
-def region_lock(region):
-    with open(os.path.join(comune.region_dir(region), '.lock'), 'a') as f:
-        fcntl.flock(f, fcntl.LOCK_EX)
-        try:
-            yield
-        finally:
-            fcntl.flock(f, fcntl.LOCK_UN)
 
 def patient(fn, *args):
     ''' fn(*args) con qualche ritentativo, sempre piu' distanziati: le fonti limitano le richieste e di
@@ -378,7 +382,8 @@ def recover_snapshot_region(region, fetcher, days, force, debug):
     print(f'[{region}] scarico lo storico ({eff_days} giorni) dalla fonte...')
     points, station_records, um_map = fetcher(mod, eff_days, debug=debug)
     n_pts = sum(len(pts) for per_scode in points.values() for pts in per_scode.values())
-    added = flush_points(mod.PARSE_DIR, points, station_records, um_map)
+    with region_lock(region):
+        added = flush_points(mod.PARSE_DIR, points, station_records, um_map)
     print(f'[{region}] punti recuperati e inseriti: {added}  (scaricati {n_pts})')
 
 def recover_ven(days, force):
@@ -393,8 +398,9 @@ def recover_ven(days, force):
     for k in range(1, days + 1):                       # da ieri all'indietro (oggi lo fa il run normale)
         d = today - datetime.timedelta(days=k)
         print(f'[VEN] recupero giorno {d} ...')
-        subprocess.run([sys.executable, mod.__file__, '-date', str(d.year), str(d.month), str(d.day),
-                        '-c', 'no'], check=False)
+        with region_lock('VEN'):
+            subprocess.run([sys.executable, mod.__file__, '-date', str(d.year), str(d.month), str(d.day),
+                            '-c', 'no'], check=False)
 
 def recover_windowed(code, script, regarg, cadence, days, force):
     ''' Aria/PC: gate sul buco; se c'e', riesegue il fetcher a finestra, che ricuce da solo. '''

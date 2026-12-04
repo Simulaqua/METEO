@@ -13,7 +13,9 @@ BASE=/home/manuel/METEO
 PYTHON=/usr/bin/python3
 
 # --- ALTO ADIGE / BOLZANO: ogni 10 minuti, 24h
-2,12,22,32,42,52 * * * * mkdir -p $BASE/BZ/logs && $PYTHON $BASE/dati_altoadige.py >> $BASE/BZ/logs/download-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
+# flock -w 300: se recover.py sta fondendo lo storico nello stesso archivio, il run aspetta (al massimo 5
+# minuti) invece di saltare: la fonte da' solo l'ultima lettura, un run saltato la perderebbe.
+2,12,22,32,42,52 * * * * mkdir -p $BASE/BZ/logs && flock -w 300 $BASE/BZ/.lock $PYTHON $BASE/dati_altoadige.py >> $BASE/BZ/logs/download-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
 
 # --- TRENTINO: ogni 15 minuti, 24h
 4,19,34,49 * * * * mkdir -p $BASE/TN/logs && $PYTHON $BASE/dati_trentino.py >> $BASE/TN/logs/download-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
@@ -34,7 +36,8 @@ PYTHON=/usr/bin/python3
 0,30 * * * * mkdir -p $BASE/LOM/logs && flock -n $BASE/LOM/.lock $PYTHON $BASE/dati_lombardia.py >> $BASE/LOM/logs/download-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
 
 # --- EMILIA-ROMAGNA (ARPAE / Allerta Meteo): ogni 15 minuti, 24h (snapshot a 15 min)
-9,24,39,54 * * * * mkdir -p $BASE/ER/logs && $PYTHON $BASE/dati_emilia_romagna.py >> $BASE/ER/logs/download-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
+# flock -w 300: come Bolzano, aspetta che recover.py abbia finito di fondere lo storico.
+9,24,39,54 * * * * mkdir -p $BASE/ER/logs && flock -w 300 $BASE/ER/.lock $PYTHON $BASE/dati_emilia_romagna.py >> $BASE/ER/logs/download-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
 
 # --- QUALITA' DELL'ARIA (dati_aria.py): ogni ora. Un run per tutte le reti (VEN/LOM/BZ/TN/ER); ogni
 # fonte scarica una finestra di piu' giorni, quindi il run ricuce da solo i buchi. Scrive in AQ_<REG>.

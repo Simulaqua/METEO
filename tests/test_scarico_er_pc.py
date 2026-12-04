@@ -3,6 +3,7 @@
 #   /usr/bin/python3 -m unittest tests.test_scarico_er_pc -v
 import contextlib
 import datetime
+import fcntl
 import io
 import json
 import os
@@ -14,6 +15,7 @@ from unittest import mock
 import comune
 import dati_emilia_romagna as er
 import dati_pc
+import dati_veneto
 import recover
 
 
@@ -246,9 +248,9 @@ class EmiliaRomagna(unittest.TestCase):
         self.assertNotIn('WARN', output)
 
 
-class RecoverEr(unittest.TestCase):
-    """recover.py su un archivio ER con una stazione dell'API (7) e una 'A_' di dati_mare.py, orologio fermo
-    alle 14:00 solari del 2026-11-05."""
+class Recover(unittest.TestCase):
+    """recover.py in una cartella temporanea, con l'orologio fermo alle 14:00 solari del 2026-11-05; in ER una
+    stazione dell'API (7) e una 'A_' di dati_mare.py."""
 
     def setUp(self):
         self.folder = tempfile.mkdtemp()
@@ -291,6 +293,43 @@ class RecoverEr(unittest.TestCase):
             points, _, _ = recover.fetch_er(er, 1)
         self.assertEqual(asked, ['7'] * len(er.VARIABLES))
         self.assertEqual(points['TEMP'], {'7': [('202611051000', 10.0)]})
+
+    def locked(self, region):
+        """True se il blocco della regione è preso: lo chiede un'altra apertura del file, come fa flock."""
+        with open(os.path.join(self.folder, region, '.lock'), 'a') as f:
+            try:
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                return True
+            fcntl.flock(f, fcntl.LOCK_UN)
+        return False
+
+    def test_fusione_sotto_il_blocco(self):
+        # il recupero scrive con il blocco della regione, lo stesso <REG>/.lock che il cron prende con flock
+        # attorno agli scarichi: uno scarico e un recupero non salvano insieme lo stesso file del giorno
+        os.makedirs(self.parse_dir)
+        held = []
+
+        def flush(*args):
+            held.append(self.locked('ER'))
+            return 0
+        with mock.patch.object(recover, 'flush_points', flush), contextlib.redirect_stdout(io.StringIO()):
+            recover.recover_snapshot_region('ER', lambda mod, days, debug=False: ({}, {}, {}), 7, True, False)
+        self.assertEqual(held, [True])
+        self.assertFalse(self.locked('ER'))
+
+    def test_veneto_sotto_il_blocco(self):
+        # anche i dati_veneto.py -date che il recupero rilancia giorno per giorno
+        os.makedirs(os.path.join(self.folder, 'VEN'))
+        held = []
+
+        def run(*args, **kwargs):
+            held.append(self.locked('VEN'))
+        with mock.patch.object(dati_veneto, 'PARSE_DIR', os.path.join(self.folder, 'VEN', 'data-parsed')), \
+                mock.patch.object(recover.subprocess, 'run', run), contextlib.redirect_stdout(io.StringIO()):
+            recover.recover_ven(2, True)
+        self.assertEqual(held, [True, True])
+        self.assertFalse(self.locked('VEN'))
 
 
 if __name__ == '__main__':
