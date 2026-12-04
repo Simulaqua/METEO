@@ -257,7 +257,11 @@ function clearChart(){
 // Larghezza = colonna del grafico (la legenda uPlot e' spenta, la nostra sta a destra). Altezza = solo
 // #chart, non #chartwrap: su mobile la legenda va sotto e il wrap e' in colonna.
 function chartWidth(){ return Math.max(220, el('chart').clientWidth || (el('chartwrap').clientWidth - 128)); }
-function chartHeight(){ return Math.max(180, el('chart').clientHeight || el('chartwrap').clientHeight); }
+// la chiave andata sopra il grafico (.ck.rows) gli toglie la sua altezza
+function chartHeight(){
+  const k = el('chart').querySelector(':scope > .ck.rows');
+  return Math.max(180, el('chart').clientHeight || el('chartwrap').clientHeight) - (k ? k.offsetHeight : 0);
+}
 
 // giorno+ora compatti per il readout ('19/07 14:30'); fmtDayTimeC prende l'ora civile "come UTC"
 function fmtDayTimeC(c){
@@ -289,7 +293,54 @@ function addLabels(u){
   u._labs.hidden = true;
   u.over.appendChild(u._labs);
 }
-const numTxt = (v, src) => CM_VARS.has(src) ? (+v).toFixed(2) : String(+(+v).toFixed(2));
+// Chiave: per i codici quadratino e nome di ognuno, per le profondita' di un gruppo trattino e nome breve
+function keyItems(m, hi){
+  const codes = v => VAR_CODES[v].names.map((label, k) => ({ label, color:codeColor(v, k, hi) }));
+  return m.ss.flatMap(s => s.kind === 'codes' ? codes(s.src).filter(k => k.color)
+    : s.member ? [{ label:memberName(s.src), color:memberColor(s.src, hi), line:true }] : []);
+}
+function chartKeyEl(items){
+  const k = document.createElement('div');
+  k.className = 'ck';
+  items.forEach(it => {
+    const s = document.createElement('span'), i = document.createElement('i');
+    if(it.line) i.className = 'ln';
+    i.style.background = it.color;
+    s.append(i, it.label);
+    k.appendChild(s);
+  });
+  return k;
+}
+// In alto a destra, come la riga degli anni dello Storico. uPlot misura il grafico al giro dopo: solo allora
+// si vede se la chiave sta in una riga senza toccare le scritte degli assi; se no va sopra il grafico, che si
+// accorcia.
+function addChartKey(u, items){
+  if(!items.length) return;
+  const k = chartKeyEl(items);
+  u.over.parentNode.appendChild(k);
+  queueMicrotask(() => {
+    const o = u.over.parentNode.getBoundingClientRect(), pr = u.ctx.canvas.width / Math.max(1, u.width);
+    const hit = [...k.children].some(e => {
+      const r = e.getBoundingClientRect(), a = r.left - o.left, b = r.right - o.left;
+      return (u._unitBoxes || []).some(([x0, x1]) => a < x1 / pr + 8 && b > x0 / pr - 8);
+    });
+    if(k.offsetHeight <= 20 && !hit) return;
+    k.classList.add('rows');
+    u.root.before(k);
+    u.setSize({ width:u.width, height:chartHeight() });
+  });
+}
+// voci della chiave come serie della legenda del PNG (pngLegendRow)
+const keyAsSeries = items => items.map(k => k.line ? { label:k.label, stroke:k.color }
+                                                    : { label:k.label, kind:'bars', fill:k.color });
+// legenda del PNG: le serie, coi codici al posto della loro serie (come le classi dell'aria)
+const pngKeyItems = (m, series) => series.slice(1).flatMap((s, i) => {
+  const d = m && m.ss[i];
+  return d && d.kind === 'codes' ? keyAsSeries(keyItems({ ss:[d] }, true)) : [s];
+});
+// i minuti (i secondi dell'Alto Adige / 60) con al piu' un decimale
+const numTxt = (v, src, unit) => CM_VARS.has(src) ? (+v).toFixed(2)
+                                                  : String(+(+v).toFixed(unit === 'min' ? 1 : 2));
 // Tacche dei valori: passi 1, 2, 5 (col 2.5 i decimali cambierebbero da una tacca all'altra), tutte con gli
 // stessi decimali, col punto e senza migliaia (uPlot userebbe la lingua del browser: "1.000", "2,5")
 const TICK_STEPS = [-3, -2, -1, 0, 1, 2, 3, 4, 5]
@@ -329,22 +380,29 @@ function cursorLabels(u){
     const j = at(i), v = (j != null && u.data[i]) ? u.data[i][j] : null;
     if(v == null || v === '' || !u.series[i].show || (only && !only.includes(i))) continue;
     const s = m && m.ss[i - 1], sr = u.series[i];
-    const c = s && s.colors ? s.colors[j] : s ? varColor(s.v)
+    const c = sr.codes ? codeColor(sr.codes, v) || 'transparent'
+            : s && s.colors ? s.colors[j] : s ? ssColor(s)
             : (typeof sr.stroke === 'function' ? sr.stroke(u, i) : sr.stroke);
     let html;
-    if(u._fmt) html = u._fmt(i, v, j);
+    if(sr.codes) html = codeName(sr.codes, v);
+    else if(u._fmt) html = u._fmt(i, v, j);
     else if(m && i === m.iCum)
       html = 'tot ' + fmtNum(round2(v - (u.scales.cum.min || 0))) + unitTxt(m.s1.unit);
     else if(m && (i === m.iHalf || i === m.iRadar))
       html = (i === m.iRadar ? 'Radar ' : '') + numTxt(v, 'PREC') + unitTxt(m.s1.unit);
     else if(s ? isDirVar(s.src) : u._dir) html = windDirHtml(v);
     else {
-      html = numTxt(v, s ? s.src : u._src) + unitTxt(s ? s.unit : u._unit);
+      const un = s ? s.unit : u._unit;
+      html = numTxt(v, s ? s.src : u._src, un) + unitTxt(un);
       const d = m && m.wind && i === m.wind.i ? m.wind.dirs[j] : null;
       if(d != null) html += ' ' + windDirHtml(d);
     }
     if(html == null) continue;
-    if(only) html = sr.label + ' ' + html;
+    // il giorno del Confronto; la profondita' di un gruppo come nella chiave (le sfumature non bastano)
+    const name = only ? sr.label : s && s.member ? memberName(s.src) : '';
+    if(name) html = name + ' ' + html;
+    // la finestra di n ore, se in cima c'e' l'ora di un'altra serie
+    if(sr.slotTxt === 'window' && (i > 1 || u._top)) html += ' ' + slotTimeTxt(u, i, j);
     tags.push('<i class="k" style="background:' + c + '"></i>' + html);
   }
   // in cima alla colonna: dentro un evento di pioggia il suo totale, poi la riga in piu' della vista
@@ -360,11 +418,17 @@ function cursorLabels(u){
            : x1 != null ? slotTimeTxt(u, 1, j1) : jr != null ? slotTimeTxt(u, m.iRadar, jr)
            : (u.data[0][gi] != null ? fmtDayTime(u.data[0][gi]) : '');
   const side = left < W * 0.7 ? '' : ' l', tx = Math.min(Math.max(left, 48), W - 48);
-  const top0 = tt ? 18 : 2;
-  box.innerHTML = (tt ? `<span class="cl-t" style="left:${tx}px">${tt}</span>` : '') + col.map((h, k) =>
+  // le fasce dei codici in cima (accanto ad altre serie) restano scoperte: ora e valori sotto, staccati
+  const nb = m && m.ss.some(s => s.kind !== 'codes') ? m.ss.filter(s => s.kind === 'codes').length : 0;
+  const y0 = nb && nb * (codeBand(false) + 2) + 2, top0 = y0 + (tt ? 18 : 2), ty = y0 ? `;top:${y0}px` : '';
+  box.innerHTML = (tt ? `<span class="cl-t" style="left:${tx}px${ty}">${tt}</span>` : '') + col.map((h, k) =>
     `<span class="cl-v${side}" style="left:${left}px;top:${Math.min(top0 + 16 * k, H - 16)}px">${h}</span>`)
     .join('');
   box.hidden = false;
+  // righe lunghe (coi nomi delle profondita'): se a destra escono dal grafico, a sinistra della linea
+  if(side) return;
+  const vs = [...box.querySelectorAll('.cl-v')], wd = Math.max(0, ...vs.map(e => e.offsetWidth));
+  if(left + 8 + wd > W && left > W / 2) vs.forEach(e => e.classList.add('l'));
 }
 
 // Modo "Confronto": x = secondi da mezzanotte, trattati come epoch 1970 (ora del giorno)
@@ -545,8 +609,9 @@ function applyOff(arr, off, scale){
 
 // ------------------------------------------------------------------------------------------------
 // PIOGGIA, VENTO, ZOOM NEI GRAFICI
-// - Pioggia: sempre barre. Nei 7 e 3 giorni barre ORARIE (somma delle letture; per le cumulate 1-48 h il
-//   valore a fine ora), nelle 24 h le letture originali. La lettura al tempo t vale per (t - passo, t].
+// - Pioggia: sempre barre. Nei 7 e 3 giorni barre ORARIE (somma delle letture), nelle 24 h le letture
+//   originali. La lettura al tempo t vale per (t - passo, t]. Le cumulate 1-48 h: finestre di n ore che non
+//   si sovrappongono (nelle fasce per stazione barre orarie col valore a fine ora).
 //   Dove mancano i dati: fascia tratteggiata ("nessun dato" non deve sembrare "zero pioggia"). Pioggia da
 //   sola: curva cumulata sull'asse destro, che con lo zoom riparte da zero al bordo sinistro.
 // - Direzione del vento: puntini su asse N E S O (la linea saltava fra 359° e 0°).
@@ -574,13 +639,16 @@ function withAlpha(c, a){
 }
 // barre: align 1 = la barra parte dall'x (x = inizio ora), -1 = finisce all'x (x = ora della lettura)
 const rainBars = align => uPlot.paths.bars({ size:[0.9, 60], align: align || 0 });
-// barre ognuna del suo colore (aria: la classe), x = inizio dell'intervallo slot (un'ora o un giorno), larghe
-// quanto l'intervallo a ogni zoom; colors[i] = colore del dato i
-const classBars = (slot, colors) => uPlot.paths.bars({ disp:{
-  fill:{ unit:3, values:() => colors },
-  x0:{ unit:1, values:u => u.data[0].map(x => x == null ? null : x + 0.07 * slot) },
-  size:{ unit:1, values:() => [0.86 * slot] }
-} });
+// barre larghe quanto il loro intervallo slot (un'ora, un giorno, una finestra di n ore) a ogni zoom; x =
+// inizio (align 1) o fine (-1) dell'intervallo. colors[i] = colore del dato i (aria: la classe)
+const slotBars = (slot, align, colors) => {
+  const x0 = (align === -1 ? -slot : 0) + 0.07 * slot;
+  return uPlot.paths.bars({ disp:Object.assign({
+    x0:{ unit:1, values:u => u.data[0].map(x => x == null ? null : x + x0) },
+    size:{ unit:1, values:() => [0.86 * slot] }
+  }, colors ? { fill:{ unit:3, values:() => colors } } : {}) });
+};
+const classBars = (slot, colors) => slotBars(slot, 1, colors);
 // Dove c'e' anche il radar l'intervallo si divide: a sinistra il pluviometro, a destra il radar. x = inizio
 // dell'intervallo (align 1) o fine (align -1).
 const halfBars = (align, slot, right) => {
@@ -604,16 +672,20 @@ function dirAxis(a){
   a.values = (u, ticks) => ticks.map(t => ['N', 'E', 'S', 'O', 'N'][Math.round(t / 90)] || '');
   return a;
 }
-// Serie uPlot da d = {label, color, kind:'line'|'bars'|'dots'|'cum', align, slot, slotTxt, scale, width,
-// pts, ptSize, ptSizeHi, spanGaps}. hi = versione ad alta risoluzione per il PNG. kind, barAlign, barSlot e
-// slotTxt restano sulla serie: li usano cursore, legenda e PNG.
+// Serie uPlot da d = {label, color, kind:'line'|'step'|'bars'|'codes'|'dots'|'cum', align, slot, span,
+// slotTxt, codes, scale, width, pts, ptSize, ptSizeHi, spanGaps}. span = barre larghe quanto l'intervallo.
+// hi = versione ad alta risoluzione per il PNG. kind, barAlign, barSlot, slotTxt e codes restano sulla
+// serie: li usano cursore, legenda e PNG.
 function mkSeries(d, hi){
   const s = {
     label: d.label, stroke: d.color, width: d.width || (hi ? 3 : 2), spanGaps: !!d.spanGaps,
     kind: d.kind || 'line'
   };
   if(d.scale) s.scale = d.scale;
-  if(d.kind === 'bars' || d.kind === 'radar' || d.kind === 'aqbars'){
+  if(d.kind === 'codes')                 // le celle le disegna drawCodes: la serie resta per il cursore
+    Object.assign(s, { kind:'bars', codes:d.codes, paths:() => null, points:{ show:false },
+                       barAlign:-1, barSlot:d.slot || 0, slotTxt:'' });
+  else if(d.kind === 'bars' || d.kind === 'radar' || d.kind === 'aqbars'){
     // radar: barra vuota col bordo; il fondo appena tinto resta se la barra e' troppo stretta per il bordo
     const radar = d.kind === 'radar';
     s.kind = 'bars';
@@ -623,7 +695,7 @@ function mkSeries(d, hi){
     if(d.solid || d.colors){ s.fill = d.color; s.width = 0; }  // fasce per stazione, aria: piene, senza bordo
     s.points = { show:false };
     s.paths = d.half ? halfBars(d.align, d.slot, d.half === 'right')
-            : d.colors ? classBars(d.slot, d.colors) : rainBars(d.align);
+            : d.colors ? classBars(d.slot, d.colors) : d.span ? slotBars(d.slot, d.align) : rainBars(d.align);
     s.barAlign = d.align || 0;
     s.barSlot = d.slot || 0;
     s.slotTxt = d.slotTxt || '';
@@ -634,7 +706,10 @@ function mkSeries(d, hi){
     s.width = hi ? 3 : 2;
     s.spanGaps = true;
     s.points = { show:false };
-  } else s.points = { show: !!d.pts, size: hi ? (d.ptSizeHi || 8) : (d.ptSize || 5) };
+  } else {
+    s.points = { show: !!d.pts, size: hi ? (d.ptSizeHi || 8) : (d.ptSize || 5) };
+    if(d.kind === 'step') s.paths = uPlot.paths.stepped({ align:1 });
+  }
   return s;
 }
 // punto del cursore: niente pallino sulle barre, normale su linee e puntini
@@ -647,11 +722,19 @@ function hoverPt(u, si){
   return pt;
 }
 // Indice da leggere sotto il cursore per la serie si. Barre: quella che COPRE il cursore (da x a x+passo se
-// allineata a sinistra, da x-passo a x se a destra). Altre: il punto valido piu' vicino (salta i vuoti
-// lasciati dall'allineamento di serie con orari diversi).
+// allineata a sinistra, da x-passo a x se a destra). Gradini: l'ultima lettura prima del cursore, niente
+// in un buco. Altre: il punto valido piu' vicino (salta i vuoti lasciati dall'allineamento di serie con
+// orari diversi).
 function cursorDataIdx(u, si, ci, xv){
   if(si === 0 || ci == null) return ci;
   const xs = u.data[0], ys = u.data[si], n = xs.length, s = u.series[si], al = s.barAlign;
+  if(s.kind === 'step'){
+    let j = ci, k;
+    while(j + 1 < n && xs[j + 1] <= xv) j++;
+    while(j >= 0 && (xs[j] > xv || ys[j] === undefined)) j--;
+    for(k = j + 1; k < n && ys[k] === undefined; k++);
+    return j >= 0 && ys[j] !== null && (k >= n || ys[k] !== null) ? j : null;
+  }
   if(s.kind === 'bars' && (al === 1 || al === -1)){
     const sl = s.barSlot || Infinity;
     let j = ci;
@@ -673,51 +756,80 @@ function cursorDataIdx(u, si, ci, xv){
   return (xv - xs[l] <= xs[r] - xv) ? l : r;
 }
 // Istante della barra/punto j della serie si, per la legenda: barre orarie di pioggia = intervallo
-// (21/10 09:00–10:00), cumulate orarie = fine dell'ora, il resto = ora della lettura.
+// (21/10 09:00–10:00), cumulate orarie = fine dell'ora, finestre della pioggia di n ore = la finestra, il
+// resto = ora della lettura.
 function slotTimeTxt(u, si, j){
   const x = u.data[0][j], s = u.series[si];
   if(x == null) return '';
   // fine ora in ora civile di quell'ora (03:00 CEST, non 02:00 CET)
-  const end = civT(x + HOUR - 1) + 1;
+  const end = civT(x + HOUR - 1) + 1, a = x - s.barSlot;
   if(s.slotTxt === 'range') return fmtDayTime(x) + '–' + hhmm(end);
   if(s.slotTxt === 'end') return fmtDayTimeC(end);
+  if(s.slotTxt === 'window')
+    return fmtDayTime(a) + '–' + (civDay(a) === civDay(x - 1) ? hhmm(civT(x)) : fmtDayTime(x));
   if(s.slotTxt === 'day'){
     const d = new Date(civT(x) * 1000);
     return GIORNI[d.getUTCDay()] + ' ' + pad(d.getUTCDate()) + '/' + pad(d.getUTCMonth() + 1);
   }
   return fmtDayTime(x);
 }
-function gapBands(gaps, hi){
+function gapBands(gaps, hi){ return u => hatchGaps(u, gaps, hi, u.bbox.top, u.bbox.height); }
+// buchi nei dati: tratteggio fra y e y + h (px della tela)
+function hatchGaps(u, gaps, hi, y, h){
+  const s = u.scales.x;
+  if(!gaps || !gaps.length || s.min == null) return;
+  const ctx = u.ctx, k = ctx.canvas.width / Math.max(1, u.width),
+        dark = !hi && document.body.classList.contains('dark');
+  const n = Math.max(6, Math.round(7 * k)), c = document.createElement('canvas');
+  c.width = c.height = n;
+  const g = c.getContext('2d');
+  g.strokeStyle = dark ? 'rgba(160,175,195,0.45)' : 'rgba(110,122,138,0.42)';
+  g.lineWidth = Math.max(1, 0.9 * k);
+  g.beginPath();
+  g.moveTo(0, n);
+  g.lineTo(n, 0);
+  g.moveTo(-1, 1);
+  g.lineTo(1, -1);
+  g.moveTo(n - 1, n + 1);
+  g.lineTo(n + 1, n - 1);
+  g.stroke();
+  const pat = ctx.createPattern(c, 'repeat');
+  ctx.save();
+  for(const [a, b] of gaps){
+    if(b <= s.min || a >= s.max) continue;
+    const p0 = u.valToPos(Math.max(a, s.min), 'x', true),
+          p1 = u.valToPos(Math.min(b, s.max), 'x', true);
+    const w = Math.max(1, p1 - p0);
+    ctx.fillStyle = dark ? 'rgba(150,165,185,0.08)' : 'rgba(110,122,138,0.06)';
+    ctx.fillRect(p0, y, w, h);
+    ctx.fillStyle = pat;
+    ctx.fillRect(p0, y, w, h);
+  }
+  ctx.restore();
+}
+// Celle dei codici (tipo di precipitazione, nuvolosita'): una per lettura, sull'intervallo che finisce alla
+// lettura, del colore del codice; senza colore (0 = niente) si vede il fondo. list = [{src, x, y, slot,
+// gaps}]; band = altezza (px) della fascia di ognuno in cima, con altre serie; 0 = si dividono l'altezza.
+function drawCodes(list, band, hi){
   return u => {
-    const s = u.scales.x;
-    if(!gaps || !gaps.length || s.min == null) return;
-    const ctx = u.ctx, k = ctx.canvas.width / Math.max(1, u.width),
-          dark = !hi && document.body.classList.contains('dark');
-    const n = Math.max(6, Math.round(7 * k)), c = document.createElement('canvas');
-    c.width = c.height = n;
-    const g = c.getContext('2d');
-    g.strokeStyle = dark ? 'rgba(160,175,195,0.45)' : 'rgba(110,122,138,0.42)';
-    g.lineWidth = Math.max(1, 0.9 * k);
-    g.beginPath();
-    g.moveTo(0, n);
-    g.lineTo(n, 0);
-    g.moveTo(-1, 1);
-    g.lineTo(1, -1);
-    g.moveTo(n - 1, n + 1);
-    g.lineTo(n + 1, n - 1);
-    g.stroke();
-    const pat = ctx.createPattern(c, 'repeat');
+    const ctx = u.ctx, pr = ctx.canvas.width / Math.max(1, u.width), bb = u.bbox, sx = u.scales.x;
+    if(sx.min == null) return;
+    const gap = 2 * pr, h = band ? band * pr : (bb.height - gap * (list.length - 1)) / list.length;
     ctx.save();
-    for(const [a, b] of gaps){
-      if(b <= s.min || a >= s.max) continue;
-      const p0 = u.valToPos(Math.max(a, s.min), 'x', true),
-            p1 = u.valToPos(Math.min(b, s.max), 'x', true);
-      const w = Math.max(1, p1 - p0);
-      ctx.fillStyle = dark ? 'rgba(150,165,185,0.08)' : 'rgba(110,122,138,0.06)';
-      ctx.fillRect(p0, u.bbox.top, w, u.bbox.height);
-      ctx.fillStyle = pat;
-      ctx.fillRect(p0, u.bbox.top, w, u.bbox.height);
-    }
+    ctx.beginPath();
+    ctx.rect(bb.left, bb.top, bb.width, bb.height);
+    ctx.clip();
+    list.forEach((c, k) => {
+      const y = bb.top + k * (h + gap);
+      c.x.forEach((x, i) => {
+        const col = c.y[i] == null || x - c.slot > sx.max || x < sx.min ? null : codeColor(c.src, c.y[i], hi);
+        if(!col) return;
+        const a = Math.round(u.valToPos(x - c.slot, 'x', true)), b = Math.round(u.valToPos(x, 'x', true));
+        ctx.fillStyle = col;
+        ctx.fillRect(a, y, Math.max(1, b - a), h);
+      });
+      hatchGaps(u, c.gaps, hi, y, h);
+    });
     ctx.restore();
   };
 }
@@ -764,22 +876,25 @@ function addGap(g, a, b){
   const L = g[g.length - 1];
   if(L && a <= L[1]) L[1] = Math.max(L[1], b); else g.push([a, b]);
 }
-// Ore: la lettura al tempo t va nell'ora che contiene t - 1 s (valore all'inizio ora). sum = somma le letture
-// (pioggia per intervallo); altrimenti l'ultima dell'ora (cumulate mobili: valore a fine ora).
-function hourSlots(xs, ys, sum){
-  const m = new Map();
+// Ore: la lettura al tempo t va nell'ora che contiene t - 1 s (valore all'inizio ora). how = 'sum' somma le
+// letture (pioggia per intervallo, durate), 'mean' ne fa la media; '' tiene l'ultima (valore a fine ora).
+function hourSlots(xs, ys, how){
+  const m = new Map(), n = new Map();
   for(let i = 0; i < xs.length; i++){
     const h = Math.floor((xs[i] - 1) / HOUR) * HOUR;
-    m.set(h, sum ? (m.get(h) || 0) + ys[i] : ys[i]);
+    m.set(h, how ? (m.get(h) || 0) + ys[i] : ys[i]);
+    n.set(h, (n.get(h) || 0) + 1);
   }
+  if(how === 'mean') m.forEach((v, h) => m.set(h, v / n.get(h)));
   return m;
 }
-// Serie di pioggia (v = PREC o cumulata PREC1-48) nella finestra [from, to]. hourly = barre orarie, solo se
-// le letture sono piu' fitte di un'ora. -> { x, y, align, slot (durata barra, s), hourly, step, gaps }
-function rainSeries(xs, ys, v, from, to, hourly){
+// Barre di pioggia (o di durate) nella finestra [from, to], how come in hourSlots. hourly = barre orarie,
+// solo se le letture sono piu' fitte di un'ora. -> { x, y, align, slot (durata barra, s), hourly, step,
+// gaps, slotTxt }
+function rainSeries(xs, ys, how, from, to, hourly){
   const p = validPts(xs, ys, from, to), step = medianStep(p.x), gaps = [];
   if(hourly && step && step < HOUR){
-    const m = hourSlots(p.x, p.y, v === 'PREC'), X = [], Y = [];
+    const m = hourSlots(p.x, p.y, how), X = [], Y = [];
     const h0 = Math.floor((from - 1) / HOUR) * HOUR, h1 = Math.floor((to - 1) / HOUR) * HOUR;
     for(let h = h0; h <= h1; h += HOUR){
       const val = m.get(h);
@@ -787,7 +902,7 @@ function rainSeries(xs, ys, v, from, to, hourly){
       Y.push(val == null ? null : round2(val));
       if(val == null) addGap(gaps, Math.max(h, from), Math.min(h + HOUR, to));
     }
-    return { x: X, y: Y, align: 1, slot: HOUR, hourly: true, step, gaps };
+    return { x: X, y: Y, align: 1, slot: HOUR, hourly: true, step, gaps, slotTxt: how ? 'range' : 'end' };
   }
   // letture originali: la barra finisce all'ora della lettura; buco = oltre max(1,5 passi, 1 h) senza letture
   const X = p.x, Y = p.y, n = X.length, thr = Math.max(1.5 * step, HOUR);
@@ -797,7 +912,68 @@ function rainSeries(xs, ys, v, from, to, hourly){
     for(let i = 1; i < n; i++) if(X[i] - X[i - 1] > thr) addGap(gaps, X[i - 1], X[i] - step);
     if(to - X[n - 1] > thr) addGap(gaps, X[n - 1], to);
   }
-  return { x: X, y: Y, align: -1, slot: step || HOUR, hourly: false, step, gaps };
+  return { x: X, y: Y, align: -1, slot: step || HOUR, hourly: false, step, gaps, slotTxt: '' };
+}
+// Pioggia di n ore (PREC1-48): finestre di n ore una dopo l'altra, l'ultima finisce all'ultima lettura (le
+// barre di ogni lettura si sovrapporrebbero). Valore = la lettura alla fine della finestra o la piu' vicina
+// entro mezzo passo; senza, la finestra e' un buco. Le barre si tagliano ai bordi (clip): il periodo resta.
+function rainWindows(xs, ys, n, from, to){
+  const p = validPts(xs, ys, -Infinity, to), k = p.x.length, step = medianStep(p.x);
+  const X = [], Y = [], gaps = [];
+  for(let e = k ? p.x[k - 1] : from, j = k - 1; e > from; e -= n){
+    while(j > 0 && p.x[j] > e) j--;
+    const near = [j, j + 1].filter(i => i >= 0 && i < k && Math.abs(p.x[i] - e) <= step / 2)
+      .sort((a, b) => Math.abs(p.x[a] - e) - Math.abs(p.x[b] - e) || a - b);
+    X.push(e);
+    Y.push(near.length ? p.y[near[0]] : null);
+  }
+  X.reverse();
+  Y.reverse();
+  X.forEach((e, i) => { if(Y[i] == null) addGap(gaps, Math.max(e - n, from), Math.min(e, to)); });
+  if(!k) addGap(gaps, from, to);
+  return { x: X, y: Y, align: -1, slot: n, hourly: false, step, gaps, slotTxt: 'window', clip: true };
+}
+// Valori del giorno (ET0, gradi giorno: segnati alle 12:00): una barra sul giorno civile, per i giorni che
+// toccano [from, to]; si tagliano ai bordi come le finestre
+function dayBars(xs, ys, from, to){
+  const byDay = new Map();
+  xs.forEach((x, i) => { if(x != null && ys[i] != null) byDay.set(civDay(x), ys[i]); });
+  const days = [...byDay.keys()].filter(d => civMidnight(d) < to && civMidnight(d + 1) > from)
+    .sort((a, b) => a - b);
+  return { x: days.map(civMidnight), y: days.map(d => byDay.get(d)), align: 1, slot: DAY_S, hourly: false,
+           step: DAY_S, gaps: [], slotTxt: 'day', clip: true };
+}
+// Durate: barre come la pioggia (la bagnatura in % con la media dell'ora); valori del giorno: una barra sul
+// giorno; gradini: il valore resta fino alla lettura dopo
+const DURATION_VARS = new Set(['SOLEGG', 'BAGNATURA']), DAY_VARS = new Set(['ET0', 'GDD', 'HDD', 'CDD']);
+const STEP_VARS = new Set(['DEFLUSSO', 'VISIB', 'BASENUBI']);
+// Barre e celle di c (pioggia, durate, valori del giorno, finestre di n ore, codici); null = una linea.
+// I codici hanno un buco solo dove la stazione non ha mandato niente (xs = le sue righe): una riga senza
+// codice (la nuvolosita' del Friuli di notte) e' una cella vuota.
+function barSeries(xs, ys, c, unit, from, to, hourly){
+  if(VAR_CODES[c]) return Object.assign(rainSeries(xs, ys, '', from, to, false),
+                                        { gaps: rainSeries(xs, xs.map(() => 0), '', from, to, false).gaps });
+  if(DAY_VARS.has(c)) return dayBars(xs, ys, from, to);
+  if(isRain(c)) return rainWindows(xs, ys, +c.slice(4) * HOUR, from, to);
+  if(c === 'PREC' || DURATION_VARS.has(c))
+    return rainSeries(xs, ys, unit === '%' ? 'mean' : 'sum', from, to, hourly);
+  return null;
+}
+const lineKind = c => isDirVar(c) ? 'dots' : STEP_VARS.has(c) ? 'step' : 'line';
+// durate in secondi (l'Alto Adige): nei grafici e in testa alla scheda vanno in minuti
+const secDuration = (c, unit) => DURATION_VARS.has(c) && unit === 's';
+// La colonna c nelle unita' dei grafici: il livello in quota, le durate in minuti
+function chartCol(t, c, st, units){
+  const ys = applyOff(t.cols[c] || [], varOffset(c, st), varScale(c, st, units));
+  const unit = varUnit(c, st, units);
+  return secDuration(c, unit) ? { ys: ys.map(y => y == null ? null : y / 60), unit: 'min' } : { ys, unit };
+}
+// Le colonne che la voce v disegna: il Vento la velocita', un gruppo i membri che la tabella ha (senza, il
+// primo che la stazione elenca: grafico vuoto ma intero)
+function itemCols(v, t, st){
+  if(v === WARROW) return ['VVENTO'];
+  const all = varCols(v), have = all.filter(c => t.cols[c]);
+  return have.length ? have : [all.find(c => (st.variables || []).includes(c)) || all[0]];
 }
 // Pioggia del radar negli stessi intervalli delle barre del pluviometro (pts = {t, v}: mm dei 5 minuti che
 // finiscono a t); dopo l'ultima lettura (to) si continua col passo della stazione, al massimo per 6 ore: una
@@ -875,12 +1051,12 @@ const eventTxt = (e, unit) => {
   return 'Evento ' + numTxt(e.mm, 'PREC') + unitTxt(unit) + ' in '
        + (h >= 1 ? Math.round(h) + ' h' : Math.round(h * 60) + ' min');
 };
-// la linea di ogni evento in cima all'area del grafico, coi trattini ai capi (u._evDrawn = gli eventi visti);
-// nel PNG, dove il cursore non c'e', sopra la linea il totale dell'evento
-function drawEvents(events, color, hi, unit){
+// la linea di ogni evento in cima all'area del grafico (off px piu' giu'), coi trattini ai capi (u._evDrawn =
+// gli eventi visti); nel PNG, dove il cursore non c'e', sopra la linea il totale dell'evento
+function drawEvents(events, color, hi, unit, off){
   return u => {
     const ctx = u.ctx, pr = ctx.canvas.width / Math.max(1, u.width), { left, top, width } = u.bbox;
-    const y = top + (hi ? 8 : 5) * pr, tick = (hi ? 5 : 3) * pr, drawn = [], tags = [];
+    const y = top + ((hi ? 8 : 5) + (off || 0)) * pr, tick = (hi ? 5 : 3) * pr, drawn = [], tags = [];
     ctx.save();
     ctx.strokeStyle = withAlpha(color, 0.8);
     ctx.lineWidth = (hi ? 3 : 2) * pr;
@@ -1283,7 +1459,9 @@ function renderChart(label){
   // PRIMA di creare il grafico, che ne prende la larghezza.
   el('chartlegend').style.display = 'none';
   if(label === WBIL) return renderBilancio();
-  const cv = label === WARROW ? 'VVENTO' : label, unit = varUnit(cv, currentStation);   // Vento: la velocita'
+  // il Vento e' la velocita', un gruppo (suolo, neve) il suo primo membro: i confronti sono di una variabile
+  const cv = itemCols(label, currentStation._table || { cols:{} }, currentStation)[0];
+  const unit = varUnit(cv, currentStation);
   if(chartMode === 'compare' || chartMode === 'compare30'){
     const st = currentStation, d30 = chartMode === 'compare30', t = d30 ? st._table30 : st._table;
     if(t){
@@ -1302,6 +1480,7 @@ function renderChart(label){
   chart._hi = (W, H) => mainOpts(m, { w: W, h: H, hi: true });
   if(m.s1 && m.s1.colors) chart._fmt = (i, v) => aqValTxt(m.s1.src, v, m.st);
   renderLegend(chart);
+  addChartKey(chart, keyItems(m));
   addZoomUI(chart, () => m.win, HOUR);
   el('chartsum').textContent = chartSummary(m);
 }
@@ -1400,31 +1579,33 @@ function exportBilancioCSV(){
 // per chi usa un lettore di schermo: l'ultimo valore di ogni variabile e la sua ora
 function chartSummary(m){
   return m.ss.map(s => {
+    const name = varLabel(s.member ? s.src : s.v);
     let i = s.y.length - 1;
     while(i >= 0 && s.y[i] == null) i--;
-    if(i < 0) return varLabel(s.v) + ': nessun dato';
-    if(s.colors) return varLabel(s.v) + ': ' + aqValTxt(s.src, s.y[i], m.st) + aqWhen(s, i);
-    return varLabel(s.v) + ': ' + numTxt(s.y[i], s.src) + (s.unit ? ' ' + s.unit : '') +
+    if(i < 0) return name + ': nessun dato';
+    if(s.colors) return name + ': ' + aqValTxt(s.src, s.y[i], m.st) + aqWhen(s, i);
+    return name + ': ' + (s.kind === 'codes' ? codeName(s.src, s.y[i])
+                                             : numTxt(s.y[i], s.src, s.unit) + (s.unit ? ' ' + s.unit : '')) +
            ' alle ' + fmtDayTime(s.x[i]);
   }).join('; ') + '.';
 }
-// Una serie per variabile (vars[0] sull'asse sinistro). Il "Vento" e' la velocita' con le frecce della
-// direzione; la cumulata della pioggia c'e' solo con la pioggia da sola.
+// Una serie per variabile (vars[0] sull'asse sinistro), per un gruppo una per membro. Il "Vento" e' la
+// velocita' con le frecce della direzione; la cumulata della pioggia c'e' solo con la pioggia da sola.
 function mainModel(st, vars, mode){
-  const t = st._table, src = v => v === WARROW ? 'VVENTO' : v;
+  const t = st._table, cols = vars.flatMap(v => itemCols(v, t, st));
   let lo = Infinity, hi = -Infinity;
   for(const x of t.x) if(x != null && !isNaN(x)){
     if(x < lo) lo = x;
     if(x > hi) hi = x;
   }
-  const end = tableEnd(t, vars.map(src));
+  const end = tableEnd(t, cols);
   if(end != null) hi = end;
   const ok = lo !== Infinity && hi >= lo;
   let from = ok ? modeStart(mode, lo, hi) : 0;
   // Dati giornalieri (le polveri): in 24 h e Oggi il periodo parte almeno dal penultimo valore, coi punti; se
   // no il grafico resterebbe vuoto
   const dailyVars = new Set();
-  if(ok && rawMode(mode)) vars.map(src).forEach(c => {
+  if(ok && rawMode(mode)) cols.forEach(c => {
     const col = t.cols[c] || [], xs = t.x.filter((x, i) => x != null && col[i] != null);
     if(xs.length < 2 || medianStep(xs) < 12 * HOUR) return;
     dailyVars.add(c);
@@ -1433,23 +1614,21 @@ function mainModel(st, vars, mode){
   // MN appena dopo mezzanotte, senza letture: almeno un'ora vuota
   const to = ok ? (mode === 'mn' ? Math.max(hi, from + HOUR) : hi) : 0;
   const aq = aqStripOn(st, vars);
-  const ss = vars.map(v => {
-    const c = src(v), ys = applyOff(t.cols[c] || [], varOffset(c, st), varScale(c, st));
-    const s = { v, src: c, unit: varUnit(c, st) };
+  const ss = vars.flatMap(v => itemCols(v, t, st).map(c => {
+    const { ys, unit } = chartCol(t, c, st), s = { v, src: c, unit };
+    if(GROUP_OF[c]) s.member = true;
     if(aq && AQ_ROWS.includes(c)) return Object.assign(s, aqSeries(st, c, from, to));
     if(c === SNOWNEW){                   // una barra sulla sua giornata civile
       const fs = freshSnow(t), keep = fs.x.map(x => x >= from && x < to);
       const x = fs.x.filter((_, j) => keep[j]), y = fs.y.filter((_, j) => keep[j]);
-      return Object.assign(s, { kind:'bars', x, y,
-                                rs:{ x, y, align:1, slot:DAY_S, hourly:false, step:DAY_S, gaps:[] } });
+      const rs = { x, y, align:1, slot:DAY_S, hourly:false, step:DAY_S, gaps:[], slotTxt:'day' };
+      return Object.assign(s, { kind:'bars', x, y, rs });
     }
-    if(isRainVar(c)){
-      const rs = rainSeries(t.x, ys, c, from, to, !rawMode(mode));
-      return Object.assign(s, { kind: 'bars', x: rs.x, y: rs.y, rs, ys });
-    }
+    const rs = barSeries(t.x, ys, c, unit, from, to, !rawMode(mode));
+    if(rs) return Object.assign(s, { kind: VAR_CODES[c] ? 'codes' : 'bars', x: rs.x, y: rs.y, rs, ys });
     const ls = lineSeries(t.x, ys, from, to);
-    return Object.assign(s, { kind: isDirVar(c) ? 'dots' : 'line', x: ls.x, y: ls.y, pts: dailyVars.has(c) });
-  });
+    return Object.assign(s, { kind: lineKind(c), x: ls.x, y: ls.y, pts: dailyVars.has(c) });
+  }));
   const s1 = ss[0];
   const cum = (ss.length === 1 && s1.src === 'PREC') ? rainCum(s1.rs, to) : null;
   // in MN la linea del giorno coinciderebbe con la cumulata
@@ -1470,7 +1649,7 @@ function mainModel(st, vars, mode){
   if(mode === 'mn' && !data[0].length) data = [[from, to]].concat(data.slice(1).map(() => [null, null]));
   const X = data[0];
   let wind = null;
-  const wi = vars.indexOf(WARROW);
+  const wi = ss.findIndex(s => s.v === WARROW);
   if(wi >= 0){
     const dir = t.cols.DVENTO || [], at = new Map();
     t.x.forEach((x, i) => { if(x != null && dir[i] != null) at.set(x, dir[i]); });
@@ -1481,17 +1660,20 @@ function mainModel(st, vars, mode){
     };
   }
   // la neve fresca da sola ha solo le mezzanotti: la finestra e' il periodo (oggi fino all'ultima lettura);
-  // le barre dell'aria per intero e il periodo di tutte le sostanze (la striscia)
+  // le barre dell'aria per intero e il periodo di tutte le sostanze (la striscia). Le barre dei giorni e
+  // delle finestre di n ore si tagliano ai bordi: non allargano il periodo.
+  const free = ss.filter(s => !(s.rs && s.rs.clip)), byTime = (p, q) => p - q;
+  const xs = free.length === ss.length ? X : free.flatMap(s => s.x.filter(x => x != null)).sort(byTime);
   const aw = s1.kind === 'aqbars' ? s1.win || [from, to] : null;
   const win = aw ? [Math.min(from, aw[0]), Math.max(to, aw[1])]
-            : (mode === 'mn' || s1.src === SNOWNEW) ? [from, to]
-            : (X.length ? [X[0], X[X.length - 1]] : null);
+            : (mode === 'mn' || s1.src === SNOWNEW || !free.length) ? [from, to]
+            : (xs.length ? [xs[0], xs[xs.length - 1]] : null);
   // l'ultima barra del radar per intero, anche oltre l'ultima lettura della stazione
   if(radar && win)
     win[1] = Math.max(win[1], radar.x[radar.x.length - 1] + (radar.align === 1 ? radar.slot : 0));
   // le barre orarie cominciano all'ora (l'ultima arriva all'ultima lettura), quelle delle letture finiscono
   // alla lettura (la prima comincia un passo prima, ma «Oggi» comincia sempre a mezzanotte)
-  if(win) ss.forEach(s => {
+  if(win) free.forEach(s => {
     if(!s.rs || !s.rs.x.length) return;
     if(s.rs.hourly) win[1] = Math.max(win[1], to);
     else if(s.rs.align === -1 && mode !== 'mn') win[0] = Math.min(win[0], s.rs.x[0] - s.rs.slot);
@@ -1499,9 +1681,11 @@ function mainModel(st, vars, mode){
   const iCum = cum ? ss.length + 1 : null, iHalf = radar ? ss.length + (cum ? 2 : 1) : null;
   // su tutta la serie: un evento cominciato prima della finestra conta per intero
   const events = (s1 && s1.src === 'PREC') ? rainEvents(t.x, s1.ys, s1.rs.step || HOUR) : null;
+  // le celle dei codici accanto ad altre serie stanno in una fascia in cima, coi loro buchi
+  const band = ss.some(s => s.kind !== 'codes');
   return {
     st, vars, ss, s1, cum, daily, wind, data, win, radar, events, radarSrc: st._radar,
-    gaps: [].concat(...ss.map(s => s.rs ? s.rs.gaps : [])),
+    gaps: [].concat(...ss.map(s => s.rs && !(band && s.kind === 'codes') ? s.rs.gaps : [])),
     iCum, iHalf, iRadar: radar ? iHalf + 1 : null,
     aqStrip: aq, limit: s1.colors && AQ_LIMIT[s1.src] || null,
     aqTop: s1.colors && s1.src === 'EAQI' ? Math.max(4, ...s1.y) : 0
@@ -1511,6 +1695,7 @@ function mainModel(st, vars, mode){
 function mainAxes(m){
   const groups = [];
   m.ss.forEach(s => {
+    if(s.kind === 'codes'){ s.scale = 'code'; return; }     // celle senza asse: il colore dice il codice
     const dir = isDirVar(s.src);
     let g = groups.find(a => a.unit === s.unit && a.dir === dir);
     if(!g){
@@ -1523,6 +1708,10 @@ function mainAxes(m){
   return groups;
 }
 const windY = () => ({ range: (u, mn, mx) => [0, Math.max(1, (mx || 0) * 1.15)] });
+// colore della serie: la variabile o, per una profondita' di un gruppo, la sua sfumatura
+const ssColor = (s, hi) => s.member ? memberColor(s.src, hi) : varColor(s.v, false, hi);
+// altezza (px) della fascia dei codici in cima al grafico, accanto ad altre serie
+const codeBand = hi => hi ? 24 : PHONE.matches ? 10 : 14;
 // opzioni uPlot del grafico principale; o = {w, h, hi}. hi = PNG (su bianco, font grandi, niente cursore).
 // Con piu' assi ognuno ha il colore della sua variabile; neutro se ne porta piu' d'una.
 function mainOpts(m, o){
@@ -1532,22 +1721,34 @@ function mainOpts(m, o){
   const groups = mainAxes(m), many = groups.length > 1;
   const series = [{}];
   m.ss.forEach(s => {
-    const c = col(s.v), w = s.v === WARROW;
+    // le profondita' di un gruppo solo: il nome breve, l'unita' e' nel titolo del PNG
+    const c = ssColor(s, hi), w = s.v === WARROW, alone = s.member && m.vars.length === 1;
+    const name = !s.member ? varLabel(s.v) : (alone ? '' : varShort(s.v) + ' ') + memberName(s.src);
     series.push(mkSeries({
-      label: varLabel(s.v) + (hi && s.unit ? ' (' + s.unit + ')' : ''), color: w ? withAlpha(c, 0.45) : c,
+      label: name + (hi && s.unit && !alone ? ' (' + s.unit + ')' : ''), color: w ? withAlpha(c, 0.45) : c,
       kind: s.kind, scale: s.scale, align: s.rs && s.rs.align, slot: s.rs && s.rs.slot, colors: s.colors,
-      slotTxt: s.slotTxt || (s.src === SNOWNEW ? 'day'
-                             : (s.rs && s.rs.hourly) ? (s.src === 'PREC' ? 'range' : 'end') : ''),
+      codes: s.kind === 'codes' && s.src, span: s.rs && s.rs.clip,
+      slotTxt: s.slotTxt || (s.rs && s.rs.slotTxt) || '',
       width: w ? (hi ? 1.6 : 1) : 0, pts: s.pts
     }, hi));
   });
   const axes = timeAxes(hi, ax, true);
   const scales = {};
-  // con piu' serie il nome di ognuna sta sopra il suo asse (il radar con la pioggia); nel PNG c'e' la legenda
-  const named = !hi && (m.ss.length > 1 || !!m.radar);
+  const codes = m.ss.filter(s => s.kind === 'codes'), band = groups.length ? codeBand(hi) : 0;
+  if(codes.length){
+    scales.code = { auto:false, range:() => [0, 1] };
+    // da soli: l'asse resta, vuoto, per la stessa larghezza del grafico
+    if(!groups.length) axes.push(Object.assign({
+      scale:'code', size: hi ? 82 : narrow ? 38 : 54, grid:{ show:false }, ticks:{ show:false },
+      splits:() => [], values:() => []
+    }, fnt));
+  }
+  // con piu' variabili il nome di ognuna sta sopra il suo asse (il radar con la pioggia); nel PNG c'e' la
+  // legenda
+  const named = !hi && (m.vars.length > 1 || !!m.radar);
   groups.forEach((g, k) => {
-    const one = g.ss.length === 1 ? g.ss[0].v : null;
-    const names = g.ss.map(s => ({ text:varShort(s.v), color:col(s.v) }))
+    const vs = [...new Set(g.ss.map(s => s.v))], one = vs.length === 1 ? vs[0] : null;
+    const names = vs.map(v => ({ text:varShort(v), color:col(v) }))
       .concat(m.radar && g.key === m.s1.scale ? [{ text:'Radar', color:col('RADAR') }] : []);
     const a = Object.assign({
       scale: g.key, grid: k ? { show:false } : { stroke: grid }, unit: g.unit, unitSize: hi ? 20 : 12,
@@ -1564,7 +1765,7 @@ function mainOpts(m, o){
     });
     axes.push(g.dir ? dirAxis(a) : a);
     scales[g.key] = g.ss.some(s => s.colors) ? aqY(m)
-                  : g.ss.some(s => isRainVar(s.src) || s.src === SNOWNEW) ? rainY() : g.dir ? dirY()
+                  : g.ss.some(s => s.kind === 'bars') ? rainY() : g.dir ? dirY()
                   : g.ss.some(s => s.v === WARROW) ? windY() : {};
   });
   if(m.cum){
@@ -1603,7 +1804,11 @@ function mainOpts(m, o){
   if(m.wind) hooks.draw = (hooks.draw || []).concat(
     drawArrows(m.wind.arrows, col(WARROW), hi, m.wind.dense, m.ss[m.wind.i - 1].scale));
   hooks.draw = (hooks.draw || []).concat(drawUnits);
-  if(m.events && m.events.length) hooks.draw.push(drawEvents(m.events, col(m.s1.v), hi, m.s1.unit));
+  if(codes.length) hooks.draw.push(drawCodes(codes.map(s => ({ src:s.src, x:s.x, y:s.y, slot:s.rs.slot,
+                                                               gaps:band ? s.rs.gaps : [] })), band, hi));
+  // la linea degli eventi sotto la fascia dei codici
+  const below = band && codes.length * (band + 2);
+  if(m.events && m.events.length) hooks.draw.push(drawEvents(m.events, col(m.s1.v), hi, m.s1.unit, below));
   return {
     width: o.w, height: o.h, tzDate: TZ_CIV, legend: { show:false }, series, axes, scales, hooks,
     padding: [hi ? 44 : 24, null, null, null],
@@ -1745,21 +1950,22 @@ function stackPanelH(n){
 // lasciano vuoto, cosi' gli assi del tempo restano allineati.
 function stackPanelOpts(p, o){
   const hi = !!o.hi, { fnt, grid, ax } = plotLook(hi), CC = hi ? '#1a365d' : CUMC();
-  const color = p.color || varColor(p.v, false, hi);
-  const series = [
-    {},
-    mkSeries({
+  const color = p.color || varColor(p.v, false, hi), codes = p.kind === 'codes';
+  const series = [{}].concat(p.members
+    ? p.members.map(s => mkSeries({ label:memberName(s.src), color:ssColor(s, hi), kind:s.kind,
+                                    ptSize:3, ptSizeHi:6 }, hi))
+    : mkSeries({
       label: p.label, color: p.wind ? withAlpha(color, 0.45) : color, kind: p.kind, solid: p.solid,
-      align: p.rs && p.rs.align, slot: p.rs && p.rs.slot,
-      slotTxt: (p.rs && p.rs.hourly) ? (p.src === 'PREC' ? 'range' : 'end') : '',
+      align: p.rs && p.rs.align, slot: p.rs && p.rs.slot, codes: codes && p.src, span: p.rs && p.rs.clip,
+      slotTxt: p.rs ? p.rs.slotTxt : '',
       ptSize: 3, ptSizeHi: 6
-    }, hi)
-  ];
+    }, hi));
   const axX = timeAxes(hi, ax, o.last);
+  // codici: l'asse resta, vuoto, per allineare il tempo con le altre fasce
   const axY = Object.assign({
     grid:{stroke:grid}, size: hi ? 82 : 58, stroke: p.color ? ax : varColor(p.v, true, hi),
     incrs: TICK_STEPS, values: tickTexts
-  }, fnt);
+  }, codes ? { grid:{ show:false }, ticks:{ show:false }, splits:() => [], values:() => [] } : {}, fnt);
   const axes = axX.concat(isDirVar(p.src) ? dirAxis(axY) : axY);
   const scales = {
     // Un intervallo piu' STRETTO della finestra e' uno zoom e va accettato; quello dei dati (uPlot lo
@@ -1769,10 +1975,13 @@ function stackPanelOpts(p, o){
       const d = u.data[0], data = d.length > 0 && a === d[0] && b === d[d.length - 1];
       return !data && (a > o.win[0] + 1 || b < o.win[1] - 1) ? [a, b] : o.win;
     } },
-    y: p.ymax ? { range:() => [0, p.ymax] } : p.wind ? windY() : yScaleFor(p.src) };
+    y: p.ymax ? { range:() => [0, p.ymax] } : p.wind ? windY() : codes ? { range:() => [0, 1] }
+     : p.kind === 'bars' ? rainY() : yScaleFor(p.src) };
   const rg = (o.rgut || 0) * (hi ? 82 / STACK_RGUT : 1);
   const h = Object.assign({}, hi ? { drawClear:[nightBandsHi, gapBands(p.gaps, true)] } : o.hooks);
   if(p.wind) h.draw = (h.draw || []).concat(drawArrows(p.wind.arrows, color, hi, p.wind.dense));
+  if(codes) h.draw = (h.draw || []).concat(drawCodes([{ src:p.src, x:p.rs.x, y:p.rs.y, slot:p.rs.slot }],
+                                                      0, hi));
   if(p.cum){
     series.push(mkSeries({ label: 'Cumulata', color: CC, kind: 'cum', scale: 'cum' }, hi));
     const ca = cumAxis(hi, CC);
@@ -1798,27 +2007,35 @@ function stackPanelOpts(p, o){
 // Una fascia per variabile della stazione: { panels, win, rgut }, null se nel periodo non c'e' nulla
 function varPanels(cfg, hourly){
   const st = cfg.station, t = cfg.table, units = unitsByRegion[st._region] || {}, mode = cfg.mode || 'week';
-  const srcOf = v => v === WARROW ? 'VVENTO' : v;
-  const win0 = cfg.win || stackWindow(t, mode, cfg.vars.map(srcOf));
+  const cols = cfg.vars.flatMap(v => itemCols(v, t, st));
+  const win0 = cfg.win || stackWindow(t, mode, cols);
   if(!win0) return null;
   // senza il periodo della curva singola, con barre orarie la finestra parte dall'inizio della prima ora
-  const win = (!cfg.win && hourly && cfg.vars.map(srcOf).some(isRainVar))
+  const win = (!cfg.win && hourly && cols.some(c => c === 'PREC' || DURATION_VARS.has(c)))
     ? [Math.floor((win0[0] - 1) / HOUR) * HOUR, win0[1]] : win0;
   const panels = cfg.vars.map(v => {
-    const src = srcOf(v);
-    const ys = applyOff(t.cols[src] || [], varOffset(src, st), varScale(src, st, units));
-    const unit = varUnit(src, st, units);
+    const cs = itemCols(v, t, st), src = cs[0], { ys, unit } = chartCol(t, src, st, units);
     const p = {
-      v, src, label: varLabel(v), unit, kind: isRainVar(src) ? 'bars' : (isDirVar(src) ? 'dots' : 'line'),
+      v, src, label: varLabel(v), unit, kind: lineKind(src),
       gaps: [], cum: false, head: { color: varColor(v), name: varShort(v), extra: unit }
     };
-    if(isRainVar(src)){            // pioggia: barre orarie (7 e 3 giorni), buchi tratteggiati, cumulata PREC
-      p.rs = rainSeries(t.x, ys, src, win0[0], win0[1], hourly);
-      p.gaps = p.rs.gaps;
-      const cum = isSumVar(src) ? rainCum(p.rs, win0[1]) : null;
+    const rs = !DEPTH_GROUPS[v] && barSeries(t.x, ys, src, unit, win0[0], win0[1], hourly);
+    if(DEPTH_GROUPS[v]){             // suolo e neve: una linea per profondita', la chiave nella testata
+      p.members = cs.map(c => {
+        const ls = lineSeries(t.x, chartCol(t, c, st, units).ys, win[0], win[1]);
+        return { v, src: c, member: true, kind: lineKind(c), x: ls.x, y: ls.y };
+      });
+      p.key = p.members;
+      p.data = uPlot.join(p.members.map(s => [s.x, s.y]));
+    } else if(rs){                 // barre orarie (7 e 3 giorni), buchi tratteggiati, cumulata PREC; celle
+      p.kind = VAR_CODES[src] ? 'codes' : 'bars';
+      if(p.kind === 'codes') p.key = [{ kind: 'codes', src }];
+      p.rs = rs;
+      p.gaps = rs.gaps;
+      const cum = isSumVar(src) ? rainCum(rs, win0[1]) : null;
       p.cum = !!cum;
-      p.daily = (cum && mode !== 'mn') ? rainDaily(t.x, ys, p.rs, win0[1]) : null;
-      p.data = cum ? uPlot.join([[p.rs.x, p.rs.y], [cum.x, cum.y]]) : [p.rs.x, p.rs.y];
+      p.daily = (cum && mode !== 'mn') ? rainDaily(t.x, ys, rs, win0[1]) : null;
+      p.data = cum ? uPlot.join([[rs.x, rs.y], [cum.x, cum.y]]) : [rs.x, rs.y];
     } else {
       const ls = lineSeries(t.x, ys, win[0], win[1]);
       p.data = [ls.x, ls.y];
@@ -1849,7 +2066,7 @@ function stationPanels(cfg, hourly){
   const from = modeStart(cfg.mode, lo, hi);
   const win = [hourly ? Math.floor((from - 1) / HOUR) * HOUR : from, Math.max(hi, from + HOUR)];
   const panels = cfg.list.map((t, k) => {
-    const tb = t.props._table, rs = rainSeries(tb.x, tb.cols[src] || [], src, from, hi, hourly);
+    const tb = t.props._table, rs = rainSeries(tb.x, tb.cols[src] || [], sum ? 'sum' : '', from, hi, hourly);
     const name = prettyName(t.props.name || t.props.scode), color = cfg.colors[k % cfg.colors.length];
     const any = rs.y.some(y => y != null);
     // il totale solo per la pioggia per intervallo: le finestre 1-48 h sommate conterebbero piu' volte
@@ -1900,13 +2117,13 @@ function fitCumSpan(u, span){
   const r = cumY(span).range(u, a, a);
   if(r[0] !== sc.min || r[1] !== sc.max) u.setScale('cum', { min:r[0], max:r[1] });
 }
-// Valore al cursore di una fascia, accanto alla sua linea: la misura (col vento anche la direzione); la
-// cumulata no, si legge sul suo asse
+// Valore al cursore di una fascia, accanto alla sua linea: la misura (col vento anche la direzione; di un
+// gruppo ogni profondita' col suo nome); la cumulata no, si legge sul suo asse
 const panelValue = p => (i, v, j) => {
-  if(i > 1) return null;
+  if(i > 1 && !p.members) return null;
   if(isDirVar(p.src)) return windDirHtml(v);
-  const d = p.wind && p.wind.dirs[j];
-  return numTxt(v, p.src) + unitTxt(p.unit) + (d != null ? ' ' + windDirHtml(d) : '');
+  const d = p.wind && p.wind.dirs[j], name = p.members ? memberName(p.members[i - 1].src) + ' ' : '';
+  return name + numTxt(v, p.src, p.unit) + unitTxt(p.unit) + (d != null ? ' ' + windDirHtml(d) : '');
 };
 
 // cfg = { station, table, vars:[...], mode:'week'|'day3'|'day'|'mn' }: una fascia per variabile; con
@@ -1956,6 +2173,7 @@ function createStack(host, cfg){
       s.textContent = p.head.sub;
       box.querySelector('.stk-h').appendChild(s);
     }
+    if(p.key) box.querySelector('.stk-h').appendChild(chartKeyEl(keyItems({ ss:p.key })));
     root.appendChild(box);
     const opts = stackPanelOpts(p, {
       w:width(), h: ph + (last ? AX : 0), last, win, sync, rgut,
@@ -2140,21 +2358,24 @@ async function chartPNG(){
   const m = chart._m, withUnit = (v, un) => varLabel(v) + (un ? ' (' + un + ')' : '');
   let title, what = MODE_TXT[chartMode] || '';
   const near = !tabs && chartMode === 'near';
+  // nei confronti di un gruppo (suolo, neve) si vede il suo primo membro
+  const shown = DEPTH_GROUPS[currentVar] && chart._src || currentVar;
   if(tabs) title = 'Confronto schede — ' + withUnit(compareVar, chart._unit);
   else if(near)
     title = 'Vicine di ' + prettyName(currentStation.name || currentStation.scode) + ' — '
-          + withUnit(currentVar, chart._unit);
+          + withUnit(shown, chart._unit);
   else {
     const name = prettyName(currentStation.name || currentStation.scode);
-    const un = varUnit(currentVar === WARROW ? 'VVENTO' : currentVar, currentStation);
-    title = name + ' — ' + (m && m.ss.length > 1 ? m.ss.map(s => varShort(s.v)).join(', ')
-                                              : withUnit(currentVar, un));
+    const un = m ? m.s1.unit : varUnit(shown === WARROW ? 'VVENTO' : shown, currentStation);
+    title = name + ' — ' + (m && m.vars.length > 1 ? m.vars.map(varShort).join(', ')
+                                                : withUnit(m ? currentVar : shown, un));
     if(currentVar === 'PREC' && (chartMode === 'compare' || chartMode === 'compare30'))
       what += ', pioggia cumulata dalla mezzanotte';
     if(currentVar === WBIL) what = 'Ultimi 30 giorni, cumulate';
   }
   const head = { title, what, withSource: chart._stations || true };
-  const key = !tabs && m && m.s1 && m.s1.colors ? aqPngKey(m) : series;      // aria: classi e limite
+  const key = !tabs && m && m.s1 && m.s1.colors ? aqPngKey(m)           // aria: classi e limite
+            : [{}].concat(pngKeyItems(m, series));
   const { cv, ctx, top } = pngFrame(L + W_PLOT + 12, H_PLOT, head, key);
   ctx.drawImage(plot.u.ctx.canvas, L, top, W_PLOT, H_PLOT);
   plot.done();
@@ -2189,6 +2410,10 @@ async function stackPNG(){
     ctx.fillStyle = '#0f2233';
     ctx.font = cssFont(22, 700);
     ctx.fillText(p.pngTitle || p.label + (p.unit ? ' (' + p.unit + ')' : ''), L + 38, y + 28);
+    if(p.key){                                      // la chiave della fascia a destra, come sullo schermo
+      const items = [{}].concat(keyAsSeries(keyItems({ ss:p.key }, true)));
+      pngLegendRow(ctx, items, W - 12 - pngLegendRow(ctx, items, 0, 0, false).w, y + 28, true);
+    }
     y += HEAD;
     const h = PH + (last ? AXH : 0);
     const opts = stackPanelOpts(p, { w:W_PLOT, h, last, win, hi:true, rgut:so.rgut });

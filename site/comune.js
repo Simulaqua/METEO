@@ -87,6 +87,24 @@ const MORE_VARS = ['TEMP50', 'TEMP0', 'TSUOLO5', 'TSUOLO10', 'TSUOLO20', 'TSUOLO
   'VVENTOVETT2', 'DVENTOVETT2', 'VVENTOMAX1S', 'DVENTOMAX1S', 'RADRIFL', 'PORTATASUP', 'PORTATAINF',
   'VELACQUA', 'VELACQUASUP', 'VELACQUAINF', 'TORBIDITA', 'POTREDOX', 'ONDEMAX', 'ONDEPERIODO', 'ONDEPERIODOM',
   'ONDEDIR', 'CORRENTE', 'CORRENTEDIR', 'PCO2'];
+// Profili di suolo e neve: nella scheda una voce per gruppo, una serie per profondita', dall'alto in basso.
+// TNEVE0-90 sono altezze dal suolo: sotto la superficie della neve si scende da 90 a 0.
+const DEPTH_GROUPS = {
+  TSUOLO: ['TEMP50', 'TEMP0', 'TSUOLO5', 'TSUOLO10', 'TSUOLO20', 'TSUOLO30', 'TSUOLO40', 'TSUOLO50'],
+  USUOLO: ['USUOLO5', 'USUOLO10', 'USUOLO20', 'USUOLO30', 'USUOLO40', 'USUOLO50'],
+  TNEVE: ['TNEVESUP', 'TNEVE90', 'TNEVE60', 'TNEVE30', 'TNEVE0']
+};
+const GROUP_OF = {};
+Object.entries(DEPTH_GROUPS).forEach(([g, ms]) => ms.forEach(v => { GROUP_OF[v] = g; }));
+// la voce della scheda che mostra v; le colonne della tabella che una voce disegna
+const varGroup = v => GROUP_OF[v] || v;
+const varCols = v => DEPTH_GROUPS[v] || [v];
+const MEMBER_NAMES = { TEMP50:'+50 cm', TEMP0:'0 cm', TNEVESUP:'superficie' };
+[5, 10, 20, 30, 40, 50].forEach(cm => {
+  MEMBER_NAMES['TSUOLO' + cm] = MEMBER_NAMES['USUOLO' + cm] = '−' + cm + ' cm';
+});
+[0, 30, 60, 90].forEach(cm => { MEMBER_NAMES['TNEVE' + cm] = cm + ' cm'; });
+const memberName = v => MEMBER_NAMES[v] || varShort(v);
 // Scheda della stazione: i nomi vanno in ordine fisico (aria, vento, pressione, sole, acqua, aria respirata);
 // le misure secondarie, le derivate e gli indici stanno sotto "Altro".
 const VAR_ORDER = ['TEMP', 'UMID', 'PREC', 'LIVNEVE', WARROW, 'VVENTO', 'VVENTOMAX', 'DVENTO', 'PRESS',
@@ -94,11 +112,11 @@ const VAR_ORDER = ['TEMP', 'UMID', 'PREC', 'LIVNEVE', WARROW, 'VVENTO', 'VVENTOM
   'VOLINVASO', 'MAREA', 'ONDE', 'PM10', 'PM25', 'NO2', 'O3', 'SO2', 'CO', 'C6H6', 'GAMMA', 'SALINITA',
   'OSSIGENO', 'OSSIGENO_SAT', 'PH', 'CLOROFILLA', 'CONDUCIBILITA',
   'VVENTOSCAL', 'DVENTOMAX', 'SOLEGG', 'BAGNATURA', 'PREC_TYPE', 'CLOUDINESS', 'BASENUBI', 'VISIB',
-  ...MORE_VARS, SNOWNEW, 'TDEW', 'TAPP', 'VPD', 'QSPEC', 'PSLM', 'UWND', 'VWND', WROSE,
-  'PREC1', 'PREC3', 'PREC6', 'PREC12', 'PREC24', 'PREC48', 'GDD', 'HDD', 'CDD', 'ET0', WBIL, 'EAQI', 'O3_8H',
-  WCLIMA];
+  ...Object.keys(DEPTH_GROUPS), ...MORE_VARS, SNOWNEW, 'TDEW', 'TAPP', 'VPD', 'QSPEC', 'PSLM', 'UWND',
+  'VWND', WROSE, 'PREC1', 'PREC3', 'PREC6', 'PREC12', 'PREC24', 'PREC48', 'GDD', 'HDD', 'CDD', 'ET0', WBIL,
+  'EAQI', 'O3_8H', WCLIMA];
 const SECONDARY = new Set(['VVENTOSCAL', 'DVENTOMAX', 'SOLEGG', 'BAGNATURA', 'PREC_TYPE', 'CLOUDINESS',
-                           'BASENUBI', 'VISIB', ...MORE_VARS]);
+                           'BASENUBI', 'VISIB', ...Object.keys(DEPTH_GROUPS), ...MORE_VARS]);
 const varRank = v => {
   const i = VAR_ORDER.indexOf(v), c = varCat(v);
   return i >= 0 ? i : 500 + (c === 'derivate' ? 100 : c === 'indici' ? 200 : 0);
@@ -137,6 +155,7 @@ const VAR_COLORS = {
   C6H6:'#2b8a3e', EAQI:INK, GAMMA:'#868e96',
   SALINITA:'#0b7285', OSSIGENO:'#1f6fd1', OSSIGENO_SAT:'#74c0fc', PH:'#5f3dc4', CLOROFILLA:'#2b8a3e',
   CONDUCIBILITA:'#e8590c', GDD:'#e8590c', HDD:'#1f6fd1', CDD:'#e34948', ET0:'#2bb39a',
+  TSUOLO:'#8a5a2b', USUOLO:'#0b7285', TNEVE:'#74c0fc',
   // le barre del radar accanto al pluviometro: un colore diverso, se no sembrano la sua continuazione
   RADAR:'#e8590c'
 };
@@ -159,6 +178,33 @@ function varColor(v, text, onWhite){
   const c = VAR_COLORS[v] || '#868e96';
   if(!onWhite && document.body.classList.contains('dark')) return VAR_DARK[c] || c;
   return text ? (VAR_INK[c] || c) : c;
+}
+const darkInk = onWhite => !onWhite && document.body.classList.contains('dark');
+
+// Codici: il nome al posto del numero e un colore per codice (0 del tipo di precipitazione = niente, nessun
+// colore). Il tipo con chiarezze diverse, la nuvolosita' una tinta sola dal chiaro (sereno) allo scuro; i
+// suoi nomi sono quelli della scala di OSMER, che usano anche gli aeroporti.
+const VAR_CODES = {
+  PREC_TYPE: { names:['niente', 'pioggia', 'mista', 'neve'],
+               light:[null, '#204ca4', '#956ed2', '#62c0f3'], dark:[null, '#2e5bb4', '#926bcf', '#47a6d8'] },
+  CLOUDINESS: { names:[null, 'sereno', 'poco nuvoloso', 'variabile', 'nuvoloso', 'coperto'],
+                light:[null, '#a4b6ca', '#8597aa', '#68798c', '#4c5d6e', '#324152'],
+                dark:[null, '#d8eafe', '#b7cade', '#98aabd', '#7a8b9e', '#5d6e80'] }
+};
+const codeName = (v, k) => VAR_CODES[v].names[k] || null;
+const codeColor = (v, k, onWhite) => VAR_CODES[v][darkInk(onWhite) ? 'dark' : 'light'][k] || null;
+// Profondita': una sfumatura della tinta del gruppo per membro, chiara in alto e scura in basso
+const GROUP_SHADES = {
+  TSUOLO: { light:['#dea877', '#c89464', '#b48051', '#9f6d3e', '#8b5a2a', '#774816', '#633702', '#4c2901'],
+            dark:['#ffe2c9', '#fec695', '#e8b281', '#d39e6d', '#be8a5a', '#a97647', '#956434', '#815120'] },
+  USUOLO: { light:['#6bc3d8', '#50aabe', '#3491a5', '#10798c', '#056070', '#034855'],
+            dark:['#c0f2ff', '#85ddf3', '#6bc3d8', '#50aabe', '#3491a5', '#10798c'] },
+  TNEVE: { light:['#74bcf5', '#589fd7', '#3b83ba', '#1c689d', '#024e7c'],
+           dark:['#d4ebff', '#9bd1fe', '#6eb5ef', '#5199d1', '#357db3'] }
+};
+function memberColor(v, onWhite){
+  const g = GROUP_OF[v];
+  return GROUP_SHADES[g][darkInk(onWhite) ? 'dark' : 'light'][DEPTH_GROUPS[g].indexOf(v)];
 }
 
 // velo del colore della variabile, per il fondo della sua chip quando e' nel grafico
@@ -225,6 +271,7 @@ const VAR_LABELS = {
   ROSAVENTO:'Rosa dei venti',
   CLIMATOLOGIA:'Climatologia', BILANCIO:'Bilancio idrico',
   NEVEFRESCA:'Neve fresca stimata dall\'altezza della neve',
+  TSUOLO:'Temperatura suolo', USUOLO:'Umidità suolo', TNEVE:'Temperatura neve',
   // misure di poche stazioni (MORE_VARS); i profili di suolo e neve sono qui sotto
   TEMP50:'Temperatura a 50 cm', TEMP0:'Temperatura al suolo', RADRIFL:'Radiazione riflessa',
   TNEVESUP:'Temperatura superficie neve', VVENTOVETT:'Velocità vento vettoriale',

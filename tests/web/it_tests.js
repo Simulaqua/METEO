@@ -690,7 +690,7 @@
     }
     eq('cursore: giorno e ora', fmtDayTime(U(10, 25, 1, 0)), '25/10 02:00');
 
-    const rs = rainSeries(t.x, t.cols.PREC, 'PREC', t.x[0], t.x[t.x.length - 1], true);
+    const rs = rainSeries(t.x, t.cols.PREC, 'sum', t.x[0], t.x[t.x.length - 1], true);
     eq('pioggia: una barra per ciascuna ora', rs.x, [U(10, 24, 23, 0), U(10, 25, 0, 0), U(10, 25, 1, 0), U(10, 25, 2, 0)]);
     eq('pioggia: somme per ora', rs.y, [3, 6, 6, 1]);
     const fu = { data: [rs.x], series: [{}, { slotTxt: 'range' }] };
@@ -698,7 +698,7 @@
     fu.series[1].slotTxt = 'end';                                      // cumulate orarie: valore a fine ora
     eq('cumulate: fine delle due ore delle 2', [1, 2].map(j => slotTimeTxt(fu, 1, j)), ['25/10 03:00', '25/10 03:00']);
     const tm = parseCSV('datetime,PREC\n2026-03-29T01:50,1\n2026-03-29T03:00,1\n2026-03-29T03:10,1');
-    const rm = rainSeries(tm.x, tm.cols.PREC, 'PREC', tm.x[0], tm.x[2], true);
+    const rm = rainSeries(tm.x, tm.cols.PREC, 'sum', tm.x[0], tm.x[2], true);
     eq('marzo: barre prima e dopo l\'ora che manca', [0, 1].map(j => slotTimeTxt({ data: [rm.x], series: [{}, { slotTxt: 'range' }] }, 1, j)),
        ['29/03 01:00–02:00', '29/03 03:00–04:00']);
 
@@ -725,10 +725,16 @@
     u.destroy(); host.remove();
 
     const hrs = []; for(let h = 0; h <= 25; h++) hrs.push(civLab(U(10, 23, 22, 0) + h * 3600) + ',' + h);
-    renderCompare(parseCSV('datetime,TEMP\n' + hrs.join('\n')), 'TEMP', '°C');
+    const csv = 'datetime,TEMP\n' + hrs.join('\n'), realNow = Date.now;
+    // «Oggi» solo se il giorno e' davvero oggi: l'orologio della pagina (Date.now) finge il 25/10
+    Date.now = () => U(10, 25, 12, 0) * 1000;
+    try { renderCompare(parseCSV(csv), 'TEMP', '°C'); } finally { Date.now = realNow; }
     const X = chart.data[0], at = (si, tod) => chart.data[si][X.indexOf(tod)];
     eq('confronto: giorni', chart.series.slice(1).map(s => s.label), ['24/10', 'Oggi']);
     eq('confronto: 24/10 alle 23, oggi alle 00 e alle 01', [at(1, 23 * 3600), at(2, 0), at(2, 3600)], [23, 24, 25]);
+    clearChart();
+    renderCompare(parseCSV(csv), 'TEMP', '°C');
+    eq('confronto: un altro giorno il 25/10 ha la sua data', chart.series.slice(1).map(s => s.label), ['24/10', '25/10']);
     clearChart();
     eq('errori JS', window.__errs, []);
     finish();
@@ -2512,6 +2518,18 @@
          '2024 ' + rank + ' · ' + (d >= 0 ? '+' : '') + d.toFixed(1) + ' °C sulla media · media ' + f1(mean) + ' °C');
       histCache[key] = keep; await renderHist();
     }
+    {                                                                // nuvolosità: in Friuli spesso solo di giorno, il giorno conta con 6 ore
+      const nov = x => Array.from({ length:30 }, () => x);
+      const h = hrs => prepHistVar({ v:2, d0:'20261101', k:'band', u:'', m:nov(3), n:nov(2), x:nov(4), h:nov(hrs) });
+      const mo = (hrs, v) => { const c = histMonths(h(hrs), v)[0]; return [c.val, c.full]; };
+      eq('Storico, nuvolosità: con 6 o 7 ore il giorno conta, il mese è completo', [mo(6, 'CLOUDINESS'), mo(7, 'CLOUDINESS')],
+         [[3, true], [3, true]]);
+      eq('Storico, nuvolosità: con 5 ore no', mo(5, 'CLOUDINESS'), [null, false]);
+      eq('Storico, le altre grandezze: 20 ore', [mo(7, 'UMID'), mo(20, 'UMID')], [[null, false], [3, true]]);
+      const part = (hrs, v) => /incompleto/.test(hvDaysView(h(hrs), v).read(0));
+      eq('Storico, Giorni: incompleto sotto le 6 ore (nuvolosità) e le 20 (le altre)',
+         [part(7, 'CLOUDINESS'), part(5, 'CLOUDINESS'), part(7, 'UMID')], [false, true, true]);
+    }
     // i pulsanti veri (clic DOM) cambiano vista e variabile
     el('hvView').querySelector('[data-w="mesi"]').click(); await sleep(300);
     el('vars').querySelector('button[data-var="PREC"]').click(); await sleep(300);
@@ -2870,6 +2888,7 @@
       eq('Fonti: Piemonte dopo 5 h è verde', S('PIE', 5), 'g');
       eq('Fonti: Bolzano con un terzo delle stazioni a passo lento è verde', S('BZ', 0.5, 76, 226), 'g');
       eq('Fonti: Veneto fermo da 10 h è rosso', S('VEN', 10), 'r');
+      eq('Fonti: Protezione civile FVG verde dopo 45 min, gialla dopo 1 h 30', [S('PC_FVG', 0.75), S('PC_FVG', 1.5)], ['g', 'y']);
       eq('Fonti: ARPAE aria ferma da 5 giorni è rossa', S('AQ_ER', 120), 'r');
       await until(() => _lastStatus, 10000);
       renderSrcPanel();
@@ -4636,8 +4655,8 @@
       while(j >= 0 && ys[j] == null) j--;
       T._table.x.forEach((x, i) => { if(x != null && c[i] != null) last = x; });
       const x = chart.data[0][j];
-      log(j >= 0 && s.barAlign === 1 && mx > x && mx >= Math.min(x + s.barSlot, last),
-          '3 giorni, Pioggia 24 h: l\'ultima barra oraria si vede', JSON.stringify([x, last, mx]));
+      log(j >= 0 && s.barAlign === -1 && x === last && mx >= x,
+          '3 giorni, Pioggia 24 h: l\'ultima barra (la finestra che finisce all\'ultima lettura) si vede', JSON.stringify([x, last, mx]));
     }
     await pickMode('week'); await sleep(200);
 
@@ -4698,12 +4717,464 @@
     finish();
   }
 
+  // Grafici per tipo di variabile (dati veri): codici a celle colorate, durate e valori del giorno a barre, pioggia
+  // di n ore su finestre che non si sovrappongono, suolo e neve per profondita', gradini
+  async function suiteVariabili(){
+    window.__errs = [];
+    const H = 3600, D = 86400, phone = innerWidth <= 720;
+    const props = () => allFeatures.map(f => f.properties);
+    const has = (p, v) => (p.variables || []).includes(v);
+    const hex = d => '#' + [0, 1, 2].map(k => d[k].toString(16).padStart(2, '0')).join('');
+    const rgb = h => 'rgb(' + [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)).join(', ') + ')';
+    const lum = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255)
+      .map(c => c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4))
+      .reduce((a, c, k) => a + c * [0.2126, 0.7152, 0.0722][k], 0);
+    const strokeOf = (u, i) => typeof u.series[i].stroke === 'function' ? u.series[i].stroke(u, i) : u.series[i].stroke;
+    // colore del grafico all'istante x; f = frazione dell'altezza dell'area dei dati (0 = in cima), py = px dalla cima
+    const pix = (u, x, f, py) => {
+      const pr = u.ctx.canvas.width / u.width, y = py != null ? u.bbox.top + py * pr : u.bbox.top + f * (u.bbox.height - 1);
+      return hex(u.ctx.getImageData(Math.round(u.valToPos(x, 'x', true)), Math.round(y), 1, 1).data);
+    };
+    // la prima stazione (fra le prime 15 che hanno v) con la serie dei 7 giorni che passa ok(valori di v, tabella)
+    async function find(v, ok, regs){
+      for(const p of props().filter(p => has(p, v) && (!regs || regs.includes(p._region))).slice(0, 15)){
+        await ensureTable(p);
+        const col = p._table && p._table.cols[v];
+        if(col && ok(col.filter(x => x != null), p._table)) return p;
+      }
+      return null;
+    }
+    const fresh = (t, v) => tableEnd(t, [v]) > Date.now() / 1000 - 3 * H;
+    const open = async (p, v, mode) => {
+      if(currentStation !== p){ await selectStation(p); await until(() => currentStation === p && !!chart, 8000); }
+      if(stackMode) setStackMode(false);
+      if(currentVar !== v || extraVars.length) drawVar(v);
+      if(mode && chartMode !== mode) await pickMode(mode);
+      await until(() => !!chart && !!chart._m && currentVar === v, 8000); await sleep(200);
+    };
+    const labs = () => [...chart._labs.querySelectorAll('.cl-v')].map(e => e.textContent);
+    const topTxt = () => (chart._labs.querySelector('.cl-t') || {}).textContent || '';
+    const hover = async x => { chart.setCursor({ left:chart.valToPos(x, 'x'), top:10 }); await sleep(80); };
+    const keyOf = box => [...box.querySelectorAll('.ck span')].map(e => e.textContent);
+    const bars = () => chart.data[0].map((x, k) => [x, chart.data[1][k]]);
+    // periodo del grafico di v, come lo calcola la pagina: dalla prima riga o a ritroso dall'ultimo dato
+    const period = (t, v, mode) => {
+      const xs = t.x.filter(x => x != null), hi = tableEnd(t, [v]), from = modeStart(mode, Math.min(...xs), hi);
+      return [from, mode === 'mn' ? Math.max(hi, from + H) : hi];
+    };
+    const part = async (name, fn) => { try { await fn(); } catch(e){ log(false, name + ': eccezione', e && e.stack || e); } };
+    setMapVar(''); await until(() => filterVar === '');
+
+    // 1 · codici: una cella per lettura del colore del codice; da soli a tutta altezza, con altre una fascia in cima
+    let CL = null;
+    await part('nuvolosità', async () => {
+      CL = await find('CLOUDINESS', c => c.filter(x => x >= 1 && x <= 5).length >= 10);
+      log(!!CL, 'nuvolosità: stazione trovata', '');
+      if(!CL) return;
+      await open(CL, 'CLOUDINESS', 'day');
+      const s = chart.series[1], xs = chart.data[0], ys = chart.data[1];
+      const ax = chart.axes.find(a => a.scale === s.scale);
+      log(s.codes === 'CLOUDINESS' && chart.series.slice(1).every(x => x.kind !== 'line'), 'nuvolosità: celle, nessuna linea',
+          JSON.stringify([s.codes, s.kind]));
+      log(!!ax && !ax.grid.show && !(ax._values || []).some(Boolean), 'nuvolosità: asse senza valori né griglia',
+          JSON.stringify(ax && [ax.grid.show, ax._values]));
+      let j = ys.length - 1;
+      while(j >= 0 && !(ys[j] >= 1 && ys[j] <= 5)) j--;
+      const mid = xs[j] - s.barSlot / 2, want = codeColor('CLOUDINESS', ys[j]);
+      eq('nuvolosità: la cella riempie il grafico, del colore del codice', [0.02, 0.5, 0.98].map(f => pix(chart, mid, f)),
+         [want, want, want]);
+      const colors = [1, 2, 3, 4, 5].map(k => codeColor('CLOUDINESS', k));
+      log(new Set(colors).size === 5 && colors.every((c, k) => !k || lum(c) < lum(colors[k - 1])),
+          'nuvolosità: cinque colori, dal chiaro (sereno) allo scuro (coperto)', JSON.stringify(colors));
+      eq('nuvolosità: la chiave coi cinque nomi', keyOf(el('chart')),
+         ['sereno', 'poco nuvoloso', 'variabile', 'nuvoloso', 'coperto']);
+      eq('nuvolosità: i quadratini della chiave nei colori dei codici',
+         [...el('chart').querySelectorAll('.ck i')].map(i => i.style.background), colors.map(rgb));
+      {
+        const k = el('chart').querySelector('.ck'), kr = k.getBoundingClientRect(), o = chart.over.getBoundingClientRect();
+        const rows = k.classList.contains('rows');
+        log(rows ? kr.bottom <= chart.root.getBoundingClientRect().top + 1 : kr.bottom <= o.top + 1 && kr.right >= o.right - 30,
+            'nuvolosità: la chiave in alto a destra, fuori dai dati', JSON.stringify([kr.right, o.right, kr.bottom, o.top, rows]));
+        log(chart.root.getBoundingClientRect().bottom <= el('chart').getBoundingClientRect().bottom + 1,
+            'nuvolosità: con la chiave il grafico resta nel suo spazio', '');
+      }
+      await hover(mid);
+      eq('nuvolosità: al passaggio il nome, non il numero', labs(), [codeName('CLOUDINESS', ys[j])]);
+      eq('nuvolosità: al passaggio l\'ora della lettura', topTxt(), fmtDayTime(xs[j]));
+      document.body.classList.add('dark'); renderChart(currentVar); await sleep(200);
+      const dk = codeColor('CLOUDINESS', ys[j]);
+      log(dk !== want && pix(chart, mid, 0.5) === dk, 'nuvolosità, tema scuro: i colori del tema scuro',
+          JSON.stringify([want, dk, pix(chart, mid, 0.5)]));
+      document.body.classList.remove('dark'); renderChart(currentVar); await sleep(200);
+      if(has(CL, 'TEMP')){
+        // al passaggio, dalla cima dell'area dei dati: l'ora e ogni valore
+        const tops = () => { const o = chart.over.getBoundingClientRect().top;
+          return [...chart._labs.querySelectorAll('.cl-t, .cl-v')].map(e => Math.round(e.getBoundingClientRect().top - o)); };
+        drawVar('TEMP'); await sleep(200);
+        { const xt = chart.data[0], yt = chart.data[1]; let n = yt.length - 1; while(n > 0 && yt[n] == null) n--; await hover(xt[n]); }
+        eq('senza fasce: ora e valore al loro posto di sempre', tops(), [0, 18]);
+        addVar('CLOUDINESS');
+        await until(() => chart && chart._m && chart._m.ss.length === 2, 8000); await sleep(200);
+        const k = chart._m.ss.findIndex(x => x.src === 'CLOUDINESS') + 1, xs2 = chart.data[0], ys2 = chart.data[k];
+        let i = ys2.length - 1;
+        while(i >= 0 && !(ys2[i] >= 1 && ys2[i] <= 5)) i--;
+        const x = xs2[i] - chart.series[k].barSlot / 2, c = codeColor('CLOUDINESS', ys2[i]), band = phone ? 10 : 14;
+        eq('con altre variabili: una fascia di ' + band + ' px in cima', [pix(chart, x, 0, 1), pix(chart, x, 0, band - 2),
+           pix(chart, x, 0, band + 3) === c], [c, c, false]);
+        log(!chart.axes.some(a => a.scale === chart.series[k].scale), 'con altre variabili: nessun asse per la nuvolosità', '');
+        eq('con altre variabili: sopra l\'asse il nome della temperatura', axisNames(), ['Temperatura']);
+        eq('con altre variabili: la chiave della nuvolosità', keyOf(el('chart')),
+           ['sereno', 'poco nuvoloso', 'variabile', 'nuvoloso', 'coperto']);
+        await hover(x);
+        log(labs().includes(codeName('CLOUDINESS', ys2[i])), 'con altre variabili: al passaggio il nome del codice', JSON.stringify(labs()));
+        const t1 = tops();
+        log(t1.length > 1 && t1.every(t => t >= band + 2), 'con altre variabili: ora e valori sotto la fascia, staccati',
+            JSON.stringify(t1));
+        if(has(CL, 'PREC_TYPE')){
+          addVar('PREC_TYPE'); await until(() => chart && chart._m && chart._m.ss.length === 3, 8000); await sleep(200);
+          await hover(x);
+          const t2 = tops();
+          log(t2.length > 1 && t2.every(t => t >= 2 * band + 2 + 2), 'con due fasce: ora e valori sotto tutte e due', JSON.stringify(t2));
+        }
+        drawVar('TEMP'); await sleep(200);
+        setStackMode(true, ['TEMP', 'CLOUDINESS']); await until(() => stackObj && stackObj.panels.length === 2, 8000); await sleep(300);
+        const p = stackObj.panels[1], u = p.u, ys3 = u.data[1];
+        let n = ys3.length - 1;
+        while(n >= 0 && !(ys3[n] >= 1 && ys3[n] <= 5)) n--;
+        log(u.series[1].codes === 'CLOUDINESS' && pix(u, u.data[0][n] - u.series[1].barSlot / 2, 0.5) === codeColor('CLOUDINESS', ys3[n]),
+            'Impilate: la nuvolosità nella sua fascia, a celle', u.series[1].kind);
+        eq('Impilate: la chiave nella testata della fascia', keyOf(u.root.closest('.stk-p')),
+           ['sereno', 'poco nuvoloso', 'variabile', 'nuvoloso', 'coperto']);
+        const png = await stackPNG();
+        log(!!png && png.blob.size > 1000, 'Impilate: il PNG', png && png.blob.size);
+        setStackMode(false); await sleep(200);
+      }
+    });
+    // la notte del Friuli: righe senza nuvolosità = celle vuote; il tratteggio solo dove mancano le righe
+    await part('nuvolosità, buchi', async () => {
+      if(!CL) return;
+      await open(CL, 'CLOUDINESS', 'week');
+      const t = CL._table, col = t.cols.CLOUDINESS, [from, to] = period(t, 'CLOUDINESS', 'week');
+      const rows = t.x.map((x, i) => [x, col[i]]).filter(([x]) => x != null && x > from && x <= to);
+      const inGap = (gs, x) => gs.some(([a, b]) => a < x && x < b), gaps = chart._m.ss[0].rs.gaps;
+      const empty = rows.filter(([, v]) => v == null).map(([x]) => x - 60);
+      const hatched = (gs, lo, hi) => empty.filter(x => x > lo && x < hi && inGap(gs, x)).slice(0, 4)
+        .map(fmtDayTime);
+      const h1 = hatched(gaps, from, to);
+      log(empty.length > 0 && !h1.length, 'nuvolosità: un\'ora con la riga ma senza codice non è un buco',
+          JSON.stringify(h1));
+      const xs = rows.map(([x]) => x), hole = xs.findIndex((x, i) => i && x - xs[i - 1] > 1.5 * H);
+      if(hole > 0) log(inGap(gaps, xs[hole - 1] + 60), 'nuvolosità: un\'ora senza righe resta un buco',
+                       fmtDayTime(xs[hole - 1]));
+      // a vista: a metà di una notte senza codici una colonna di pixel tutta uguale (nessuna riga obliqua)
+      const hour = x => new Date(civT(x) * 1000).getUTCHours(), far = [2, 3, 4, 20, 21, 22];
+      const sx = chart.scales.x;
+      const night = rows.find(([x, v], i) => v == null && i && rows[i - 1][1] == null && x - H > sx.min &&
+                                             x < sx.max && x - rows[i - 1][0] === H && far.includes(hour(x)));
+      log(!!night, 'nuvolosità: una notte senza codici nel periodo', '');
+      if(night){
+        const pr = chart.ctx.canvas.width / chart.width, n = Math.round(24 * pr);
+        const d = chart.ctx.getImageData(Math.round(chart.valToPos(night[0] - H / 2, 'x', true)),
+                                         Math.round(chart.bbox.top + chart.bbox.height / 3), 1, n).data;
+        const tints = new Set(Array.from({ length: n }, (_, k) => d.slice(4 * k, 4 * k + 4).join()));
+        eq('nuvolosità: di notte, senza codici, nessun tratteggio', tints.size, 1);
+      }
+      if(has(CL, 'TEMP')){
+        setStackMode(true, ['TEMP', 'CLOUDINESS']);
+        await until(() => stackObj && stackObj.panels.length === 2, 8000); await sleep(300);
+        const p = stackObj.panels.find(q => q.src === 'CLOUDINESS'), ps = p.u.scales.x;
+        const h2 = hatched(p.gaps, ps.min, ps.max);
+        log(!h2.length, 'Impilate: un\'ora con la riga ma senza codice non è un buco', JSON.stringify(h2));
+        setStackMode(false); await sleep(200);
+      }
+    });
+    await part('tipo di precipitazione', async () => {
+      const PT = await find('PREC_TYPE', c => c.length >= 10);
+      log(!!PT, 'tipo di precipitazione: stazione trovata', '');
+      if(!PT) return;
+      await open(PT, 'PREC_TYPE', 'day');
+      eq('tipo di precipitazione: la chiave', keyOf(el('chart')), ['pioggia', 'mista', 'neve']);
+      const xs = chart.data[0], ys = chart.data[1], s = chart.series[1];
+      let j = ys.length - 1;
+      while(j >= 0 && ys[j] == null) j--;
+      const mid = xs[j] - s.barSlot / 2, cs = [1, 2, 3].map(k => codeColor('PREC_TYPE', k));
+      await hover(mid);
+      eq('tipo di precipitazione: al passaggio il nome', labs(), [codeName('PREC_TYPE', ys[j])]);
+      eq('tipo di precipitazione: 0 = niente, cella vuota', [codeName('PREC_TYPE', 0), codeColor('PREC_TYPE', 0)], ['niente', null]);
+      log(new Set(cs).size === 3 && lum(cs[0]) < lum(cs[1]) && lum(cs[1]) < lum(cs[2]),
+          'tipo di precipitazione: pioggia, mista e neve di chiarezza diversa', JSON.stringify(cs));
+      if(ys[j] === 0) log(!cs.includes(pix(chart, mid, 0.5)), 'tipo di precipitazione: niente = si vede il fondo', pix(chart, mid, 0.5));
+      else eq('tipo di precipitazione: la cella del colore del codice', pix(chart, mid, 0.5), codeColor('PREC_TYPE', ys[j]));
+      eq('PNG: la chiave nella legenda', pngKeyItems(chart._m, chart._hi(1500, 780).series).map(k => k.label),
+         ['pioggia', 'mista', 'neve']);
+      const out = await chartPNG();
+      log(!!out && out.blob.size > 1000, 'PNG del tipo di precipitazione', out && out.blob.size);
+    });
+
+    // 2 · durate: barre come la pioggia, in minuti (i secondi dell'Alto Adige / 60); la bagnatura in % e' la media
+    await part('durate', async () => {
+      const check = async (p, v, how, unit) => {
+        await open(p, v, 'week');
+        const s = chart.series[1], t = p._table, col = t.cols[v], [from, to] = period(t, v, 'week');
+        const raw = (unitsByRegion[p._region] || {})[v], div = raw === 's' ? 60 : 1, acc = new Map(), bad = [];
+        const name = varShort(v) + ' (' + p._region + ', ' + raw + ')';
+        t.x.forEach((x, i) => {
+          if(x == null || col[i] == null || x < from || x > to) return;
+          const h = Math.floor((x - 1) / H) * H, a = acc.get(h) || [0, 0];
+          acc.set(h, [a[0] + col[i] / div, a[1] + 1]);
+        });
+        bars().forEach(([x, y]) => {
+          if(y == null) return;
+          const a = acc.get(x), w = a ? Math.round((how === 'mean' ? a[0] / a[1] : a[0]) * 100) / 100 : null;
+          if(w == null || Math.abs(y - w) > 0.011) bad.push([x, y, w]);
+        });
+        log(s.kind === 'bars' && s.barAlign === 1 && s.barSlot === H && acc.size > 0 && !bad.length,
+            name + ': 7 giorni, una barra per ora con la ' + (how === 'mean' ? 'media' : 'somma'),
+            JSON.stringify([s.kind, s.barAlign, s.barSlot, acc.size, bad.slice(0, 3)]));
+        eq(name + ': unità del grafico', [chart._m.s1.unit, chart.axes.find(a => a.scale === s.scale).unit], [unit, unit]);
+        eq(name + ': asse da 0', chart.scales[s.scale].min, 0);
+        if(unit === 'min'){
+          // minuti: al piu' un decimale (i secondi / 60 ne hanno troppi); gli interi restano interi
+          const xs = chart.data[0], ys = chart.data[1], many = y => y != null && Math.abs(y * 10 - Math.round(y * 10)) > 1e-6;
+          const at = (u, k) => u.data[0][k] + (u.series[1].barAlign === 1 ? 1 : -1) * u.series[1].barSlot / 2;
+          let k = ys.length - 1;
+          while(k >= 0 && !(div === 60 ? many(ys[k]) : ys[k] > 0)) k--;
+          log(k >= 0, name + ': una barra ' + (div === 60 ? 'con più di un decimale' : 'non vuota') + ' trovata', '');
+          if(k >= 0){
+            const want = String(+ys[k].toFixed(1)) + ' min';
+            await hover(at(chart, k));
+            eq(name + ': al passaggio i minuti con al più un decimale', labs(), [want]);
+            if(div === 60 && has(p, 'TEMP')){
+              setStackMode(true, ['TEMP', v]); await until(() => stackObj && stackObj.panels.length === 2, 8000); await sleep(300);
+              const q = stackObj.panels[1].u, kq = q.data[0].indexOf(xs[k]);
+              q.setCursor({ left:q.valToPos(at(q, kq), 'x'), top:10 }); await sleep(80);
+              eq(name + ', Impilate: al passaggio i minuti con al più un decimale',
+                 [...q._labs.querySelectorAll('.cl-v')].map(e => e.textContent), [want]);
+              setStackMode(false); await sleep(200);
+              await open(p, v, 'week');
+            }
+          }
+        }
+        await pickMode('day'); await sleep(200);
+        const [f2, t2] = period(t, v, 'day'), want = [], r4 = y => Math.round(y * 1e4) / 1e4;
+        t.x.forEach((x, i) => { if(x != null && col[i] != null && x >= f2 && x <= t2) want.push([x, r4(col[i] / div)]); });
+        const got = bars().filter(([, y]) => y != null).map(([x, y]) => [x, r4(y)]);
+        log(chart.series[1].barAlign === -1 && want.length > 0 && JSON.stringify(got) === JSON.stringify(want),
+            name + ': 24 ore, una barra per lettura', JSON.stringify([chart.series[1].barAlign, got.slice(-2), want.slice(-2)]));
+      };
+      const SO = await find('SOLEGG', c => c.length >= 30, ['BZ']);
+      log(!!SO, 'soleggiamento dell\'Alto Adige (secondi): stazione trovata', '');
+      if(SO) await check(SO, 'SOLEGG', 'sum', 'min');
+      const BP = await find('BAGNATURA', c => c.length >= 30, ['PC_FVG']) || await find('BAGNATURA', c => c.length >= 30, ['FVG']);
+      if(BP) await check(BP, 'BAGNATURA', 'sum', 'min');
+      const BL = await find('BAGNATURA', c => c.length >= 30, ['LIG']);
+      if(BL) await check(BL, 'BAGNATURA', 'mean', '%');
+    });
+
+    // 3 · valori del giorno (alle 12:00): una barra sul giorno civile
+    await part('valori del giorno', async () => {
+      for(const v of ['ET0', 'GDD']){
+        const E = await find(v, c => c.length >= 3, ['VEN', 'LOM', 'PIE']);
+        log(!!E, varShort(v) + ': stazione trovata', '');
+        if(!E) continue;
+        await open(E, v, 'week');
+        // i giorni che toccano il periodo, tagliati ai bordi
+        const s = chart.series[1], t = E._table, col = t.cols[v], w = chart._m.win, want = [];
+        t.x.forEach((x, i) => {
+          const d = x != null && col[i] != null ? civDay(x) : null;
+          if(d != null && civMidnight(d) < w[1] && civMidnight(d + 1) > w[0]) want.push([civMidnight(d), col[i]]);
+        });
+        const got = bars().filter(([, y]) => y != null);
+        log(s.kind === 'bars' && s.barAlign === 1 && s.barSlot === D && want.length > 1 && JSON.stringify(got) === JSON.stringify(want),
+            varShort(v) + ': una barra per giorno, da mezzanotte a mezzanotte', JSON.stringify([s.barAlign, s.barSlot, got.slice(-2), want.slice(-2)]));
+        eq(varShort(v) + ': asse da 0', chart.scales[s.scale].min, 0);
+        const [x0, y0] = got[got.length - 2] || got[0], dd = new Date(civT(x0) * 1000);
+        const day = GIORNI[dd.getUTCDay()] + ' ' + pad(dd.getUTCDate()) + '/' + pad(dd.getUTCMonth() + 1);
+        const txt = numTxt(y0, v) + ' ' + chart._m.s1.unit;
+        await hover(x0 + 600);
+        const a = [topTxt(), labs()[0]];
+        await hover(x0 + D - 600);
+        eq(varShort(v) + ': al passaggio il giorno e il valore, dall\'inizio alla fine del giorno', [a, [topTxt(), labs()[0]]],
+           [[day, txt], [day, txt]]);
+      }
+    });
+
+    // 4 · pioggia di n ore: finestre di n ore ancorate all'ultima lettura, il periodo non si allarga
+    await part('finestre', async () => {
+      const P3 = await find('PREC3', (c, t) => c.length >= 50 && fresh(t, 'PREC3') && t.cols.PREC24 && t.cols.TEMP);
+      log(!!P3, 'Pioggia 3 h: stazione trovata', '');
+      if(!P3) return;
+      for(const [v, mode] of [['PREC3', 'week'], ['PREC3', 'day3'], ['PREC3', 'day'], ['PREC3', 'mn'], ['PREC24', 'day3']]){
+        await open(P3, v, mode);
+        const n = +v.slice(4) * H, s = chart.series[1], t = P3._table, col = t.cols[v], [from, to] = period(t, v, mode), rd = [];
+        t.x.forEach((x, i) => { if(x != null && col[i] != null && x <= to) rd.push([x, col[i]]); });
+        const last = rd[rd.length - 1][0], step = medianStep(rd.map(r => r[0]));
+        const near = e => {
+          let b = null;
+          rd.forEach(([x, y]) => { if(Math.abs(x - e) <= step / 2 && (!b || Math.abs(x - e) < Math.abs(b[0] - e))) b = [x, y]; });
+          return b ? b[1] : null;
+        };
+        const want = [];
+        for(let e = last; e > from; e -= n) want.unshift([e, near(e)]);
+        const got = bars().filter(([, y]) => y !== undefined), tag = varShort(v) + ', ' + MODE_TXT[mode] + ': ';
+        eq(tag + 'l\'ultima barra finisce all\'ultima lettura', got.length ? got[got.length - 1][0] : null, last);
+        eq(tag + 'barre larghe ' + n / H + ' ore', [s.kind, s.barAlign, s.barSlot], ['bars', -1, n]);
+        log(got.length > 0 && got.every((g, k) => !k || g[0] - got[k - 1][0] === n), tag + 'finestre una dopo l\'altra, senza sovrapporsi',
+            JSON.stringify(got.slice(0, 3)));
+        eq(tag + 'il valore alla fine di ogni finestra', got, want);
+        eq(tag + 'il periodo non si allarga', [chart.scales.x.min, chart.scales.x.max], [from, to]);
+        eq(tag + 'nessuna cumulata', chart.series.length, 2);
+      }
+      await open(P3, 'PREC3', 'day');
+      const xs = chart.data[0], ys = chart.data[1];
+      let j = ys.length - 1;
+      while(j >= 0 && ys[j] == null) j--;
+      const e = xs[j], a = e - 3 * H, win = fmtDayTime(a) + '–' + (civDay(a) === civDay(e - 1) ? hhmm(civT(e)) : fmtDayTime(e));
+      await hover(e - 1.5 * H);
+      eq('Pioggia 3 h: al passaggio l\'intervallo della finestra e il valore', [topTxt(), labs()],
+         [win, [numTxt(ys[j], 'PREC3') + ' ' + chart._m.s1.unit]]);
+      drawVar('TEMP'); await sleep(200); addVar('PREC3'); await until(() => chart && chart._m.ss.length === 2, 8000); await sleep(200);
+      const k = chart._m.ss.findIndex(x => x.src === 'PREC3') + 1, xk = chart.data[0], yk = chart.data[k];
+      let i = yk.length - 1;
+      while(i >= 0 && yk[i] == null) i--;
+      await hover(xk[i] - 1.5 * H);
+      const lab = labs().find(l => l.includes(' mm')) || '';
+      log(lab.endsWith(fmtDayTime(xk[i] - 3 * H) + '–' + (civDay(xk[i] - 3 * H) === civDay(xk[i] - 1) ? hhmm(civT(xk[i])) : fmtDayTime(xk[i]))),
+          'Pioggia 3 h con la temperatura: al passaggio anche l\'intervallo della finestra', JSON.stringify(labs()));
+    });
+
+    // 5 · suolo e neve: una voce per gruppo, una serie per profondita'
+    await part('profondità', async () => {
+      const NAMES = { TEMP50:'+50 cm', TEMP0:'0 cm', TSUOLO5:'−5 cm', TSUOLO10:'−10 cm', TSUOLO20:'−20 cm', TSUOLO30:'−30 cm',
+                      TSUOLO40:'−40 cm', TSUOLO50:'−50 cm', USUOLO5:'−5 cm', USUOLO10:'−10 cm', USUOLO20:'−20 cm',
+                      USUOLO30:'−30 cm', USUOLO40:'−40 cm', USUOLO50:'−50 cm', TNEVESUP:'superficie', TNEVE90:'90 cm',
+                      TNEVE60:'60 cm', TNEVE30:'30 cm', TNEVE0:'0 cm' };
+      const DEPTH = { TSUOLO:['TEMP50', 'TEMP0', 'TSUOLO5', 'TSUOLO10', 'TSUOLO20', 'TSUOLO30', 'TSUOLO40', 'TSUOLO50'],
+                      USUOLO:['USUOLO5', 'USUOLO10', 'USUOLO20', 'USUOLO30', 'USUOLO40', 'USUOLO50'],
+                      TNEVE:['TNEVESUP', 'TNEVE90', 'TNEVE60', 'TNEVE30', 'TNEVE0'] };
+      const singles = Object.values(DEPTH).flat();
+      for(const g of Object.keys(DEPTH)){
+        const P = props().find(p => DEPTH[g].filter(v => has(p, v)).length >= 3);
+        log(!!P, varShort(g) + ': stazione trovata', '');
+        if(!P) continue;
+        await selectStation(P); await until(() => currentStation === P && !!chart, 8000); await sleep(200);
+        el('altBtn').click(); await sleep(80);
+        const items = [...el('altMenu').querySelectorAll('[data-var]')].map(b => b.dataset.var);
+        menuClose('altMenu');
+        log(items.includes(g) && !items.some(v => singles.includes(v)),
+            varShort(g) + ': in «Altro» una voce, nessuna profondità da sola', JSON.stringify(items));
+        eq(varShort(g) + ': in «Altro» le voci dei gruppi che la stazione ha', Object.keys(DEPTH).filter(k => items.includes(k)),
+           Object.keys(DEPTH).filter(k => DEPTH[k].some(v => has(P, v))));
+        el('altBtn').click(); await sleep(80);
+        el('altMenu').querySelector('[data-var="' + g + '"]').click();
+        await until(() => chart && chart._m && currentVar === g, 8000); await sleep(200);
+        const mem = DEPTH[g].filter(v => P._table.cols[v]), cols = chart.series.slice(1).map((s, i) => strokeOf(chart, i + 1));
+        eq(varShort(g) + ': una serie per profondità, dall\'alto in basso', chart._m.ss.map(s => s.src), mem);
+        log(mem.length > 1 && cols.every((c, i) => c === memberColor(mem[i]) && (!i || lum(c) < lum(cols[i - 1]))),
+            varShort(g) + ': una sfumatura per profondità, dal chiaro allo scuro', JSON.stringify(cols));
+        eq(varShort(g) + ': la chiave coi nomi brevi', keyOf(el('chart')), mem.map(v => NAMES[v]));
+        // al passaggio il nome breve accanto a ogni valore: le sfumature vicine da sole non bastano
+        const named = (u, unit) => mem.map((v, i) => NAMES[v] + ' ' + numTxt(u.data[i + 1][u.cursor.idxs[i + 1]], v)
+                                                    + (unit(i) ? ' ' + unit(i) : ''));
+        const every = u => { let k = u.data[0].length - 1; while(k > 0 && !mem.every((_, i) => u.data[i + 1][k] != null)) k--; return k; };
+        await hover(chart.data[0][every(chart)]);
+        eq(varShort(g) + ': al passaggio il nome breve accanto a ogni valore', labs(), named(chart, i => chart._m.ss[i].unit));
+        // coi nomi le righe sono piu' lunghe: passando verso destra restano dentro il grafico
+        const outside = async u => {
+          const o = u.over.getBoundingClientRect(), out = [];
+          for(const f of [0.55, 0.62, 0.68]){
+            u.setCursor({ left:o.width * f, top:10 }); await sleep(80);
+            u._labs.querySelectorAll('.cl-v').forEach(e => {
+              const r = e.getBoundingClientRect();
+              if(r.right > o.right + 1 || r.left < o.left - 1) out.push([f, e.textContent]);
+            });
+          }
+          return out;
+        };
+        eq(varShort(g) + ': al passaggio verso destra le righe restano dentro il grafico', await outside(chart), []);
+        eq(varShort(g) + ': sopra l\'asse solo l\'unità', [axisNames(), chart.axes.find(a => a.scale === chart.series[1].scale).unit],
+           [[], unitsByRegion[P._region][mem[0]]]);
+        eq(varShort(g) + ': PNG, la legenda coi nomi brevi (l\'unità è nel titolo)',
+           pngKeyItems(chart._m, chart._hi(1500, 780).series).map(k => k.label), mem.map(v => NAMES[v]));
+        document.body.classList.add('dark'); renderChart(currentVar); await sleep(200);
+        const dk = chart.series.slice(1).map((s, i) => strokeOf(chart, i + 1));
+        log(dk.every((c, i) => c === memberColor(mem[i]) && c !== cols[i]), varShort(g) + ', tema scuro: le sue sfumature', JSON.stringify(dk));
+        document.body.classList.remove('dark'); renderChart(currentVar); await sleep(200);
+        const one = mem[mem.length - 1];
+        history.replaceState(null, '', '#' + P._region + '/' + P.scode + '/' + one); await applyHash();
+        await until(() => currentVar === g && chart && chart._m, 8000); await sleep(200);
+        eq(varShort(g) + ': il link vecchio con ' + one + ' apre la voce del gruppo', [currentVar, chart._m.ss.map(s => s.src)], [g, mem]);
+        await pickMode('compare'); await sleep(400);
+        log(!!chart && chartMode === 'compare' && !window.__errs.length, varShort(g) + ': Confronto 7 giorni', JSON.stringify(window.__errs));
+        await pickMode('week'); await sleep(300);
+        if(g === 'TSUOLO' && has(P, 'TEMP')){
+          setStackMode(true, ['TEMP', g]); await until(() => stackObj && stackObj.panels.length === 2, 8000); await sleep(300);
+          const p = stackObj.panels[1];
+          eq('Impilate: il gruppo in una fascia, una serie per profondità', p.u.series.length - 1, mem.length);
+          eq('Impilate: la chiave nella testata', keyOf(p.u.root.closest('.stk-p')), mem.map(v => NAMES[v]));
+          p.u.setCursor({ left:p.u.valToPos(p.u.data[0][every(p.u)], 'x'), top:10 }); await sleep(80);
+          eq('Impilate: al passaggio il nome breve accanto a ogni valore',
+             [...p.u._labs.querySelectorAll('.cl-v')].map(e => e.textContent), named(p.u, () => p.unit));
+          eq('Impilate: al passaggio verso destra le righe restano dentro la fascia', await outside(p.u), []);
+          setStackMode(false); await sleep(200);
+        }
+      }
+    });
+
+    // 6 · deflusso, visibilita', base delle nubi: gradini, il valore resta fino alla lettura dopo
+    await part('gradini', async () => {
+      for(const [v, regs] of [['DEFLUSSO', ['LAGHI', 'INV_ER']], ['VISIB', ['AERO', 'VEN']], ['BASENUBI', ['AERO']]]){
+        const P = await find(v, c => c.length >= 4 && new Set(c).size > 1, regs);
+        log(!!P, varShort(v) + ': stazione trovata', '');
+        if(!P) continue;
+        await open(P, v, 'week');
+        eq(varShort(v) + ': linea a gradini', chart.series[1].kind, 'step');
+        const xs = chart.data[0], ys = chart.data[1], un = chart._m.s1.unit;
+        let j = ys.length - 2;
+        while(j >= 0 && !(ys[j] != null && ys[j + 1] != null && ys[j] !== ys[j + 1])) j--;
+        if(j < 0) continue;
+        await hover(xs[j + 1] - 0.2 * (xs[j + 1] - xs[j]));
+        eq(varShort(v) + ': fra due letture vale la prima', labs()[0], numTxt(ys[j], v) + (un ? ' ' + un : ''));
+      }
+    });
+
+    // la testata della scheda come il grafico: il nome del codice, le durate in minuti; la mappa col numero
+    await part('testata', async () => {
+      const now = nowRome(), lt = (p, v) => (p.latest || {})[v];
+      const pick = (v, ok) => props().find(p => has(p, v) && hasVal(p.latest || {}, v) && !isLate(p, v, now) && ok(lt(p, v), p));
+      for(const v of ['CLOUDINESS', 'PREC_TYPE']){
+        const P = pick(v, x => codeName(v, +x) != null);
+        log(!!P, varShort(v) + ', testata: stazione col dato fresco trovata', '');
+        if(!P) continue;
+        await open(P, v);
+        eq(varShort(v) + ', testata: il nome del codice', [el('stNow').hidden, el('stNowVal').textContent],
+           [false, codeName(v, +lt(P, v))]);
+        eq(varShort(v) + ', mappa: il numero', varValueText(P, v), latestText(P, v));
+      }
+      const Z = pick('CLOUDINESS', x => codeName('CLOUDINESS', +x) == null);
+      if(Z){
+        await open(Z, 'CLOUDINESS');
+        log(el('stNow').hidden, 'Nuvolosità ' + lt(Z, 'CLOUDINESS') + ' (nessun codice): niente in testata', el('stNowVal').textContent);
+      }
+      const S = pick('SOLEGG', (x, p) => (unitsByRegion[p._region] || {}).SOLEGG === 's');
+      log(!!S, 'Soleggiamento in secondi, testata: stazione trovata', '');
+      if(!S) return;
+      await open(S, 'SOLEGG');
+      const tag = 'Soleggiamento (' + S._region + ', s)';
+      eq(tag + ', testata: in minuti come il grafico, al più un decimale', el('stNowVal').textContent,
+         String(+(lt(S, 'SOLEGG') / 60).toFixed(1)) + ' min');
+      log(/ s$/.test(varValueText(S, 'SOLEGG')), tag + ', mappa: in secondi', varValueText(S, 'SOLEGG'));
+    });
+    eq('errori JS', window.__errs, []);
+    finish();
+  }
+
   const suite = new URLSearchParams(location.search).get('suite') || 'radar';
   ready().then(() => ({ cursor:suiteCursor, radar:suiteRadar, hash:suiteHash, layout:suiteLayout, resilience:suiteResilience, prodotti:suiteProdotti,
             dock:suiteDock, buffer:suiteBuffer, oralegale:suiteOraLegale, search:suiteSearch, hover:suiteHover,
             hoverradar:suiteHoverRadar, stazione:suiteStazione, storico:suiteStorico, schede:suiteSchede,
             pulizia:suitePulizia, clima:suiteClima, rifinitura:suiteRifinitura, nuove:suiteNuove,
             valori:suiteValori, aggiorna:suiteAggiorna, amatoriali:suiteAmatoriali, aria:suiteAria,
-            revisione:suiteRevisione, revisioneradar:suiteRevisioneRadar })[suite]())
+            revisione:suiteRevisione, revisioneradar:suiteRevisioneRadar, variabili:suiteVariabili })[suite]())
          .catch(e => { log(false, 'eccezione', e && e.stack || e); finish(); });
 })();

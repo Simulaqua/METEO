@@ -8,7 +8,7 @@
 //   le ore del giorno con almeno una misura. Un elemento per giorno SOLARE da d0; null = nessun dato.
 //   <REGIONE>/vars.json = {stazione: [variabili]}. La Climatologia legge ancora <REGIONE>/<STAZIONE>.json
 //   (pioggia p, hp e temperatura tn, tx, tm, ht).
-// Giorno completo con >= 20 ore; mese completo se intero e con il 90% dei giorni completi.
+// Giorno completo con almeno dayHours(v) ore; mese completo se intero e con il 90% dei giorni completi.
 // ------------------------------------------------------------------------------------------------
 const HIST_FALLBACK = 'https://cdn.jsdelivr.net/gh/Simulaqua/METEO@history';
 async function fhist(path){
@@ -105,6 +105,9 @@ const histLoad = st => histCached(st._region + '|' + st.scode, async () => {
 // totale del giorno (pioggia e le altre somme) e sue ore, in un file della versione 2 o 1
 const hvSum = (h, v) => h.k ? h.k === 'sum' : v === 'PREC';
 const sumCols = h => h.k ? { s:h.s, hr:h.hr } : { s:h.p, hr:h.hp };
+// ore con una misura perche' il giorno sia completo: la nuvolosita' in molte stazioni del Friuli c'e' solo
+// di giorno
+const dayHours = v => v === 'CLOUDINESS' ? 6 : 20;
 // Raffiche e onde massime: conta il massimo del giorno (ARPAV da' solo quello); le altre la media
 const HV_MAX = new Set(['VVENTOMAX', 'VVENTOMAX2', 'VVENTOMAX1S', 'ONDEMAX']);
 const hvMainLabel = v => HV_MAX.has(v) ? 'max' : 'media';
@@ -144,7 +147,7 @@ const hvRound = (v, x) => {
 // (raffiche, HV_MAX) o media dei giorni completi
 function histMonths(h, v){
   const isP = hvSum(h, v), top = !isP && HV_MAX.has(v), c = isP ? sumCols(h) : hvCols(h, v);
-  const val = isP ? c.s : c.me, hrs = c.hr;
+  const val = isP ? c.s : c.me, hrs = c.hr, need = dayHours(v);
   let i0 = -1;
   for(let i = 0; i < h.n; i++){
     if(val[i] != null){ i0 = i; break; }
@@ -173,7 +176,7 @@ function histMonths(h, v){
       }
       if(c.mx[i] != null) cur.mx = cur.mx == null ? c.mx[i] : Math.max(cur.mx, c.mx[i]);
     }
-    if(val[i] != null && hrs[i] >= 20){
+    if(val[i] != null && hrs[i] >= need){
       cur.have++;
       if(!isP) cur.tsum += val[i];
     }
@@ -409,7 +412,7 @@ const hvYearColor = age => {
   return age < p.length ? p[age] : (dark ? '#8fa1b5' : '#6b7a8d');
 };
 function hvSumYearsView(h, v){
-  const yrs = {}, { s, hr } = sumCols(h), u = hvUnit(v);
+  const yrs = {}, { s, hr } = sumCols(h), u = hvUnit(v), need = dayHours(v);
   for(let i = 0; i < h.n; i++){
     const d = new Date(h.x[i] * 1000), y = d.getUTCFullYear();
     const Y = yrs[y] || (yrs[y] = { y, arr:new Array(366).fill(null), run:0, have:0, first:-1, last:-1 });
@@ -418,7 +421,7 @@ function hvSumYearsView(h, v){
     if(s[i] == null) continue;
     if(Y.first < 0) Y.first = doy;
     Y.last = doy;
-    if(hr[i] >= 20) Y.have++;
+    if(hr[i] >= need) Y.have++;
     Y.run += s[i];
     Y.arr[doy] = Math.round(Y.run * 10) / 10;
   }
@@ -568,18 +571,18 @@ function hvYearPicker(years, year){
 
 // ---- vista "Giorni": serie giornaliera (somme: barre; le altre: banda min-max + media) ----
 function hvDaysView(h, v){
-  const isP = hvSum(h, v), c = isP ? sumCols(h) : hvCols(h, v);
+  const isP = hvSum(h, v), c = isP ? sumCols(h) : hvCols(h, v), need = dayHours(v);
   const read = i => hvTip(
     hvDayLabel(h.x[i]),
     isP ? (c.s[i] == null ? [] : [fmt1(c.s[i]) + ' ' + hvUnit(v)]) : hvLines(v, c.me[i], c.mn[i], c.mx[i]),
-    !(c.hr[i] >= 20)
+    !(c.hr[i] >= need)
   );
   if(isP) return {
     opts:hvSumOpts(v, true),
     data:[
       h.x,
-      c.s.map((p, i) => (p != null && c.hr[i] >= 20) ? p : null),
-      c.s.map((p, i) => (p != null && c.hr[i] < 20) ? p : null),
+      c.s.map((p, i) => (p != null && c.hr[i] >= need) ? p : null),
+      c.s.map((p, i) => (p != null && c.hr[i] < need) ? p : null),
       hvCum(c.s)
     ],
     read, key:hvSumKey(v), days:true
@@ -605,7 +608,7 @@ function hvDirMonths(h){
     if(h.d[i] == null) continue;
     cur.any++;
     cur.cnt[Math.round(h.d[i] / 45) % 8]++;
-    if(h.hr[i] >= 20) cur.have++;
+    if(h.hr[i] >= dayHours(histVar)) cur.have++;
   }
   return out.filter(c => c.any).map(c => {
     const k = c.cnt.indexOf(Math.max(...c.cnt)), dim = daysInMonth(c.y, c.m);
@@ -623,7 +626,8 @@ function hvDirOpts(days, size){
 function hvDirView(h){
   if(histView === 'giorni'){
     const read = i => hvTip(hvDayLabel(h.x[i]),
-                            h.d[i] == null ? [] : [hvSect(h.d[i]) + ' (' + h.d[i] + '°)'], !(h.hr[i] >= 20));
+                            h.d[i] == null ? [] : [hvSect(h.d[i]) + ' (' + h.d[i] + '°)'],
+                            !(h.hr[i] >= dayHours(histVar)));
     return { opts:hvDirOpts(true, 5), data:[h.x, h.d], read, key:[], days:true };
   }
   const months = hvDirMonths(h);
@@ -1173,6 +1177,7 @@ function hvInfo(open){
 function exitHist(){
   if(!histMode) return;
   histMode = false;
+  currentVar = varGroup(currentVar);            // fuori dallo Storico una profondita' torna nel suo gruppo
   document.body.classList.remove('hist-mode');
   if(histU){ histU.destroy(); histU = null; }
   hvInfo(false);
@@ -1192,7 +1197,7 @@ async function setHistMode(on, v, w){
   if(!hv.length){ toast('Nessuno storico per questa stazione'); return; }
   exitStack();
   document.body.classList.remove('rose-mode', 'clima-mode');
-  histVar = hv.includes(v) ? v : (hv.includes(currentVar) ? currentVar : hv[0]);
+  histVar = hv.includes(v) ? v : (varCols(currentVar).find(c => hv.includes(c)) || hv[0]);
   currentVar = histVar;
   extraVars = [];
   if(w) histView = w;

@@ -113,8 +113,9 @@ async function selectStation(props){
   el('stInfo').hidden = false;
   cardClose();
 
-  stationVars = ((props.variables && props.variables.length) ? props.variables : table.header.slice(1))
-    .slice();
+  // le profondita' di suolo e neve stanno nella voce del loro gruppo
+  const listed = (props.variables && props.variables.length) ? props.variables : table.header.slice(1);
+  stationVars = [...new Set(listed.map(varGroup))];
   if(windObsCount(table) >= 10) stationVars.push(WARROW, WROSE);
   if(stationVars.includes('PREC') && stationVars.includes('ET0')) stationVars.push(WBIL);
   if(stationVars.includes('LIVNEVE')) stationVars.push(SNOWNEW);
@@ -133,12 +134,12 @@ async function selectStation(props){
     return hv;
   });
   // Impilate resta acceso cambiando stazione, con le variabili di prima che questa ha
-  const keep = prevSel.filter(v => !isView(v) && stationVars.includes(v));
+  const keep = [...new Set(prevSel.map(varGroup))].filter(v => !isView(v) && stationVars.includes(v));
   const hv = histMode ? await histReady : [];
   if(currentStation !== props) return;
   if(histMode && !hv.length) exitHist();
   if(histMode){
-    if(!hv.includes(histVar)) histVar = hv.includes(currentVar) ? currentVar : hv[0];
+    if(!hv.includes(histVar)) histVar = varCols(currentVar).find(c => hv.includes(c)) || hv[0];
     currentVar = histVar;
     buildVarRow();
     renderHist();
@@ -153,7 +154,8 @@ async function selectStation(props){
     if(chartMode === 'near' && !stationVars.some(nearOk)) chartMode = 'week';
     const pool = rowVars(), main = pool.filter(v => isMainVar(v, pool)).sort(byVarOrder);
     // la variabile scelta sulla mappa; se no temperatura, poi pioggia, poi livello; se no la prima
-    const pick = (filterVar && pool.includes(filterVar)) ? filterVar
+    const mapVar = varGroup(filterVar);
+    const pick = (mapVar && pool.includes(mapVar)) ? mapVar
                : (OPEN_ORDER.find(v => main.includes(v)) || main[0] || pool.slice().sort(byVarOrder)[0]);
     if(pick) drawVar(pick);
     else { currentVar = null; buildVarRow(); clearChart(); }
@@ -241,7 +243,7 @@ function fillVarRow(){
 // grafico); niente se e' in ritardo, lo dice gia' "dati fermi"
 function showNow(){
   const p = currentStation, v = currentVar === WARROW ? 'VVENTO' : currentVar, box = el('stNow');
-  const text = p && v && !isView(v) && !isLate(p, v, nowRome()) ? varValueText(p, v) : null;
+  const text = p && v && !isView(v) && !isLate(p, v, nowRome()) ? nowText(p, v) : null;
   box.hidden = !text;
   if(!text) return;
   const d = new Date(varTime(p, v)), hm = pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes());
@@ -249,6 +251,13 @@ function showNow(){
   el('stNowVal').textContent = text;
   el('stNowWhen').textContent = MAP_REF[v] ? ''
     : today ? 'alle ' + hm : pad(d.getUTCDate()) + '/' + pad(d.getUTCMonth() + 1) + ' ' + hm;
+}
+// Codici e durate come nel grafico: il nome del codice (senza nome e' un dato mancante), i minuti
+function nowText(p, v){
+  const lt = p.latest || {};
+  if(!hasVal(lt, v)) return varValueText(p, v);
+  if(VAR_CODES[v]) return codeName(v, +lt[v]);
+  return secDuration(v, unitOf(p._region, v)) ? numTxt(lt[v] / 60, v, 'min') + ' min' : varValueText(p, v);
 }
 
 function drawVar(v){
@@ -404,8 +413,8 @@ async function redrawStation(){
   const st = currentStation, t = st._table;
   if(currentVar === WROSE) updateWindRose();
   else if(currentVar !== WCLIMA){                  // la Climatologia non usa la serie dei 7 giorni
-    if(currentVar && ([WARROW, WBIL, SNOWNEW].includes(currentVar) || t.cols[currentVar]))
-      await renderChart(currentVar);
+    const has = currentVar && varCols(currentVar).some(c => t.cols[c]);
+    if(currentVar && ([WARROW, WBIL, SNOWNEW].includes(currentVar) || has)) await renderChart(currentVar);
     else drawVar(t.header[1]);
   }
   const lastX = lastMeasured(t);
@@ -535,7 +544,7 @@ function setStackMode(on, vars){
 function renderStackView(){
   const t = currentStation && currentStation._table;
   if(!t) return;
-  const vars = selVars().filter(v => t.cols[v === WARROW ? 'VVENTO' : v]);
+  const vars = selVars().filter(v => (v === WARROW ? ['VVENTO'] : varCols(v)).some(c => t.cols[c]));
   // lo stesso periodo della curva singola da cui si arriva (e a cui si torna): stesse ore sull'asse
   const single = stackPrev ? [stackPrev.cur].concat(stackPrev.extra) : vars;
   const win = mainModel(currentStation, single, chartMode).win;
@@ -634,7 +643,7 @@ async function renderCompareView(){
   const vars = new Set(openTabs.flatMap(t => t.props.variables || []));
   compareVars = [...vars].filter(v => openTabs.filter(t => tabHas(t, v)).length >= 2).sort(byVarOrder);
   if(!compareVars.includes(compareVar))
-    compareVar = compareVars.includes(currentVar) ? currentVar : compareVars[0] || null;
+    compareVar = varCols(currentVar).find(v => compareVars.includes(v)) || compareVars[0] || null;
   buildCompareRow();
   if(isCompareMode()) chartMode = 'week';
   syncModes();
@@ -855,7 +864,7 @@ function updateHash(){
 async function applyHash(){
   const parts = location.hash.slice(1).replace(/%7C/gi, '|').split(/[\/|]/).map(decodeURIComponent);
   if(parts.length < 2 || !parts[0]) return;
-  const [reg, sc, v] = parts;
+  const [reg, sc] = parts, v = varGroup(parts[2]);       // i link a una profondita' aprono il suo gruppo
   // i link agli idrometri del Piemonte con regione PC_PIE aprono la stessa stazione in PIE
   const find = () => allFeatures.find(x => x.properties._region === reg && x.properties.scode === sc)
          || (reg === 'PC_PIE'
@@ -870,9 +879,10 @@ async function applyHash(){
   await selectStation(f.properties);
   if(v && stationVars.includes(v)) drawVar(v);
   const sp = parts[3];
-  if(sp && sp.startsWith('S:')) setStackMode(true, sp.slice(2).split(',').filter(Boolean));
+  const list = sp ? [...new Set(sp.slice(2).split(',').filter(Boolean).map(varGroup))] : [];
+  if(sp && sp.startsWith('S:')) setStackMode(true, list);
   else if(sp && sp.startsWith('V:')){                            // "V:UMID,PRESS" -> variabili aggiunte
-    sp.slice(2).split(',').filter(x => x && !isView(x) && stationVars.includes(x) && x !== currentVar)
+    list.filter(x => !isView(x) && stationVars.includes(x) && x !== currentVar)
       .slice(0, maxVars() - 1).forEach(x => extraVars.push(x));
     buildVarRow();
     renderChart(currentVar);
