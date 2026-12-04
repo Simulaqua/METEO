@@ -175,6 +175,13 @@ class TestPm10Anno(unittest.TestCase):
         self.assertEqual(got['AQ_ER']['s']['E2'][jul8], 55)                  # il giorno della fine giornata
         self.assertNotIn('T2', got['AQ_TN']['s'])
 
+    def test_giorno_della_lettura(self):
+        # ER segna la fine della giornata: le 00:00 sono del giorno prima, anche alla seconda lettura
+        for _ in range(2):
+            self.assertEqual(ew.pm10_day('AQ_ER', '202611190000'), datetime.date(2026, 11, 18))
+            self.assertEqual(ew.pm10_day('AQ_VEN', '202611190000'), datetime.date(2026, 11, 19))
+            self.assertRaises(ValueError, ew.pm10_day, 'AQ_VEN', 'ERRORE000000')
+
     def test_json_prima_del_gz(self):
         # lo stesso giorno compresso e non compresso: vale il .json, come nella lettura dell'archivio
         with tempfile.TemporaryDirectory() as folder:

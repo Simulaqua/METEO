@@ -217,6 +217,7 @@ PM10_LAST = {'AQ_VEN'}
 PM10_MIN_HOURS = 18
 
 
+@functools.lru_cache(maxsize=None)
 def pm10_day(region, instant):
     """Il giorno di una lettura. ER segna la fine della giornata (le 00:00 del giorno dopo; il vecchio
     portale, fino a settembre 2026, le 23:00): conta il minuto prima."""
