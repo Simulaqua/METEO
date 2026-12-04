@@ -130,11 +130,11 @@ def download_fvg(debug=False):
             continue
         sc = 'FVG' + str(m.get('station_id'))
         try:
-            dt = datetime.datetime.strptime(m.get('dt'), '%Y-%m-%d %H:%M:%S')
+            dt = datetime.datetime.strptime(m.get('dt'), '%Y-%m-%d %H:%M:%S')       # UTC
         except (ValueError, TypeError):
             continue
         stations[sc] = {'NOME': m.get('station_name') or sc, 'LAT': lat, 'LON': lon}
-        readings.setdefault(var, {}).setdefault(sc, []).append((comune.civil_to_solar(dt), value))
+        readings.setdefault(var, {}).setdefault(sc, []).append((comune.utc_to_solar(dt), value))
     return {'PC_FVG': (stations, readings, FVG_UNITS)}
 
 
