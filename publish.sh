@@ -31,12 +31,11 @@ python3 status.py || echo "ATTENZIONE: status.json non aggiornato"
 #    - branch tecnico 'data-inc': stesso albero, genitore = il 'data' precedente;
 #    - .delta/: gli stessi blob con i nomi di delta_names.py.
 #    Repo assente o non nostro, o 3 errori di fila: si ricrea (push completo).
-# L'hash copre i file delle cartelle regione, non quelli della pagina (profondita' 1) ne' .git.
-DATA_HASH="$(find site -mindepth 2 -type f -not -path '*/.git/*' 2>/dev/null | sort \
-             | xargs cat 2>/dev/null | sha1sum | cut -d' ' -f1)"
+#    Cambiati = l'albero di git diverso da quello dell'ultimo push riuscito (.tracking/last_data_hash:
+#    la sua data dice da quando il sito e' fermo). git add rilegge solo i file toccati.
 DATA_GIT="$BASE/site/.git"
 dgit() { git --git-dir="$DATA_GIT" --work-tree="$BASE/site" "$@" 9>&-; }   # 9>&-: il lock resta al publish
-# 0 = pubblicato, 1 = errore, 2 = saltato (un altro publish sta ancora pushando)
+# 0 = pubblicato, 1 = errore, 2 = saltato (un altro publish sta ancora pushando), 3 = dati invariati
 data_push() {
   local tree delta root msg new prev="" inc err sent nchg=""
   if command -v flock >/dev/null && ! flock -n 9; then return 2; fi
@@ -57,6 +56,7 @@ data_push() {
   dgit add -A || return 1
   tree="$(dgit write-tree)" || return 1
   [ -n "$(dgit ls-tree "$tree")" ] || { echo "ERRORE: nessuna cartella dati in site/"; return 1; }
+  [ "$tree" != "$(cat "$BASE/.tracking/last_data_hash" 2>/dev/null || true)" ] || return 3
   delta="$(dgit ls-files -s -z | python3 "$BASE/delta_names.py" "$DATA_GIT/delta-map" |
            dgit mktree)" || return 1
   root="$({ dgit ls-tree "$tree"; printf '040000 tree %s\t.delta\n' "$delta"; } | dgit mktree)" || return 1
@@ -82,31 +82,29 @@ data_push() {
   rm -f "$err"
   [ -n "$prev" ] && nchg="$(dgit diff-tree -r --name-only "$prev" "$new" | grep -vc '^\.delta/')"
   DATA_INFO="${nchg:+$nchg file cambiati, }inviati ${sent:-?}"
+  DATA_TREE="$tree"
 }
-if [ "$DATA_HASH" != "$(cat .tracking/last_data_hash 2>/dev/null || true)" ]; then
-  DATA_INFO=""; rc=0
-  exec 9>>"$BASE/.tracking/data_push.lock"
-  data_push || rc=$?
-  if [ "$rc" != 2 ] && [ -d "$DATA_GIT" ]; then
-    dgit prune --expire=now || true                   # snapshot vecchi: su GitHub o mai partiti
-  fi
-  exec 9>&-
-  case "$rc" in
-    0) echo "$DATA_HASH" > .tracking/last_data_hash
-       rm -f .tracking/data_push_fails
-       echo "DATI aggiornati sul branch 'data' ($DATA_INFO)." ;;
-    2) echo "DATI: push precedente ancora in corso, riprovo al prossimo giro." ;;
-    *) n="$(cat .tracking/data_push_fails 2>/dev/null || true)"
-       case "$n" in ''|*[!0-9]*) n=0 ;; esac
-       n=$((n + 1)); echo "$n" > .tracking/data_push_fails
-       # 3 di fila: forse e' il repo locale (oggetto troncato da un blackout): si ricrea
-       if [ "$n" = 3 ]; then rm -rf "$DATA_GIT"; fi
-       echo "ERRORE: push dati fallito ($n di fila)."
-       exit 1 ;;
-  esac
-else
-  echo "DATI invariati: nessun push."
+DATA_INFO=""; DATA_TREE=""; rc=0
+exec 9>>"$BASE/.tracking/data_push.lock"
+data_push || rc=$?
+if { [ "$rc" = 0 ] || [ "$rc" = 1 ]; } && [ -d "$DATA_GIT" ]; then
+  dgit prune --expire=now || true                     # snapshot vecchi: su GitHub o mai partiti
 fi
+exec 9>&-
+case "$rc" in
+  0) echo "$DATA_TREE" > .tracking/last_data_hash
+     rm -f .tracking/data_push_fails
+     echo "DATI aggiornati sul branch 'data' ($DATA_INFO)." ;;
+  2) echo "DATI: push precedente ancora in corso, riprovo al prossimo giro." ;;
+  3) echo "DATI invariati: nessun push." ;;
+  *) n="$(cat .tracking/data_push_fails 2>/dev/null || true)"
+     case "$n" in ''|*[!0-9]*) n=0 ;; esac
+     n=$((n + 1)); echo "$n" > .tracking/data_push_fails
+     # 3 di fila: forse e' il repo locale (oggetto troncato da un blackout): si ricrea
+     if [ "$n" = 3 ]; then rm -rf "$DATA_GIT"; fi
+     echo "ERRORE: push dati fallito ($n di fila)."
+     exit 1 ;;
+esac
 
 # 3) Pagina -> branch 'gh-pages', solo se la pagina o gli avvisi sono cambiati (innesca il deploy
 #    Pages). Riscrive DATA_BASE con l'URL raw di 'data' e da' a ogni file della pagina un ?v=<impronta>:

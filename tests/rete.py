@@ -326,9 +326,23 @@ def joined_sha1(folder, wanted):
     return sha.hexdigest()
 
 
-def is_data(path):
-    """Un file dei dati di publish.sh: in una cartella di site/, fuori da .git (find -mindepth 2 -not -path)."""
-    return '/' in path and '/.git/' not in '/' + path
+def data_tree(folder, top=True):
+    """L'albero di git (write-tree) che publish.sh salva in last_data_hash: le cartelle di primo livello
+    di folder, non quelle nascoste, senza i *.tmp (il suo info/exclude); None se non c'è nessun file."""
+    entries = []
+    for name in os.listdir(folder):
+        path = os.path.join(folder, name)
+        if os.path.isdir(path):
+            sha = None if top and name.startswith('.') else data_tree(path, False)
+            if sha:
+                entries.append((name + '/', b'40000 %s\0' % name.encode() + bytes.fromhex(sha)))
+        elif not top and not name.endswith('.tmp'):
+            mode = b'100755' if os.stat(path).st_mode & 0o100 else b'100644'
+            entries.append((name, b'%s %s\0' % (mode, name.encode()) + bytes.fromhex(blob_sha(path))))
+    if not entries:
+        return None
+    body = b''.join(entry for _, entry in sorted(entries))
+    return hashlib.sha1(b'tree %d\0' % len(body) + body).hexdigest()
 
 
 def is_history(path):
@@ -399,7 +413,7 @@ def publish_run(root, name, **extra):
                'delta': delta_names(project), 'uguale_al_sito': None, 'data_inc': inc_state(root, before),
                'pagina': None if pages is None else ['%s %s %s\t%s' % entry for entry in pages],
                'tracking': {'last_page_hash': read_text(os.path.join(tracking, 'last_page_hash')),
-                            'last_data_hash': None if saved is None else saved == joined_sha1(site_dir, is_data),
+                            'last_data_hash': None if saved is None else saved == data_tree(site_dir),
                             'data_push_fails': read_text(os.path.join(tracking, 'data_push_fails'))},
                'repo_dati': os.path.isdir(os.path.join(site_dir, '.git')),
                'status': read_json(os.path.join(site_dir, 'STATUS', 'status.json'))}
