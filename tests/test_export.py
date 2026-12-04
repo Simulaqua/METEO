@@ -498,6 +498,16 @@ class TestDerivate(unittest.TestCase):
         self.assertEqual(sea['PSLM'], {'202611190800': 1000.0})
         self.assertGreater(station['PSLM']['202611190800'], 1150)       # alla stazione: si riduce
 
+    def test_pressione_al_mare_senza_quota(self):
+        # Liguria e boe la danno gia' ridotta: per pubblicarla la quota non serve
+        t = '202611190800'
+        sea = derive.derive_station({'PRESS': {t: '1013.2'}}, {}, 'LIG', {})
+        self.assertEqual(sea.get('PSLM'), {t: 1013.2})
+        # FVG tiene la quota in 'station_altitude': 800,7 hPa a 1817 m
+        fvg = derive.derive_station({'PRESS': {t: '800.7'}, 'TEMP': {t: '5'}}, {'station_altitude': '1817'},
+                                    'FVG', {})
+        self.assertAlmostEqual(fvg.get('PSLM', {}).get(t, 0), 996.3, delta=0.5)
+
     def test_et0_radiazione_in_kj_all_ora(self):
         # OSMER (FVG) da' l'energia dell'ora in kJ/m²: la stessa radiazione in W/m² deve dare la stessa ET0
         hours = 24

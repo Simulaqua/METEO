@@ -35,7 +35,7 @@ def _first_number(meta, keys):
             return a
     return None
 
-ALT_KEYS = ('QUOTA', 'ALT', 'quota', 'quote', 'ALTITUDE', 'altitudine')
+ALT_KEYS = ('QUOTA', 'ALT', 'quota', 'quote', 'ALTITUDE', 'altitudine', 'station_altitude')
 # Fonti che danno la pressione gia' ridotta al livello del mare (a 1470 m l'Alto Adige segna ~1000 hPa): non
 # si riduce di nuovo, e nell'ET0 si usa la pressione della quota
 SEA_LEVEL_PRESS = {'VEN', 'BZ', 'LIG', 'MAR_VEN', 'MAR_ER', 'MAR_FVG', 'AERO'}
@@ -117,8 +117,9 @@ def _derive_instant(per_var, meta, region, units):
             e_hpa = (rh / 100.0) * 6.112 * math.exp(17.62 * t / (243.12 + t))
             put(out, 'QSPEC', ist, round(622.0 * e_hpa / (p - 0.378 * e_hpa), 2))
 
-    # pressione ridotta al livello del mare: P + quota (+ T per la riduzione)
-    if alt is not None:
+    # pressione al livello del mare: P ridotta con la quota (e T); quella gia' ridotta vale com'e', anche
+    # senza quota
+    if alt is not None or region in SEA_LEVEL_PRESS:
         for ist in P:
             p = to_float(P[ist]); t = to_float(T.get(ist))
             if p is None:
