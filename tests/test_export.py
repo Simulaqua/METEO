@@ -125,9 +125,9 @@ class TestSerie30(unittest.TestCase):
     def test_et0_trentino_e_friuli(self):
         # la latitudine di TN sta in 'latitudine', quella di FVG in stazioni_coords.csv: senza, niente ET0 e
         # quindi niente bilancio idrico nella scheda
-        temp = {'TEMP': [(day + '%02d00' % h, 10.0 + h / 2.0) for day in ('20261103', '20261104') for h in range(24)]}
-        archive = {'TN': {'T1': ({'nome': 'Prova', 'latitudine': '46.0', 'longitudine': '11.1', 'quota': '500'},
-                                 temp)},
+        temp = {'TEMP': every('202611030000', '202611042300', 60, lambda i: 10.0 + (i % 24) / 2.0)}
+        trento = {'nome': 'Prova', 'latitudine': '46.0', 'longitudine': '11.1', 'quota': '500'}
+        archive = {'TN': {'T1': (trento, temp)},
                    'FVG': {'101': ({'station_name': 'Prova', 'station_altitude': '136'}, temp)}}
         for args in ((), ('--days', '30', '--series-dir', 'series30', '--series-only')):
             with tempfile.TemporaryDirectory() as folder:
@@ -622,6 +622,24 @@ class TestDerivate(unittest.TestCase):
         hourly = every('202611120000', '202611182300', 60, 0.0)
         out = derive.derive_station({'PREC': dict(hourly + today)}, {}, 'VEN', {})
         self.assertIn('202611190800', out.get('PREC24', {}))
+
+
+class TestScrittura(unittest.TestCase):
+
+    def test_serie_intera_o_quella_di_prima(self):
+        # un export fermato a meta' (riavvio delle 05:50, disco pieno) lasciava il CSV tagliato, e il
+        # publish lo pubblicava
+        data = {'A': {'TEMP': {'202611190800': 8.0, '202611190900': 9.0}}}
+        with tempfile.TemporaryDirectory() as folder:
+            ew.write_series(data, folder)
+            with open(os.path.join(folder, 'A.csv'), encoding='utf-8') as fp:
+                before = fp.read()
+            data['A']['TEMP']['202611191000'] = 10.0
+            cut = ['2026-11-19T08:00', OSError('disco pieno')]
+            with mock.patch.object(ew, 'iso_datetime', side_effect=cut):
+                self.assertRaises(OSError, ew.write_series, data, folder)
+            with open(os.path.join(folder, 'A.csv'), encoding='utf-8') as fp:
+                self.assertEqual(fp.read(), before)
 
 
 class TestRegioniSenzaNovita(unittest.TestCase):

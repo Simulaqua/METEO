@@ -384,19 +384,21 @@ def drop_partial_day(data, cutoff):
 
 
 def write_series(data, series_dir):
-    """<SCODE>.csv per stazione: datetime (ora civile) e una colonna per variabile."""
+    """<SCODE>.csv per stazione: datetime (ora civile) e una colonna per variabile. Si scrive un .tmp e lo si
+    rinomina: un export interrotto lascia la serie di prima, non una tagliata che il publish spedirebbe."""
     for scode, per_var in data.items():
         variables = sorted(per_var)
-        moments = sorted({moment for var in variables for moment in per_var[var]})
-        with open(os.path.join(series_dir, scode + '.csv'), 'w', newline='', encoding='utf-8') as fp:
+        series = [per_var[var] for var in variables]
+        moments = sorted({moment for values in series for moment in values})
+        path = os.path.join(series_dir, scode + '.csv')
+        tmp = '%s.%d.tmp' % (path, os.getpid())
+        with open(tmp, 'w', newline='', encoding='utf-8') as fp:
             writer = csv.writer(fp)
             writer.writerow(['datetime'] + variables)
-            for moment in moments:
-                row = [iso_datetime(moment)]
-                for var in variables:
-                    value = per_var[var].get(moment)
-                    row.append('' if value is None else value)
-                writer.writerow(row)
+            # None diventa la cella vuota
+            writer.writerows([iso_datetime(moment)] + [values.get(moment) for values in series]
+                             for moment in moments)
+        os.replace(tmp, path)
 
 
 def write_map(region, data, station_meta, zeros, coords, out_dir):
