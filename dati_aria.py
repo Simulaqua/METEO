@@ -4,7 +4,7 @@
 # AQ_<RETE>/data-parsed/<VAR>/<VAR>-AAAAMMGG.json + stazioni.json.
 # Sigle comuni degli inquinanti: PM10, PM25, NO2, O3, SO2, CO, C6H6 (benzene).
 # Una stazione senza coordinate valide si scarta. Gli istanti sono in ora solare (UTC+1).
-# Uso: python3 dati_aria.py [-r all | -r VEN|TN|BZ|LOM|ER] [--debug]   (una rete per volta)
+# Uso: python3 dati_aria.py [-r all | -r VEN|TN|BZ|LOM|ER]   (una rete per volta)
 import argparse
 import csv
 import datetime
@@ -74,7 +74,7 @@ def pollutant_symbol(name):
     return None
 
 
-def download_ven(debug=False):
+def download_ven():
     coords = {c['codseqst']: (comune.to_float(c['lat']), comune.to_float(c['lon']))
               for c in comune.get_json(VEN_BASE + 'coords.json')['coordinate']}
     names = {s['codseqst']: s.get('nome') for s in comune.get_json(VEN_BASE + 'stats.json')['stazioni']}
@@ -102,7 +102,7 @@ def download_ven(debug=False):
     return stations, readings, {}
 
 
-def download_lom(debug=False, days=3):
+def download_lom(days=3):
     # istanti già in ora solare, memorizzati invariati; una query per giorno degli ultimi `days`
     sensors = {}
     for a in comune.get_json(LOM_ANAGRAFICA, {'$limit': '20000'}):
@@ -139,7 +139,7 @@ def download_lom(debug=False, days=3):
     return stations, readings, units
 
 
-def download_bz(debug=False, days=7):
+def download_bz(days=7):
     coords = {}
     for s in comune.get_json(BZ_ODH, {'where': 'sorigin.eq.APPABZ', 'limit': '500'}).get('data', []):
         c = s.get('scoordinate') or {}
@@ -186,7 +186,7 @@ def _er_name(name):
     return ''.join(c for c in unicodedata.normalize('NFD', (name or '').upper()) if c.isalnum())
 
 
-def download_er(debug=False, days=5):
+def download_er(days=5):
     sta = {}
     for r in csv.DictReader(io.StringIO(comune.get_text(ER_STATIONS_CSV))):
         code = (r.get('Cod_staz') or '').replace('.', '')
@@ -219,7 +219,7 @@ def download_er(debug=False, days=5):
     return stations, readings, units
 
 
-def download_tn(debug=False):
+def download_tn():
     d = comune.get_json(TN_URL)
     stations, readings, units = {}, {}, {}
     for s in d.get('stazione', []):
@@ -253,7 +253,6 @@ NETWORKS = {'VEN': download_ven, 'LOM': download_lom, 'BZ': download_bz, 'ER': d
 def main():
     ap = argparse.ArgumentParser(description="Qualità dell'aria regionale (stazioni con coordinate).")
     ap.add_argument('-r', '--region', default='all', help='VEN/TN/BZ/LOM/ER/all')
-    ap.add_argument('--debug', action='store_true')
     args = ap.parse_args()
     print("\n=== ARIA (qualita' dell'aria) %s ===" % datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'))
     names = list(NETWORKS) if args.region.lower() == 'all' else [args.region.upper()]
@@ -263,7 +262,7 @@ def main():
             continue
         print('\n=== ARIA ' + name + ' ===')
         try:
-            stations, readings, units = NETWORKS[name](debug=args.debug)
+            stations, readings, units = NETWORKS[name]()
             # l'unità di un inquinante senza unità dalla fonte è quella della tabella
             units = dict(POLLUTANTS, **units)
             comune.write_parsed('AQ_' + name, stations, readings, units, days=None)
