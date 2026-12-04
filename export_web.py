@@ -331,16 +331,16 @@ def read_file(path, var, value_key, var_cutoff, plausible, data, units, station_
 
 def derive_meta(region, data, station_meta, coords):
     """{scode: anagrafica} delle stazioni di data per derive.py, con latitudine e quota sotto LAT e QUOTA
-    (ET0, pressione al livello del mare): presi dai campi della regione, la latitudine di FVG da coords."""
-    lat_field = STATION_FIELDS.get(region, ('NOME', 'LAT', 'LON'))[1]
+    (ET0, pressione al livello del mare): presi dai campi della regione, la latitudine di FVG da coords.
+    Senza coordinate vere niente latitudine: l'ET0 si calcolerebbe all'equatore."""
     out = {}
     for scode in data:
         meta = station_meta.get(scode)
         meta = dict(meta) if isinstance(meta, dict) else {}
-        lat = coordinate(meta.get(lat_field))
-        if lat is None and scode in coords:
-            lat = coords[scode][0]
+        lat = station_position(region, scode, meta, coords)[0]
         quota = coordinate(meta.get(ALT_FIELDS.get(region)))
+        for key in derive.LAT_KEYS:             # derive.py la cerca anche sotto questi nomi
+            meta.pop(key, None)
         if lat is not None:
             meta['LAT'] = lat
         if quota is not None:
@@ -437,19 +437,14 @@ def write_series(data, series_dir):
 def write_map(region, data, station_meta, zeros, coords, out_dir):
     """stations.geojson con le stazioni che hanno coordinate (da stazioni.json, altrimenti da coords);
     le altre sono solo nel log. Ritorna i codici delle stazioni in mappa."""
-    name_field, lat_field, lon_field = STATION_FIELDS.get(region, ('NOME', 'LAT', 'LON'))
+    name_field = STATION_FIELDS.get(region, ('NOME', 'LAT', 'LON'))[0]
     now = comune.now_solar()
     features = []
     no_coord = []
     for scode, per_var in data.items():
         meta = station_meta.get(scode, {})
         name = meta.get(name_field) or scode
-        lat = coordinate(meta.get(lat_field))
-        lon = coordinate(meta.get(lon_field))
-        if lat is not None and lon is not None and abs(lat) < 0.01 and abs(lon) < 0.01:
-            lat = lon = None                    # 0,0 = mancanti: la stazione finirebbe nell'oceano
-        if (lat is None or lon is None) and scode in coords:
-            lat, lon = coords[scode]
+        lat, lon = station_position(region, scode, meta, coords)
         if lat is None or lon is None:
             no_coord.append([scode, name])
         else:
@@ -467,6 +462,18 @@ def write_map(region, data, station_meta, zeros, coords, out_dir):
         print('Stazioni senza coordinate, non in mappa: ' + str(len(no_coord)) + ' (' +
               ', '.join(scode for scode, _ in no_coord) + ')')
     return [feature['properties']['scode'] for feature in features]
+
+
+def station_position(region, scode, meta, coords):
+    """(lat, lon) della stazione da stazioni.json, altrimenti da coords; None dove mancano. 0,0 = mancanti:
+    la stazione finirebbe nell'oceano."""
+    lat_field, lon_field = STATION_FIELDS.get(region, ('NOME', 'LAT', 'LON'))[1:]
+    lat, lon = coordinate(meta.get(lat_field)), coordinate(meta.get(lon_field))
+    if lat is not None and lon is not None and abs(lat) < 0.01 and abs(lon) < 0.01:
+        lat = lon = None
+    if (lat is None or lon is None) and scode in coords:
+        lat, lon = coords[scode]
+    return lat, lon
 
 
 def station_place(region, meta):

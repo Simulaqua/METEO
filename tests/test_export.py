@@ -140,6 +140,18 @@ class TestSerie30(unittest.TestCase):
                     with open(path, encoding='utf-8') as fp:
                         self.assertIn('ET0', fp.readline().rstrip('\n').split(','), (region, args))
 
+    def test_niente_et0_senza_coordinate_vere(self):
+        # LOM 1986 ha latitudine e longitudine 0 in stazioni.json: l'ET0 si calcolava all'equatore
+        temp = {'TEMP': every('202611030000', '202611042300', 60, lambda i: 10.0 + (i % 24) / 2.0)}
+        for args in ((), ('--days', '30', '--series-dir', 'series30', '--series-only')):
+            with tempfile.TemporaryDirectory() as folder:
+                rete.check(export(folder, {'LOM': {'1986': (station(0, 0), temp)}}, args=args))
+                path = os.path.join(folder, 'site', 'LOM', args[3] if args else 'series', '1986.csv')
+                with open(path, encoding='utf-8') as fp:
+                    header = fp.readline().rstrip('\n').split(',')
+            self.assertNotIn('ET0', header, args)
+            self.assertEqual('GDD' in header, not args)
+
 
 class TestPm10Anno(unittest.TestCase):
 
