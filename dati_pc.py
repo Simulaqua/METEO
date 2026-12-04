@@ -57,7 +57,8 @@ TN_UNITS = {'LIVIDRO': 'm', 'PORTATA': 'm³/s'}
 # PO: feed idrometrico del bacino del Po. Aggrega reti regionali più le stazioni proprie di AIPO e si scarica
 # tutto: i doppioni con ER/LOM restano (sulla mappa sono puntini vicini).
 # Accesso anonimo; il certificato SSL del sito è incompleto, quindi verify=False solo per questo host.
-# Coordinate in /v3/locations (x = lon, y = lat). PC_PO/elements_map.json: cache stazione -> elementId.
+# Coordinate in /v3/locations (x = lon, y = lat). PC_PO/elements_map.json: cache stazione -> elementId del
+# livello (null: la stazione non ha un livello).
 PO_BASE = 'https://idrometri.agenziapo.it/datascapeA'
 
 # PIE: ARPA Piemonte, un solo scarico orario per due regioni:
@@ -201,8 +202,7 @@ def download_po(debug=False, days=7):
         lon, lat = comune.to_float(loc.get('x')), comune.to_float(loc.get('y'))
         if lat is None or lon is None or (abs(lat) < 0.001 and abs(lon) < 0.001):
             continue
-        element_id = element_ids.get(sid)
-        if element_id is None:
+        if sid not in element_ids:
             try:
                 elements = comune.get_json(PO_BASE + '/v3/elements?station_id=' + sid,
                                            headers=headers, verify=False)
@@ -210,10 +210,10 @@ def download_po(debug=False, days=7):
                 continue
             levels = [e for e in elements
                       if e.get('measUnit') == 'm' and 'evel' in (e.get('elementName') or '')]
-            if not levels:
-                continue
-            element_id = levels[0]['elementId']
-            element_ids[sid] = element_id
+            element_ids[sid] = levels[0]['elementId'] if levels else None
+        element_id = element_ids[sid]
+        if element_id is None:
+            continue
         try:
             rows = comune.get_json(PO_BASE + '/v3/data/%s?from=%s&to=%s' % (element_id, since, until),
                                    headers=headers, verify=False)

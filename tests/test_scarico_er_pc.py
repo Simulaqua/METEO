@@ -120,5 +120,45 @@ class Piemonte(unittest.TestCase):
         self.assertEqual(pc_pie, expected)
 
 
+class Aipo(unittest.TestCase):
+    """dati_pc.py, rete PO: la stazione 1 ha un livello, la 2 solo la pioggia."""
+
+    def setUp(self):
+        self.folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.folder)
+        patcher = mock.patch.object(comune, 'BASE', self.folder)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def run_po(self):
+        """Un giro di download_po: le richieste dopo il token (senza i parametri) e le letture."""
+        asked = []
+        token = mock.Mock(content=b'{"access_token": "x"}')
+        answers = {'/v3/locations': [{'i': 1, 'x': 11.0, 'y': 45.0, 'n': 'Uno'},
+                                     {'i': 2, 'x': 11.5, 'y': 45.5, 'n': 'Due'}],
+                   '/v3/elements': {'1': [{'measUnit': 'm', 'elementName': 'Water Level', 'elementId': 101}],
+                                    '2': [{'measUnit': 'mm', 'elementName': 'Rain', 'elementId': 201}]},
+                   '/v3/data/101': [['2026-11-04T10:00:00+01:00', 1.5]]}
+
+        def get_json(url, *args, **kwargs):
+            path, _, query = url[len(dati_pc.PO_BASE):].partition('?')
+            asked.append(path)
+            answer = answers[path]
+            return answer[query.split('=')[1]] if path == '/v3/elements' else answer
+        with mock.patch.object(dati_pc.requests, 'post', return_value=token), \
+                mock.patch.object(comune, 'get_json', side_effect=get_json):
+            readings = dati_pc.download_po()['PC_PO'][1]
+        return asked, readings
+
+    def test_stazioni_senza_livello_ricordate(self):
+        # anche una stazione senza livello si ricorda in cache: il giro dopo non richiede i suoi elementi
+        asked, readings = self.run_po()
+        self.assertEqual(asked, ['/v3/locations', '/v3/elements', '/v3/data/101', '/v3/elements'])
+        self.assertEqual(readings, {'LIVIDRO': {'PO1': [('202611041000', 1.5)]}})
+        asked, readings = self.run_po()
+        self.assertEqual(asked, ['/v3/locations', '/v3/data/101'])
+        self.assertEqual(readings, {'LIVIDRO': {'PO1': [('202611041000', 1.5)]}})
+
+
 if __name__ == '__main__':
     unittest.main()
