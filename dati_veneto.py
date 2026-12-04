@@ -11,8 +11,6 @@ import datetime
 import os
 import xml.etree.ElementTree as ET
 
-import requests
-
 import comune
 
 BASE_URL = 'https://meteo.arpa.veneto.it/meteo/dati_meteo/xml'
@@ -31,20 +29,6 @@ STATION_FIELDS = ('IDSTAZ', 'NOME', 'X', 'Y', 'QUOTA', 'TIPOSTAZ', 'COMUNE', 'PR
 SENSOR_FIELDS = ('ID', 'PARAMNM', 'TYPE', 'UNITNM', 'UNITCODE', 'FREQ', 'GUARDIA1', 'GUARDIA2', 'GUARDIA3')
 
 
-def fetch(url, path):
-    """Salva in path il file di url; None se non arriva: una stazione persa non ferma il giro (~350 file)."""
-    # comune.get manda lo User-Agent del progetto (come un browser): ARPAV può rifiutare python-requests
-    try:
-        r = comune.get(url, timeout=30)
-        r.raise_for_status()
-    except requests.RequestException as error:
-        print('SKIP %s (%s)' % (os.path.basename(path), error))
-        return None
-    with open(path, 'wb') as fp:
-        fp.write(r.content)
-    return path
-
-
 def download():
     """Scarica gli elenchi e il file di ogni stazione in DOWNLOAD_DIR/<elenco>/; restituisce il prefisso del
     giro AAAAMMGG-HHMMSS. Le stazioni nuove si aggiungono a stazioni.json; quelle sparite restano."""
@@ -55,7 +39,8 @@ def download():
     stamp = datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
     for list_id, list_file in STATION_LISTS.items():
         folder = os.path.join(DOWNLOAD_DIR, list_id)
-        path = fetch(BASE_URL + '/' + list_file, os.path.join(folder, stamp + '-stazioni-' + list_file))
+        path = comune.fetch(BASE_URL + '/' + list_file,
+                            os.path.join(folder, stamp + '-stazioni-' + list_file))
         if path is None:
             print('Lista stazioni non scaricata: salto ' + list_id)    # riprova al giro dopo
             continue
@@ -70,8 +55,8 @@ def download():
             stations.setdefault(code, station)
         comune.save_json(stations, STATIONS_JSON, sort_keys=True)
         for station in new.values():
-            fetch(BASE_URL + '/' + station['LINKSTAZ'],
-                  os.path.join(folder, stamp + '-' + station['LINKSTAZ']))
+            comune.fetch(BASE_URL + '/' + station['LINKSTAZ'],
+                         os.path.join(folder, stamp + '-' + station['LINKSTAZ']))
     return stamp
 
 

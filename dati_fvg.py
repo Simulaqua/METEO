@@ -83,7 +83,7 @@ def download():
     codes = sorted(set(re.findall(r'stazioni/([A-Za-z0-9]+)\.xml', home.decode('utf-8', 'replace'))))
     print('Pagina principale: %d stazioni' % len(codes))
     for code in codes:
-        comune.save_url(STATION_URL + code + '.xml', os.path.join(folder, stamp + '-' + code + '.xml'))
+        comune.fetch(STATION_URL + code + '.xml', os.path.join(folder, stamp + '-' + code + '.xml'))
     return stamp
 
 

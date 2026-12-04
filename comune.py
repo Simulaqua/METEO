@@ -114,6 +114,20 @@ def save_url(url, path):
     return r.content
 
 
+def fetch(url, path, timeout=30):
+    """Salva in path il file di url e restituisce path; None, con una riga SKIP, se non arriva (errore di rete
+    o stato HTTP): un file di stazione perso non ferma il giro."""
+    try:
+        r = get(url, timeout=timeout)
+        r.raise_for_status()
+    except requests.RequestException as error:
+        print('SKIP %s (%s)' % (os.path.basename(path), error))
+        return None
+    with open(path, 'wb') as fp:
+        fp.write(r.content)
+    return path
+
+
 # --- Tempo: i file dati usano l'ora solare (UTC+1 tutto l'anno)
 
 def now_solar():

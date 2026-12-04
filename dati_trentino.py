@@ -61,7 +61,7 @@ def download():
     active = [code for code, station in listed.items() if not (station['fine'] or '').strip()]
     print('Elenco: %d stazioni, %d attive' % (len(listed), len(active)))
     for code in active:
-        comune.save_url(STATION_URL + code, os.path.join(folder, stamp + '-' + code + '.xml'))
+        comune.fetch(STATION_URL + code, os.path.join(folder, stamp + '-' + code + '.xml'))
     return stamp
 
 
