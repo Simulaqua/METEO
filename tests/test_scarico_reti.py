@@ -153,6 +153,83 @@ class TestStazionePersa(unittest.TestCase):
         self.assertIn('SKIP 20', output)
 
 
+CODES = ['S%d' % number for number in range(1, 13)]
+TN_NS = 'http://www.meteotrentino.it/'
+VEN_LIST_FIELDS = ('IDSTAZ', 'NOME', 'X', 'Y', 'QUOTA', 'TIPOSTAZ', 'COMUNE', 'PROVINCIA', 'LINKSTAZ')
+
+
+def fvg_page(url):
+    if '/stazioni/' not in url:
+        return answer(''.join('<a href="stazioni/%s.xml">' % code for code in CODES))
+
+
+def tn_page(url):
+    if '=' not in url:
+        items = ''.join('<anagrafica><codice>%s</codice><fine /></anagrafica>' % code for code in CODES)
+        return answer('<ArrayOfAnagrafica xmlns="%s">%s</ArrayOfAnagrafica>' % (TN_NS, items))
+
+
+def ven_page(url):
+    if url.endswith('/stazioni.xml'):
+        items = ''.join('<STAZIONE>%s</STAZIONE>' % ''.join(
+            '<%s>%s</%s>' % (field, code + '.xml' if field == 'LINKSTAZ' else code, field)
+            for field in VEN_LIST_FIELDS) for code in CODES)
+        return answer('<CONTENITORE><ISTANTERUN>202611050100</ISTANTERUN>%s</CONTENITORE>' % items)
+    if url.endswith(('/stazioni_idro.xml', '/stazioni_neve.xml')):
+        return answer('non trovato', 404)
+
+
+class TestServerAppeso(unittest.TestCase):
+    """Un server che non risponde più: dopo 5 errori di rete di fila il giro si ferma, come una volta al primo
+    timeout, invece di aspettare 30 s per ognuna delle ~200 stazioni. Un 404 resta lo SKIP della sua stazione
+    e ogni risposta del server azzera il conto."""
+
+    def download(self, name, page, station_answers):
+        """download dello script name: page(url) dà la pagina principale o gli elenchi, il file della stazione
+        numero i risponde station_answers[i] (un'eccezione si solleva). Le stazioni chieste e il messaggio di
+        uscita del giro fermato (None se va fino in fondo)."""
+        script = load_file(name)
+        asked = []
+
+        def get(url, **kwargs):
+            reply = page(url)
+            if reply is None:
+                asked.append(url)
+                reply = station_answers[len(asked) - 1]
+            if isinstance(reply, Exception):
+                raise reply
+            return reply
+
+        with tempfile.TemporaryDirectory() as folder, \
+                mock.patch.object(comune, 'get', side_effect=get), \
+                contextlib.redirect_stdout(io.StringIO()):
+            use_folder(script, folder)
+            try:
+                script.download()
+            except SystemExit as stop:
+                return len(asked), str(stop)
+        return len(asked), None
+
+    def check(self, name, page):
+        timeout, refused = requests.Timeout('nessuna risposta'), requests.ConnectionError('rifiutata')
+        asked, stop = self.download(name, page, [timeout] * len(CODES))
+        self.assertEqual(asked, 5)
+        self.assertIn('5 errori di rete di fila', stop)
+        # mai 5 di fila: una risposta, anche un 404, azzera il conto
+        mixed = [timeout, refused, timeout, timeout, answer('<a/>'), timeout, timeout, refused, timeout,
+                 answer('non trovato', 404), timeout, timeout]
+        self.assertEqual(self.download(name, page, mixed), (len(CODES), None))
+
+    def test_fvg(self):
+        self.check('dati_fvg.py', fvg_page)
+
+    def test_trentino(self):
+        self.check('dati_trentino.py', tn_page)
+
+    def test_veneto(self):
+        self.check('dati_veneto.py', ven_page)
+
+
 VEN_FIELDS = ('IDSTAZ', 'NOME', 'X', 'Y', 'QUOTA', 'TIPOSTAZ', 'COMUNE', 'PROVINCIA', 'ATTIVAZIONE')
 
 
@@ -415,17 +492,18 @@ class TestComune(unittest.TestCase):
 
     def test_fetch(self):
         # un file che non arriva, per la rete o per lo stato HTTP, non si scrive e dà None
+        fetcher = comune.Fetcher()
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()) as output:
             path = os.path.join(folder, 'a.xml')
             with mock.patch.object(comune, 'get', return_value=answer('<a/>')):
-                self.assertEqual(comune.fetch('https://fonte.invalid/a.xml', path), path)
+                self.assertEqual(fetcher.fetch('https://fonte.invalid/a.xml', path), path)
             with open(path, 'rb') as fp:
                 self.assertEqual(fp.read(), b'<a/>')
             missing = os.path.join(folder, 'b.xml')
             with mock.patch.object(comune, 'get', return_value=answer('non trovato', 404)):
-                self.assertIsNone(comune.fetch('https://fonte.invalid/b.xml', missing))
+                self.assertIsNone(fetcher.fetch('https://fonte.invalid/b.xml', missing))
             with mock.patch.object(comune, 'get', side_effect=requests.Timeout('lenta')):
-                self.assertIsNone(comune.fetch('https://fonte.invalid/b.xml', missing))
+                self.assertIsNone(fetcher.fetch('https://fonte.invalid/b.xml', missing))
             self.assertFalse(os.path.exists(missing))
         self.assertEqual(output.getvalue().count('SKIP b.xml'), 2)
 

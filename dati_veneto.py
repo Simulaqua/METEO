@@ -40,10 +40,11 @@ def download():
         os.makedirs(os.path.join(DOWNLOAD_DIR, list_id), exist_ok=True)
     os.makedirs(PARSE_DIR, exist_ok=True)
     stamp = datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
+    fetcher = comune.Fetcher()
     for list_id, list_file in STATION_LISTS.items():
         folder = os.path.join(DOWNLOAD_DIR, list_id)
-        path = comune.fetch(BASE_URL + '/' + list_file,
-                            os.path.join(folder, stamp + '-stazioni-' + list_file))
+        path = fetcher.fetch(BASE_URL + '/' + list_file,
+                             os.path.join(folder, stamp + '-stazioni-' + list_file))
         if path is None:
             print('Lista stazioni non scaricata: salto ' + list_id)    # riprova al giro dopo
             continue
@@ -58,8 +59,8 @@ def download():
             stations.setdefault(code, station)
         comune.save_json(stations, STATIONS_JSON, sort_keys=True)
         for station in new.values():
-            comune.fetch(BASE_URL + '/' + station['LINKSTAZ'],
-                         os.path.join(folder, stamp + '-' + station['LINKSTAZ']))
+            fetcher.fetch(BASE_URL + '/' + station['LINKSTAZ'],
+                          os.path.join(folder, stamp + '-' + station['LINKSTAZ']))
     return stamp
 
 

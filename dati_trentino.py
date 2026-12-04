@@ -60,8 +60,9 @@ def download():
     comune.save_json(stations, STATIONS_JSON, sort_keys=True)
     active = [code for code, station in listed.items() if not (station['fine'] or '').strip()]
     print('Elenco: %d stazioni, %d attive' % (len(listed), len(active)))
+    fetcher = comune.Fetcher()
     for code in active:
-        comune.fetch(STATION_URL + code, os.path.join(folder, stamp + '-' + code + '.xml'))
+        fetcher.fetch(STATION_URL + code, os.path.join(folder, stamp + '-' + code + '.xml'))
     return stamp
 
 

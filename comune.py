@@ -114,18 +114,38 @@ def save_url(url, path):
     return r.content
 
 
-def fetch(url, path, timeout=30):
-    """Salva in path il file di url e restituisce path; None, con una riga SKIP, se non arriva (errore di rete
-    o stato HTTP): un file di stazione perso non ferma il giro."""
-    try:
-        r = get(url, timeout=timeout)
-        r.raise_for_status()
-    except requests.RequestException as error:
-        print('SKIP %s (%s)' % (os.path.basename(path), error))
-        return None
-    with open(path, 'wb') as fp:
-        fp.write(r.content)
-    return path
+# nessuna risposta dal server (fermo, appeso, rete assente)
+NETWORK_ERRORS = (requests.ConnectionError, requests.Timeout, requests.exceptions.ChunkedEncodingError)
+
+
+class Fetcher:
+    """Scarica i file di stazione di un giro. Un file che non arriva dà una riga SKIP e il giro va avanti;
+    dopo MAX_ERRORS errori di rete di fila il server non risponde più e il giro si ferma, invece di aspettare
+    il timeout di ogni stazione. Ogni risposta, anche un 404, azzera il conto."""
+    MAX_ERRORS = 5
+
+    def __init__(self):
+        self.errors = 0
+
+    def fetch(self, url, path, timeout=30):
+        """Salva in path il file di url e restituisce path; None, con una riga SKIP, se non arriva."""
+        try:
+            r = get(url, timeout=timeout)
+            self.errors = 0
+            r.raise_for_status()
+        except NETWORK_ERRORS as error:
+            self.errors += 1
+            if self.errors >= self.MAX_ERRORS:
+                sys.exit('Error downloading %s: %s (%d errori di rete di fila: giro fermato)'
+                         % (url, error, self.errors))
+            print('SKIP %s (%s)' % (os.path.basename(path), error))
+            return None
+        except requests.RequestException as error:
+            print('SKIP %s (%s)' % (os.path.basename(path), error))
+            return None
+        with open(path, 'wb') as fp:
+            fp.write(r.content)
+        return path
 
 
 # --- Tempo: i file dati usano l'ora solare (UTC+1 tutto l'anno)

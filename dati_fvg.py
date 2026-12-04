@@ -82,8 +82,9 @@ def download():
     # codici come 101, G201, A009; i link <codice>_week.xml (aggregati giornalieri) restano fuori per il '_'
     codes = sorted(set(re.findall(r'stazioni/([A-Za-z0-9]+)\.xml', home.decode('utf-8', 'replace'))))
     print('Pagina principale: %d stazioni' % len(codes))
+    fetcher = comune.Fetcher()
     for code in codes:
-        comune.fetch(STATION_URL + code + '.xml', os.path.join(folder, stamp + '-' + code + '.xml'))
+        fetcher.fetch(STATION_URL + code + '.xml', os.path.join(folder, stamp + '-' + code + '.xml'))
     return stamp
 
 
