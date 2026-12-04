@@ -9,6 +9,8 @@ import argparse
 import csv
 import datetime
 import io
+import os
+import time
 import unicodedata
 
 import comune
@@ -36,6 +38,16 @@ VEN_BASE = 'https://www2.arpa.veneto.it/aria-json/exported/aria/'
 # LOM (Socrata): anagrafica dei sensori e dati orari, uniti per idsensore
 LOM_ANAGRAFICA = 'https://www.dati.lombardia.it/resource/ib47-atvt.json'
 LOM_DATI = 'https://www.dati.lombardia.it/resource/nicp-bhqi.json'
+# l'anagrafica (500 KB) cambia di rado: se ne tengono tipi e campi che servono, riscaricati ogni
+# LOM_REGISTRY_TTL_H ore. Il nome è senza trattino perché la compressione notturna comprime i '*-*.json'
+LOM_REGISTRY_JSON = os.path.join(comune.region_dir('AQ_LOM'), 'data-parsed', 'anagrafica.json')
+LOM_REGISTRY_TTL_H = 24
+LOM_REGISTRY_FIELDS = ('idsensore', 'nometiposensore', 'idstazione', 'nomestazione', 'lat', 'lng',
+                       'unitamisura')
+# giorni di letture chiesti, dall'ultimo con dati indietro (una chiamata per giorno, ~750 KB): il giro che
+# riscarica l'anagrafica, uno al giorno, prende anche le letture arrivate in ritardo
+LOM_DAYS = 2
+LOM_DAYS_FULL = 4
 
 # BZ: i valori vengono da dati.retecivica.bz.it, ma l'endpoint delle stazioni dà coordinate 0,0: si prendono
 # dall'Open Data Hub Sudtirol (sorigin APPABZ), unendo per scode.
@@ -102,10 +114,25 @@ def download_ven():
     return stations, readings, {}
 
 
-def download_lom(days=3):
-    # istanti già in ora solare, memorizzati invariati; una query per giorno degli ultimi `days`
+def lom_registry():
+    """Le righe dell'anagrafica dei sensori, solo tipi e campi che servono, e se sono appena state scaricate:
+    dalla copia in LOM_REGISTRY_JSON se ha meno di LOM_REGISTRY_TTL_H ore, altrimenti dal portale."""
+    if os.path.exists(LOM_REGISTRY_JSON):
+        age_h = (time.time() - os.path.getmtime(LOM_REGISTRY_JSON)) / 3600
+        rows = comune.load_json(LOM_REGISTRY_JSON)
+        if rows and age_h < LOM_REGISTRY_TTL_H:
+            return rows, False
+    rows = [{field: a.get(field) for field in LOM_REGISTRY_FIELDS}
+            for a in comune.get_json(LOM_ANAGRAFICA, {'$limit': '20000'})
+            if a.get('nometiposensore') in LOM_TYPEMAP]
+    return rows, True
+
+
+def download_lom():
+    # istanti già in ora solare, memorizzati invariati
+    rows, downloaded = lom_registry()
     sensors = {}
-    for a in comune.get_json(LOM_ANAGRAFICA, {'$limit': '20000'}):
+    for a in rows:
         var = LOM_TYPEMAP.get(a.get('nometiposensore'))
         if not var:
             continue
@@ -118,7 +145,7 @@ def download_lom(days=3):
     end = (datetime.datetime.strptime(latest[0]['data'][:19], '%Y-%m-%dT%H:%M:%S')
            if latest else datetime.datetime.now())
     stations, readings, units = {}, {}, {}
-    for k in range(days + 1):
+    for k in range(LOM_DAYS_FULL if downloaded else LOM_DAYS):
         day = (end - datetime.timedelta(days=k)).strftime('%Y-%m-%d')
         where = "data >= '%sT00:00:00' AND data <= '%sT23:59:59' AND idoperatore='1'" % (day, day)
         for r in comune.get_json(LOM_DATI, {'$where': where, '$limit': '50000'}):
@@ -136,6 +163,9 @@ def download_lom(days=3):
             moment = d[0:4] + d[5:7] + d[8:10] + d[11:13] + d[14:16]
             readings.setdefault(s['var'], {}).setdefault(sc, []).append((moment, val))
             units[s['var']] = s['um'] or POLLUTANTS.get(s['var'])
+    if downloaded:
+        # solo dopo le letture: se una chiamata fallisce, il giro dopo rifà anche i giorni in più
+        comune.save_json(rows, LOM_REGISTRY_JSON)
     return stations, readings, units
 
 

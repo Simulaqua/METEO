@@ -363,6 +363,54 @@ class TestLettureNuove(unittest.TestCase):
             self.assertEqual(day['S1']['MISURE']['VALORE'], [2.5])
 
 
+LOM_SENSOR = {'idsensore': '1', 'nometiposensore': 'Biossido di Azoto', 'idstazione': '7',
+              'nomestazione': 'Milano', 'lat': '45.46', 'lng': '9.19', 'unitamisura': 'µg/m³'}
+LOM_FULL = ['anagrafica', 'ultimo', '2026-11-04', '2026-11-03', '2026-11-02', '2026-11-01']
+LOM_SHORT = ['ultimo', '2026-11-04', '2026-11-03']
+
+
+class TestAriaLombardia(unittest.TestCase):
+    """L'anagrafica dei sensori si riscarica una volta al giorno e solo quel giro chiede quattro giorni di
+    letture; gli altri chiedono l'ultimo giorno con dati e quello prima."""
+
+    def run_lom(self, aria, fail=False):
+        """download_lom con il portale finto (fail: le letture rispondono 429): le richieste, in ordine."""
+        asked = []
+
+        def get_json(url, params=None, **kwargs):
+            if url == aria.LOM_ANAGRAFICA:
+                asked.append('anagrafica')
+                return [LOM_SENSOR, dict(LOM_SENSOR, idsensore='2', nometiposensore='Ammoniaca')]
+            if '$select' in params:
+                asked.append('ultimo')
+                return [{'data': '2026-11-04T23:00:00.000'}]
+            day = params['$where'][9:19]
+            asked.append(day)
+            if fail:
+                raise requests.HTTPError('429 Client Error: Too Many Requests')
+            return [{'idsensore': '1', 'data': day + 'T10:00:00.000', 'valore': '40', 'stato': 'VA'}]
+
+        with mock.patch.object(comune, 'get_json', side_effect=get_json):
+            stations, readings, _ = aria.download_lom()
+        self.assertEqual(stations, {'7': {'NOME': 'Milano', 'LAT': 45.46, 'LON': 9.19}})
+        self.assertEqual(len(readings['NO2']['7']), len(asked) - asked.index('ultimo') - 1)
+        return asked
+
+    def test_anagrafica_del_giorno(self):
+        aria = load_file('dati_aria.py')
+        with tempfile.TemporaryDirectory() as folder:
+            aria.LOM_REGISTRY_JSON = os.path.join(folder, 'anagrafica.json')
+            # le letture non arrivano: la copia dell'anagrafica non si salva e il giro dopo rifà tutto
+            with self.assertRaises(requests.HTTPError):
+                self.run_lom(aria, fail=True)
+            self.assertEqual(self.run_lom(aria), LOM_FULL)
+            self.assertEqual(self.run_lom(aria), LOM_SHORT)
+            self.assertEqual(self.run_lom(aria), LOM_SHORT)
+            day_ago = time.time() - 25 * 3600
+            os.utime(aria.LOM_REGISTRY_JSON, (day_ago, day_ago))
+            self.assertEqual(self.run_lom(aria), LOM_FULL)
+
+
 class TestComune(unittest.TestCase):
 
     def test_fetch(self):
