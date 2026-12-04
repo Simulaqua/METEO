@@ -28,6 +28,14 @@ class TestPlausibilita(unittest.TestCase):
             for v in (-999, -60, -61, 0.0, 55.0, 56.0, 105.0, 1000.0, 1001.0, 99999, float('nan')):
                 self.assertEqual(ok(v), quality.valid(var, v), (var, v))
 
+    def test_checker_con_valori_ripetuti(self):
+        # lo stesso valore torna migliaia di volte: anche al secondo giro e con tipi diversi, come valid()
+        values = ['21.5', 21.5, 1, True, 1.0, '1', -0.0, 0, ' 20 ', '>>', 'x', -999, '-999', float('nan'),
+                  [21.5], {'v': 1}, 80.0]
+        for var in ('TEMP', 'SCONOSCIUTA'):
+            ok = quality.checker(var)
+            self.assertEqual([ok(v) for v in values * 2], [quality.valid(var, v) for v in values * 2], var)
+
     def test_valid_rifiuta_il_vuoto(self):
         self.assertFalse(quality.valid('TEMP', None))
 

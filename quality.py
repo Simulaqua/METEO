@@ -75,8 +75,15 @@ def checker(var):
         limiti presi una volta. Un valore non numerico (es. '>>' di ARPAV = "dato non disponibile")
         viene scartato. '''
     lo, hi = _limits(var)
+    seen = {}                                # i valori si ripetono molto: ognuno si controlla una volta
     def ok(v):
         if v is None or v == '':
             return True                      # i vuoti li gestisce il chiamante
-        return _plausible(to_float(v), lo, hi)
+        try:
+            result = seen.get(v)
+        except TypeError:                    # non si puo' ricordare (una lista...)
+            return _plausible(to_float(v), lo, hi)
+        if result is None:
+            result = seen[v] = _plausible(to_float(v), lo, hi)
+        return result
     return ok
