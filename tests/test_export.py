@@ -508,6 +508,19 @@ class TestDerivate(unittest.TestCase):
                                     'FVG', {})
         self.assertAlmostEqual(fvg.get('PSLM', {}).get(t, 0), 996.3, delta=0.5)
 
+    def test_ozono_media_di_otto_ore(self):
+        # D.Lgs. 155/2010: la media delle 8 ore che finiscono in t, valida con almeno 6
+        o3 = {'20261118%02d00' % h: 10.0 * h for h in range(9)}
+        out = derive.derive_station({'O3': o3}, {}, 'AQ_LOM', {})['O3_8H']
+        self.assertEqual(out['202611180800'], 45.0)                 # 10..80, non 0..80
+        self.assertEqual(out['202611180500'], 25.0)                 # 0..50: sei ore
+        self.assertNotIn('202611180400', out)                       # cinque non bastano
+        # ARPAV ripete ogni oraria quattro volte: contano le ore, non le letture
+        ven = {'20261118%02d%s' % (h, m): 10.0 * h for h in range(9) for m in ('10', '40', '55', '59')}
+        out = derive.derive_station({'O3': ven}, {}, 'AQ_VEN', {})['O3_8H']
+        self.assertEqual((out['202611180810'], out['202611180859']), (45.0, 45.0))
+        self.assertNotIn('202611180459', out)
+
     def test_et0_radiazione_in_kj_all_ora(self):
         # OSMER (FVG) da' l'energia dell'ora in kJ/m²: la stessa radiazione in W/m² deve dare la stessa ET0
         hours = 24

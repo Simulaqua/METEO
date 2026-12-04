@@ -173,15 +173,33 @@ def _derive_airquality(per_var):
             if si is not None:
                 worst = si if worst is None else max(worst, si)
         put(out, 'EAQI', ist, worst)
-    # O3: media mobile 8 ore
-    o3 = per_var.get('O3', {})
+    o3 = _o3_8h(per_var.get('O3', {}))
     if o3:
-        ep = [(t, v, k) for t, k, v in _parsed(o3)]
-        for i in range(len(ep)):
-            t_i = ep[i][0]; window = [v for (t, v, k) in ep
-                                      if v is not None and 0 <= (t_i - t).total_seconds() <= 8*3600]
-            if len(window) >= 4:                                  # almeno 4 valori nelle 8h
-                put(out, 'O3_8H', ep[i][2], round(sum(window) / len(window), 1))
+        out['O3_8H'] = o3
+    return out
+
+def _o3_8h(o3):
+    ''' {istante: media mobile di 8 ore dell'ozono} (D.Lgs. 155/2010): le 8 ore che finiscono in quella
+        della lettura, valida con almeno 6. Un valore per ora, la media delle sue letture: ARPAV ripete la
+        stessa oraria quattro volte. '''
+    readings = _parsed(o3)
+    by_hour = {}
+    for t, _, v in readings:
+        if v is not None:
+            by_hour.setdefault(t.replace(minute=0), []).append(v)
+    hours = sorted((hour, sum(vs) / len(vs)) for hour, vs in by_hour.items())
+    means, left = {}, 0
+    for right, (hour, _) in enumerate(hours):
+        while (hour - hours[left][0]).total_seconds() >= 8 * 3600:
+            left += 1
+        if right - left + 1 >= 6:
+            window = [v for _, v in hours[left:right + 1]]
+            means[hour] = round(sum(window) / len(window), 1)
+    out = {}
+    for t, ist, _ in readings:
+        mean = means.get(t.replace(minute=0))
+        if mean is not None:
+            out[ist] = mean
     return out
 
 # --- Accumuli e indici cumulati: pioggia, gradi-giorno, ET0 giornaliera
