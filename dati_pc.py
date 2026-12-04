@@ -94,7 +94,8 @@ def fvg_registry(debug=False):
     if 'quote' in cached:
         return {int(k): v for k, v in cached['sensori'].items()}, cached['quote']
     stations = comune.get_json(FVG_API + '/stations', timeout=90).get('stations', [])
-    altitudes = {str(s.get('id')): s['alt'] for s in stations if comune.to_float(s.get('alt')) is not None}
+    # la fonte dà 0.0 alle stazioni di cui non sa la quota, anche al Passo della Mauria (1298 m)
+    altitudes = {str(s.get('id')): s['alt'] for s in stations if (comune.to_float(s.get('alt')) or 0) > 0}
     codes = {int(k): v for k, v in cached.items()}
     if not codes:
         for station in stations:

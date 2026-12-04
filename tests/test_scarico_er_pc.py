@@ -30,8 +30,8 @@ class ProtezioneCivileFvg(unittest.TestCase):
         self.addCleanup(patcher.stop)
         self.asked = []
 
-    def api(self, measures):
-        answers = {'/stations': {'stations': [{'id': 558, 'name': 'Udine S+M', 'alt': 91.0}]},
+    def api(self, measures, alt=91.0):
+        answers = {'/stations': {'stations': [{'id': 558, 'name': 'Udine S+M', 'alt': alt}]},
                    '/stations/558/sensors': {'sensors': [{'id': 7, 'code': 'T'}]},
                    '/measures/latest': {'measures': measures}}
 
@@ -63,6 +63,13 @@ class ProtezioneCivileFvg(unittest.TestCase):
             self.assertEqual(stations['FVG558']['QUOTA'], 91.0)
         self.assertEqual(self.asked,
                          ['/stations', '/stations/558/sensors', '/measures/latest', '/measures/latest'])
+
+    def test_quota_zero_non_nota(self):
+        # la fonte dà quota 0.0 alle stazioni di cui non la sa, anche al Passo della Mauria (1298 m): con quota 0
+        # la pressione al mare sarebbe quella della stazione
+        with self.api([self.measure('2026-11-18 07:00:00', 9.4)], alt=0.0):
+            stations, _, _ = dati_pc.download_fvg()['PC_FVG']
+        self.assertNotIn('QUOTA', stations['FVG558'])
 
     def test_quota_con_la_cache_dei_soli_sensori(self):
         # una cache con i soli sensori si completa con le quote, senza richiedere i sensori di ogni stazione
