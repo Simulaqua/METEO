@@ -42,21 +42,25 @@ import comune
 # cadenza nominale (minuti) di ogni fonte: il gate la usa per decidere cos'e' un buco
 CADENCE = {'VEN': 30, 'BZ': 10, 'LOM': 10, 'ER': 15}
 
-# Giorni di storico che la fonte serve davvero: oltre, un buco e' irrecuperabile e non deve
-# far partire scarichi inutili.
-SOURCE_MAX_DAYS = {'ER': 3}
+# Giorni di storico che la fonte serve davvero: oltre, un buco e' irrecuperabile e non deve far partire
+# scarichi inutili. ER: get-time-series da' 2-3 giorni; VEN: l'XML di una stazione copre circa 48 ore.
+SOURCE_MAX_DAYS = {'ER': 3, 'VEN': 2}
 
 REGION_MODULE = {'VEN': 'dati_veneto', 'BZ': 'dati_altoadige', 'LOM': 'dati_lombardia',
                  'ER': 'dati_emilia_romagna'}
 
 # Aria (AQ_*) e idrometria (PC_*): i loro fetcher scaricano gia' una finestra di piu' giorni, basta
-# rieseguirli. code -> (script, argomento -r, cadenza min). PC_FVG e' a snapshot: non recupera il
-# passato, ma riprende la serie.
+# rieseguirli. code -> (script, argomento -r, cadenza min, coda massima in ore). PC_FVG e' a snapshot: non
+# recupera il passato, ma riprende la serie.
+# La coda massima segue la pubblicazione della fonte. Le reti AQ orarie le riscarica gia' ogni ora il cron:
+# il recupero serve solo dopo un fermo lungo. AQ_ER pubblica una volta al giorno il giorno prima. AQ_TN lo
+# pubblica solo nei giorni feriali: il lunedi' mattina l'ultimo valore e' di giovedi', e venerdi' e sabato
+# non arrivano mai (un buco di 49 ore ogni fine settimana, da cui la cadenza di un giorno).
 EXTRA = {
-    'AQ_VEN': ('dati_aria.py', 'VEN', 60), 'AQ_LOM': ('dati_aria.py', 'LOM', 60),
-    'AQ_BZ':  ('dati_aria.py', 'BZ', 60),  'AQ_TN':  ('dati_aria.py', 'TN', 60),
-    'AQ_ER':  ('dati_aria.py', 'ER', 60),
-    'PC_TN':  ('dati_pc.py', 'TN', 60),     'PC_FVG': ('dati_pc.py', 'FVG', 30),
+    'AQ_VEN': ('dati_aria.py', 'VEN', 60, 30),   'AQ_LOM': ('dati_aria.py', 'LOM', 60, 30),
+    'AQ_BZ':  ('dati_aria.py', 'BZ', 60, 30),    'AQ_TN':  ('dati_aria.py', 'TN', 1440, 84),
+    'AQ_ER':  ('dati_aria.py', 'ER', 60, 48),
+    'PC_TN':  ('dati_pc.py', 'TN', 60, 6),       'PC_FVG': ('dati_pc.py', 'FVG', 30, 6),
 }
 
 # serie di un sensore di BZ: dati_altoadige.py chiede solo l'ultima lettura
@@ -82,16 +86,16 @@ def biggest_gap_minutes(istanti):
     moments = [datetime.datetime.strptime(s, '%Y%m%d%H%M') for s in istanti]
     return max([(b - a).total_seconds() / 60.0 for a, b in zip(moments, moments[1:])], default=0.0)
 
-def has_hole(parse_dir, variables, days, cadence_min, station=None):
+def has_hole(parse_dir, variables, days, cadence_min, station=None, max_tail_h=6):
     ''' True se l'unione degli istanti d'archivio ha un buco > 3x cadenza (blackout). Conta anche il
-        buco in coda (ultimo campione -> adesso), con soglia piu' larga (6 h) per non scattare sui
-        ritardi normali delle fonti. station: vedi collect_archive_istanti. '''
+        buco in coda (ultimo campione -> adesso) oltre max_tail_h ore, una soglia piu' larga per non
+        scattare sui ritardi normali delle fonti. station: vedi collect_archive_istanti. '''
     ist = collect_archive_istanti(parse_dir, variables, days, station)
     if not ist:
         return True, 'archivio vuoto nella finestra'
     gap = biggest_gap_minutes(ist)
     tail = (comune.now_solar() - datetime.datetime.strptime(ist[-1], '%Y%m%d%H%M')).total_seconds() / 60.0
-    if tail > max(6 * cadence_min, 360):
+    if tail > max_tail_h * 60:
         return True, f'buco in coda {tail:.0f} min (ultimo campione vecchio)'
     if gap > 3 * cadence_min:
         return True, f'buco massimo {gap:.0f} min (> {3*cadence_min})'
@@ -387,29 +391,31 @@ def recover_snapshot_region(region, fetcher, days, force, debug):
     print(f'[{region}] punti recuperati e inseriti: {added}  (scaricati {n_pts})')
 
 def recover_ven(days, force):
-    ''' Veneto: dump giornaliero completo; richiama lo script con -date per ogni giorno. '''
+    ''' Veneto: dump giornaliero completo; richiama lo script con -date per ogni giorno che la fonte ha
+        ancora. '''
     mod = importlib.import_module(REGION_MODULE['VEN'])
-    hole, why = has_hole(mod.PARSE_DIR, sorted(mod.VARIABLES), days, CADENCE['VEN'])
-    print(f'[VEN] gate: {why}')
+    eff_days = min(days, SOURCE_MAX_DAYS['VEN'])
+    hole, why = has_hole(mod.PARSE_DIR, sorted(mod.VARIABLES), eff_days, CADENCE['VEN'])
+    print(f'[VEN] gate ({eff_days}gg): {why}')
     if not hole and not force:
         print('[VEN] nessun buco: salto.')
         return
     today = comune.now_solar().date()
-    for k in range(1, days + 1):                       # da ieri all'indietro (oggi lo fa il run normale)
+    for k in range(1, eff_days + 1):                   # da ieri all'indietro (oggi lo fa il run normale)
         d = today - datetime.timedelta(days=k)
         print(f'[VEN] recupero giorno {d} ...')
         with region_lock('VEN'):
             subprocess.run([sys.executable, mod.__file__, '-date', str(d.year), str(d.month), str(d.day),
                             '-c', 'no'], check=False)
 
-def recover_windowed(code, script, regarg, cadence, days, force):
+def recover_windowed(code, script, regarg, cadence, max_tail_h, days, force):
     ''' Aria/PC: gate sul buco; se c'e', riesegue il fetcher a finestra, che ricuce da solo. '''
     parse_dir = os.path.join(comune.region_dir(code), 'data-parsed')
     if not os.path.isdir(parse_dir):
         print(f'[{code}] nessun archivio: salto.')
         return
     variables = [d for d in os.listdir(parse_dir) if os.path.isdir(os.path.join(parse_dir, d))]
-    hole, why = has_hole(parse_dir, variables, days, cadence)
+    hole, why = has_hole(parse_dir, variables, days, cadence, max_tail_h=max_tail_h)
     print(f'[{code}] gate: {why}')
     if not hole and not force:
         print(f'[{code}] nessun buco: salto.')
@@ -450,8 +456,8 @@ def main():
         print('\n' + '=' * 70 + f'\n{region}\n' + '=' * 70)
         try:
             if region in EXTRA:
-                script, regarg, cadence = EXTRA[region]
-                recover_windowed(region, script, regarg, cadence, args.days, args.force)
+                script, regarg, cadence, max_tail_h = EXTRA[region]
+                recover_windowed(region, script, regarg, cadence, max_tail_h, args.days, args.force)
             elif region == 'VEN':
                 recover_ven(args.days, args.force)
             elif region in fetchers:

@@ -446,19 +446,20 @@ class TestScarico(unittest.TestCase):
         # giorno <VAR>-AAAAMMGG.json per ogni giorno della serie con MISURE.ISTANTE (ora solare) e VALORE (sempre 1.0):
         #   BZ e LOM  TEMP  ogni 10 minuti dal 2026-10-29 00:00 al 2026-11-05 13:50
         #   ER        TEMP  ogni 15 minuti dal 2026-11-02 00:00 al 2026-11-05 13:45
-        #   VEN       TEMP  ogni 30 minuti dal 2026-10-29 00:00 al 2026-11-05 13:30, senza il 2026-11-02 dalle 10:00
+        #   VEN       TEMP  ogni 30 minuti dal 2026-10-29 00:00 al 2026-11-05 13:30, senza il 2026-11-04 dalle 10:00
         #                   alle 12:30
         #   AQ_VEN    PM10  ogni ora dal 2026-10-29 00:00 al 2026-11-05 13:00
-        #   AQ_LOM    PM10  ogni ora dal 2026-10-29 00:00 al 2026-11-05 03:00
-        # Scattano solo VEN (buco interno) e AQ_LOM (buco in coda): i loro recuperi sono sottoprocessi, annotati in
-        # sottoprocessi.txt (l'unico file prodotto) e mai lanciati; le altre regioni saltano
+        #   AQ_LOM    PM10  ogni ora dal 2026-10-29 00:00 al 2026-11-04 03:00
+        # Scattano solo VEN (buco interno, nei 2 giorni che la fonte ha ancora: rilancia ieri e l'altro ieri) e
+        # AQ_LOM (buco in coda di 35 ore, oltre le 30): i loro recuperi sono sottoprocessi, annotati in
+        # sottoprocessi.txt e mai lanciati; le altre regioni saltano. Il recupero di VEN prende VEN/.lock
         runs = self.check_source('recover', 'tutte', 'recover.py', ['-r', 'all'])
         for proc in runs:
             lines = proc.stdout.splitlines()
-            for line in ['[VEN] gate: buco massimo 210 min (> 90)', '[BZ] gate (7gg): continuo (buco max 10 min)',
+            for line in ['[VEN] gate (2gg): buco massimo 210 min (> 90)', '[BZ] gate (7gg): continuo (buco max 10 min)',
                          '[ER] gate (3gg): continuo (buco max 15 min)', '[LOM] gate (7gg): continuo (buco max 10 min)',
                          '[AQ_VEN] gate: continuo (buco max 60 min)',
-                         '[AQ_LOM] gate: buco in coda 660 min (ultimo campione vecchio)',
+                         '[AQ_LOM] gate: buco in coda 2100 min (ultimo campione vecchio)',
                          '[PC_TN] nessun archivio: salto.']:
                 self.assertIn(line, lines)
 

@@ -180,6 +180,16 @@ def every(start, end, minutes):
     return [start[:8] + '%02d%02d' % divmod(m, 60) for m in range(first, last + 1, minutes)]
 
 
+def hours(start, end):
+    """Gli istanti AAAAMMGGhhmm di ogni ora da start a end compresi."""
+    moment, last = (datetime.datetime.strptime(s, '%Y%m%d%H%M') for s in (start, end))
+    out = []
+    while moment <= last:
+        out.append(moment.strftime('%Y%m%d%H%M'))
+        moment += datetime.timedelta(hours=1)
+    return out
+
+
 class Answer:
     """Risposta finta di dati_emilia_romagna.call: il corpo JSON di data."""
 
@@ -330,6 +340,41 @@ class Recover(unittest.TestCase):
             recover.recover_ven(2, True)
         self.assertEqual(held, [True, True])
         self.assertFalse(self.locked('VEN'))
+
+    def windowed(self, code, archive, now):
+        """Un giro del gate di code, con le soglie di EXTRA, sull'archivio PM10 archive (istanti) all'ora now:
+        True se rilancia lo scarico."""
+        parse_dir = os.path.join(self.folder, code, 'data-parsed')
+        shutil.rmtree(parse_dir, ignore_errors=True)
+        by_day = {}
+        for moment in archive:
+            by_day.setdefault(moment[:8], []).append(moment)
+        for day, moments in by_day.items():
+            comune.save_json({'S1': {'MISURE': {'ISTANTE': moments, 'VALORE': [1.0] * len(moments)}}},
+                             os.path.join(parse_dir, 'PM10', 'PM10-' + day + '.json'))
+        started = []
+        with mock.patch.object(comune, 'now_solar', return_value=now), \
+                mock.patch.object(recover.subprocess, 'run', lambda *args, **kwargs: started.append(args)), \
+                contextlib.redirect_stdout(io.StringIO()):
+            recover.recover_windowed(code, *recover.EXTRA[code], 7, False)
+        return bool(started)
+
+    def test_aria_trento_settimana(self):
+        # AQ_TN pubblica nei giorni feriali il giorno prima: venerdì e sabato non arrivano mai e il lunedì
+        # mattina l'ultimo valore è di giovedì. Né il buco del fine settimana né quella coda sono un guasto
+        until_thursday = hours('202611020100', '202611060000')
+        week = until_thursday + hours('202611080100', '202611110000')
+        self.assertFalse(self.windowed('AQ_TN', week, datetime.datetime(2026, 11, 11, 12, 40)))
+        self.assertFalse(self.windowed('AQ_TN', until_thursday, datetime.datetime(2026, 11, 9, 6, 40)))
+        # il martedì senza il lunedì sì
+        self.assertTrue(self.windowed('AQ_TN', until_thursday, datetime.datetime(2026, 11, 10, 6, 40)))
+
+    def test_aria_emilia_ogni_giorno(self):
+        # AQ_ER pubblica una volta al giorno il giorno prima: prima dell'aggiornamento l'ultimo valore ha più
+        # di un giorno e mezzo e non è un guasto; dopo due giorni sì
+        until_tuesday = hours('202611010100', '202611040000')
+        self.assertFalse(self.windowed('AQ_ER', until_tuesday, datetime.datetime(2026, 11, 5, 12, 40)))
+        self.assertTrue(self.windowed('AQ_ER', until_tuesday, datetime.datetime(2026, 11, 6, 6, 40)))
 
 
 if __name__ == '__main__':
