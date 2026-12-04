@@ -20,8 +20,6 @@ history.py           aggregati giornalieri di ogni grandezza di tutto l'archivio
                      Veneto anche i giornalieri ARPAV dal 2010, per l'Emilia-Romagna quelli ARPAE dal 2006
 arpav_storico.py     copia dei giornalieri ARPAV del Veneto dal 2010 in arpav_storico/ (il 26 e il 28 del mese)
 er_storico.py        giornalieri dall'archivio ARPAE (Emilia-Romagna e mare) dal 2006 in er_storico/ (il 5 del mese)
-er_letture.py        le letture dello stesso archivio ARPAE nei file di ER e MAR_ER che mancano (una volta);
-                     con --giornalieri completa con le letture i giornalieri di er_storico/
 recover.py           riempie i buchi (dopo un blackout) scaricando lo storico dalle fonti; con --da
                      recupera anni interi (Alto Adige dal 2022, Lombardia da aprile 2026)
 check_updates.py     segnala stazioni nuove e variabili non mappate

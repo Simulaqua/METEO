@@ -46,8 +46,8 @@ import quality
 BASE = os.path.dirname(os.path.realpath(__file__))
 ARPAV_DIR = os.path.join(BASE, 'arpav_storico')               # giornalieri ARPAV dal 2010
 ER_DIR = os.path.join(BASE, 'er_storico')                     # giornalieri dall'archivio ARPAE dal 2006
-# primo giorno dello scarico in tempo reale; prima l'archivio ha le letture di er_letture.py, i cui
-# giornalieri sono gia' in ER_DIR: rifarli gonfierebbe la cache
+# primo giorno dello scarico in tempo reale: le letture di prima vengono dall'archivio ARPAE, i cui
+# giornalieri sono gia' in ER_DIR, e rifarli gonfierebbe la cache
 LIVE_FROM = {'ER': '20260709', 'MAR_ER': '20260719'}
 # versione 1: variabile -> chiavi nel file della stazione (somma e ore per la pioggia; minima, massima,
 # media e ore per la temperatura)
