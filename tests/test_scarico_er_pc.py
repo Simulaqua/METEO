@@ -1,6 +1,8 @@
 # Prove di dati_pc.py, dati_emilia_romagna.py e recover.py su risposte finte, senza rete: i casi che le risposte
 # registrate di test_scarico.py non hanno.
 #   /usr/bin/python3 -m unittest tests.test_scarico_er_pc -v
+import contextlib
+import io
 import os
 import shutil
 import tempfile
@@ -62,6 +64,48 @@ class ProtezioneCivileFvg(unittest.TestCase):
         self.assertEqual(self.asked, ['/stations', '/measures/latest'])
         self.assertEqual(stations['FVG558']['QUOTA'], 91.0)
         self.assertEqual(readings['TEMP']['FVG558'], [('202611180800', 9.4)])
+
+
+class Piemonte(unittest.TestCase):
+    """dati_pc.py, rete PIE: anagrafica e misure finte, uno scarico scrive PIE e PC_PIE."""
+
+    def setUp(self):
+        self.folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.folder)
+        patcher = mock.patch.object(comune, 'BASE', self.folder)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    @staticmethod
+    def station(code, river, zero):
+        return {'station_code': code, 'name': 'STAZIONE ' + code, 'lat': 45.0, 'lng': 7.6,
+                'river_name': river, 'municipality': 'COMUNE ' + code, 'hydrometric_zero': zero}
+
+    def run_pie(self, registry, records):
+        """Un giro di download_pie e scrittura; restituisce gli zeri idrometrici scritti in PIE e PC_PIE e le
+        stazioni di PC_PIE."""
+        answers = {'/pie_anag': registry, '/data_pie': {'data': records, 'total_pages': 1}}
+        get_json = lambda url, *args, **kwargs: answers[url[len(dati_pc.PIE_BASE):]]
+        with mock.patch.object(comune, 'get_json', side_effect=get_json), \
+                contextlib.redirect_stdout(io.StringIO()):
+            regions = dati_pc.download_pie()
+            for code, (stations, readings, units) in regions.items():
+                comune.write_parsed(code, stations, readings, units, days=None)
+        zeros = [comune.load_json(os.path.join(self.folder, region, 'zero_idrometrici.json'))
+                 for region in ('PIE', 'PC_PIE')]
+        return zeros, regions['PC_PIE'][0]
+
+    @staticmethod
+    def level(code, value):
+        return {'station_code': code, 'date': '2026-11-04T10:00:00+01:00', 'hydrometric_level': value}
+
+    def test_zero_non_numerico(self):
+        # uno zero idrometrico 'nan' non fa della stazione un idrometro: niente zero NaN nei file né in PC_PIE
+        registry = [self.station('001', 'PO', 205.123), self.station('004', 'SESIA', 'nan')]
+        (pie, pc_pie), po_stations = self.run_pie(registry, [self.level('001', 1.2), self.level('004', 0.8)])
+        self.assertEqual(pie, {'PIE001': {'zero': 205.123}})
+        self.assertEqual(pc_pie, {'PIE001': {'zero': 205.123}})
+        self.assertEqual(sorted(po_stations), ['PIE001'])
 
 
 if __name__ == '__main__':

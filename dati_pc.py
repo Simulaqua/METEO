@@ -85,14 +85,6 @@ PIE_FIELDS = [('air_temperature',   'TEMP',      '°C',    1.0),
 PIE_UNITS = {var: unit for _, var, unit, _ in PIE_FIELDS}
 
 
-def is_number(x):
-    try:
-        float(x)
-        return True
-    except (TypeError, ValueError):
-        return False
-
-
 def fvg_registry(debug=False):
     """sensor_id -> codice del sensore e id della stazione -> quota: si costruiscono scorrendo le stazioni e
     restano in cache. Una cache con i soli sensori si completa con le quote."""
@@ -261,13 +253,14 @@ def download_pie(full=False, debug=False):
         sc = 'PIE' + code
         name = (r.get('name') or sc).title()                    # 'COLLE LOMBARDA' -> 'Colle Lombarda'
         # idrometri veri: river_name valorizzato e zero idrometrico numerico -> nome "Fiume a Comune"
-        if r.get('river_name') not in ('-', '', None) and is_number(r.get('hydrometric_zero')):
+        zero = comune.to_float(r.get('hydrometric_zero'))
+        if r.get('river_name') not in ('-', '', None) and zero is not None:
             river = (r.get('river_name') or '').title()
             town = (r.get('municipality') or r.get('name') or '').title()
             if river and town:
                 name = river + ' a ' + town
             hydrometers.add(code)
-            zeros[sc] = {'zero': round(float(r.get('hydrometric_zero')), 3)}
+            zeros[sc] = {'zero': round(zero, 3)}
         meta[code] = {'sc': sc, 'NOME': name, 'LAT': lat, 'LON': lon}
     full = full or datetime.datetime.now().hour == 3            # ora locale del Pi (cron alle hh:22)
     window = datetime.timedelta(days=3) if full else datetime.timedelta(hours=7)
