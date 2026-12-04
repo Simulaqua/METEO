@@ -58,7 +58,8 @@ TN_UNITS = {'LIVIDRO': 'm', 'PORTATA': 'm³/s'}
 # tutto: i doppioni con ER/LOM restano (sulla mappa sono puntini vicini).
 # Accesso anonimo; il certificato SSL del sito è incompleto, quindi verify=False solo per questo host.
 # Coordinate in /v3/locations (x = lon, y = lat). PC_PO/elements_map.json: cache stazione -> elementId del
-# livello (null: la stazione non ha un livello).
+# livello (null: la stazione non ha un livello, si richiede una volta al giorno) e il giorno dell'ultima
+# richiesta delle null.
 PO_BASE = 'https://idrometri.agenziapo.it/datascapeA'
 
 # PIE: ARPA Piemonte, un solo scarico orario per due regioni:
@@ -198,7 +199,13 @@ def download_po(debug=False, days=7):
     token = json.loads(answer.content.decode('utf-8', 'replace'))['access_token']
     headers = {'Authorization': 'Bearer ' + token, 'User-Agent': comune.USER_AGENT}
     cache = os.path.join(comune.region_dir('PC_PO'), 'elements_map.json')
-    element_ids = comune.load_json(cache)
+    cached = comune.load_json(cache)
+    if 'elementi' not in cached:                        # la cache di prima: la sola mappa
+        cached = {'elementi': cached}
+    element_ids = cached['elementi']
+    today = comune.now_solar().strftime('%Y%m%d')
+    # un idrometro aggiunto dopo o una risposta vuota passeggera non tolgono una stazione per sempre
+    recheck = cached.get('giorno') != today
     locations = comune.get_json(PO_BASE + '/v3/locations?category=All', headers=headers, verify=False)
     since = (comune.now_solar() - datetime.timedelta(days=days)).strftime('%Y-%m-%dT%H:%M:%S')
     until = comune.now_solar().strftime('%Y-%m-%dT%H:%M:%S')
@@ -208,7 +215,7 @@ def download_po(debug=False, days=7):
         lon, lat = comune.to_float(loc.get('x')), comune.to_float(loc.get('y'))
         if lat is None or lon is None or (abs(lat) < 0.001 and abs(lon) < 0.001):
             continue
-        if sid not in element_ids:
+        if sid not in element_ids or (element_ids[sid] is None and recheck):
             try:
                 elements = comune.get_json(PO_BASE + '/v3/elements?station_id=' + sid,
                                            headers=headers, verify=False)
@@ -243,7 +250,7 @@ def download_po(debug=False, days=7):
             readings.setdefault('LIVIDRO', {})[sc] = points
         if debug and len(stations) % 30 == 0:
             print('  PC_PO %d stazioni...' % len(stations))
-    comune.save_json(element_ids, cache)
+    comune.save_json({'elementi': element_ids, 'giorno': today}, cache)
     return {'PC_PO': (stations, readings, {'LIVIDRO': 'm'})}
 
 

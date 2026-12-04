@@ -182,24 +182,26 @@ class Aipo(unittest.TestCase):
         patcher = mock.patch.object(comune, 'BASE', self.folder)
         patcher.start()
         self.addCleanup(patcher.stop)
+        self.elements = {'1': [{'measUnit': 'm', 'elementName': 'Water Level', 'elementId': 101}],
+                         '2': [{'measUnit': 'mm', 'elementName': 'Rain', 'elementId': 201}]}
 
-    def run_po(self):
-        """Un giro di download_po: le richieste dopo il token (senza i parametri) e le letture."""
+    def run_po(self, now=datetime.datetime(2026, 11, 4, 10, 37)):
+        """Un giro di download_po all'ora solare now: le richieste dopo il token (senza i parametri) e le
+        letture."""
         asked = []
         token = mock.Mock(content=b'{"access_token": "x"}')
         answers = {'/v3/locations': [{'i': 1, 'x': 11.0, 'y': 45.0, 'n': 'Uno'},
                                      {'i': 2, 'x': 11.5, 'y': 45.5, 'n': 'Due'}],
-                   '/v3/elements': {'1': [{'measUnit': 'm', 'elementName': 'Water Level', 'elementId': 101}],
-                                    '2': [{'measUnit': 'mm', 'elementName': 'Rain', 'elementId': 201}]},
-                   '/v3/data/101': [['2026-11-04T10:00:00+01:00', 1.5]]}
+                   '/v3/data/101': [['2026-11-04T10:00:00+01:00', 1.5]],
+                   '/v3/data/202': [['2026-11-05T01:00:00+01:00', 0.7]]}
 
         def get_json(url, *args, **kwargs):
             path, _, query = url[len(dati_pc.PO_BASE):].partition('?')
             asked.append(path)
-            answer = answers[path]
-            return answer[query.split('=')[1]] if path == '/v3/elements' else answer
+            return self.elements[query.split('=')[1]] if path == '/v3/elements' else answers[path]
         with mock.patch.object(dati_pc.requests, 'post', return_value=token), \
-                mock.patch.object(comune, 'get_json', side_effect=get_json):
+                mock.patch.object(comune, 'get_json', side_effect=get_json), \
+                mock.patch.object(comune, 'now_solar', return_value=now):
             readings = dati_pc.download_po()['PC_PO'][1]
         return asked, readings
 
@@ -211,6 +213,28 @@ class Aipo(unittest.TestCase):
         asked, readings = self.run_po()
         self.assertEqual(asked, ['/v3/locations', '/v3/data/101'])
         self.assertEqual(readings, {'LIVIDRO': {'PO1': [('202611041000', 1.5)]}})
+
+    def test_senza_livello_richieste_ogni_giorno(self):
+        # un idrometro aggiunto dopo, o una risposta vuota passeggera: le stazioni senza livello si richiedono
+        # una volta al giorno
+        self.run_po()
+        asked, _ = self.run_po(datetime.datetime(2026, 11, 4, 22, 37))
+        self.assertEqual(asked, ['/v3/locations', '/v3/data/101'])
+        self.elements['2'].append({'measUnit': 'm', 'elementName': 'Water Level', 'elementId': 202})
+        asked, readings = self.run_po(datetime.datetime(2026, 11, 5, 1, 37))
+        self.assertEqual(asked, ['/v3/locations', '/v3/data/101', '/v3/elements', '/v3/data/202'])
+        self.assertEqual(readings['LIVIDRO']['PO2'], [('202611050100', 0.7)])
+        asked, _ = self.run_po(datetime.datetime(2026, 11, 5, 4, 37))
+        self.assertEqual(asked, ['/v3/locations', '/v3/data/101', '/v3/data/202'])
+
+    def test_cache_di_prima(self):
+        # la cache di prima, la sola mappa stazione -> elementId, si legge e si riscrive con il giorno
+        cache = os.path.join(self.folder, 'PC_PO', 'elements_map.json')
+        comune.save_json({'1': 101}, cache)
+        asked, readings = self.run_po()
+        self.assertEqual(asked, ['/v3/locations', '/v3/data/101', '/v3/elements'])
+        self.assertEqual(readings, {'LIVIDRO': {'PO1': [('202611041000', 1.5)]}})
+        self.assertEqual(comune.load_json(cache), {'elementi': {'1': 101, '2': None}, 'giorno': '20261104'})
 
 
 ER_REF = 1793869200000                  # 2026-11-05 09:00 UTC, 10:00 solari
