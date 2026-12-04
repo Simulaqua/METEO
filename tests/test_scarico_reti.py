@@ -307,6 +307,17 @@ class TestFileDiStazione(unittest.TestCase):
         self.assertEqual(sorted(days['PREC-20261104.json']), ['610', '620'])
         self.assertIn('SKIP 20261105-010600-615.xml', output)
 
+    def test_veneto_file_incompleto(self):
+        # un XML che si legge ma senza un elemento atteso salta solo la sua stazione, come uno illeggibile
+        whole = ven_meteo('615')
+        for missing in ('<ISTANTERUN>202611050630</ISTANTERUN>', '<IDSTAZ>615</IDSTAZ>',
+                        '<ATTIVAZIONE>-</ATTIVAZIONE>', '<TYPE>PREC</TYPE>', ' ISTANTE="202611041000"',
+                        '<VM>0.2</VM>'):
+            contents = {'610': ven_meteo('610'), '615': whole.replace(missing, ''), '620': ven_meteo('620')}
+            _, output, days = ven_parse(contents, ['2026', '11', '04'])
+            self.assertEqual((missing, sorted(days['PREC-20261104.json'])), (missing, ['610', '620']))
+            self.assertIn('SKIP 20261105-010600-615.xml', output)
+
     def tn_parse(self, contents):
         """parse di dati_trentino con i file di stazione contents = {codice: testo}: le chiamate a ET.parse,
         l'uscita e le stazioni nel file della TEMP del 2026-11-05."""

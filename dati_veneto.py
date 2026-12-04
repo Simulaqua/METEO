@@ -76,22 +76,43 @@ def days_to_merge(date):
     return [datetime.date(int(date[0]), int(date[1]), int(date[2]))]
 
 
+def required_text(element, path):
+    """Il testo dell'elemento path; ValueError se manca."""
+    found = element.find(path)
+    if found is None:
+        raise ValueError('manca ' + path)
+    return found.text
+
+
 def read_station(root, var):
     """Da un file di stazione: aggiornamento (ISTANTERUN), dati della stazione e del sensore della variabile,
-    misure [(ISTANTE, VM)]."""
-    run = root.find('ISTANTERUN').text
-    info = {field: root.find('STAZIONE/' + field).text for field in STATION_FIELDS}
+    misure [(ISTANTE, VM)]. ValueError se manca un elemento."""
+    run = required_text(root, 'ISTANTERUN')
+    info = {field: required_text(root, 'STAZIONE/' + field) for field in STATION_FIELDS}
     sensor, measures = {}, []
     for s in root.findall('STAZIONE/SENSORE'):
-        if s.find('TYPE').text != var:
+        if required_text(s, 'TYPE') != var:
             continue
         for field in SENSOR_FIELDS:
             element = s.find(field)
             if element is not None:
                 sensor[field] = element.text
         for d in s.findall('DATI'):
-            measures.append((d.get('ISTANTE'), d.find('VM').text))
+            moment = d.get('ISTANTE')
+            if moment is None:
+                raise ValueError('manca DATI/@ISTANTE')
+            measures.append((moment, required_text(d, 'VM')))
     return run, info, sensor, measures
+
+
+def read_file(path, list_id):
+    """IDSTAZ e {variabile: read_station} delle variabili di list_id che il file di stazione path misura.
+    ET.ParseError o ValueError se il file non è quello atteso."""
+    root = ET.parse(path).getroot()
+    code = required_text(root, 'STAZIONE/IDSTAZ')
+    types = {required_text(s, 'TYPE') for s in root.findall('STAZIONE/SENSORE')}
+    measured = [var for var in VARIABLES if VARIABLES[var] == list_id and var in types]
+    return code, {var: read_station(root, var) for var in measured}
 
 
 def merge(saved, measures, begin, end, dst):
@@ -151,19 +172,14 @@ def parse(stamp, date, debug=False):
             if not os.path.exists(xml_path):
                 continue
             try:
-                root = ET.parse(xml_path).getroot()
-            except ET.ParseError as error:     # una pagina di errore al posto del file: salta la stazione
+                code, readings = read_file(xml_path, list_id)
+            except (ET.ParseError, ValueError) as error:   # pagina di errore o file incompleto
                 print('SKIP %s (%s)' % (os.path.basename(xml_path), error))
                 continue
-            types = {t.text for t in root.findall('STAZIONE/SENSORE/TYPE')}
-            for var in sorted(VARIABLES):
-                if VARIABLES[var] != list_id or var not in types:
-                    continue
-                code = root.find('STAZIONE/IDSTAZ').text
+            for var, reading in sorted(readings.items()):
                 if code in done[var]:
                     continue
                 done[var].add(code)
-                reading = read_station(root, var)
                 if debug:
                     print('  %s %s: aggiornamento %s' % (var, code, reading[0]))
                 for day in days:
