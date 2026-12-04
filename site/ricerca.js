@@ -27,21 +27,7 @@ function refreshFilters(){
   const allVars = new Set();
   allFeatures.forEach(f => (f.properties.variables || []).forEach(v => allVars.add(v)));
   if(filterVar && !allVars.has(filterVar)) filterVar = '';
-  buildStationFilter();
   buildVarFilter();
-}
-
-function buildStationFilter(){
-  const list = stationsForList().slice().sort((a,b) => featName(a).localeCompare(featName(b)));
-  const sel = el('stationFilter');
-  sel.innerHTML = '<option value="">Tutte le stazioni</option>';
-  list.forEach(f => {
-    const o = document.createElement('option');
-    o.value = featKey(f);
-    o.textContent = featName(f);
-    sel.appendChild(o);
-  });
-  sel.value = (selectedKey && list.some(f => featKey(f) === selectedKey)) ? selectedKey : '';
 }
 
 // tutte le variabili della pagina: ne' la stazione aperta ne' la variabile scelta accorciano l'elenco
@@ -453,19 +439,6 @@ function buildSearchControls(){
     loadRegions(v === 'ALL' ? mapRegions() : (REGION_GROUPS[v] || [v]));
   });
 
-  // scelta dal menu: apre la stazione (o la deseleziona)
-  el('stationFilter').addEventListener('change', e => {
-    selectedKey = e.target.value;
-    const f = selectedFeature();
-    if(f){ selectStation(f.properties); }
-    else {
-      clearChart();
-      resetPanel();
-      buildVarFilter();
-      renderMarkers();
-    }
-  });
-
   // scelta della variabile: filtra le stazioni e l'elenco
   el('varFilter').addEventListener('change', e => {
     filterVar = e.target.value;
@@ -477,7 +450,6 @@ function buildSearchControls(){
       clearChart();
       resetPanel();
     }
-    buildStationFilter();
     buildVarFilter();
     renderMarkers();
     const f2 = selectedFeature();
@@ -490,9 +462,7 @@ function buildSearchControls(){
     el('region').value = 'ALL';
     filterVar = '';
     selectedKey = '';
-    currentPage = 'dirette';
-    [...document.querySelectorAll('#pages .pg')]
-      .forEach(x => x.classList.toggle('active', x.dataset.page === 'dirette'));
+    showPage('dirette');
     syncPills();
     loadRegions(mapRegions());
   });
@@ -501,10 +471,8 @@ function buildSearchControls(){
   // tutte (le derivate e gli indici sotto "Altro") e non cambia.
   [...document.querySelectorAll('#pages .pg')].forEach(b => b.addEventListener('click', () => {
     if(!radarUi.switching) radarOff(false);
-    currentPage = b.dataset.page;
-    [...document.querySelectorAll('#pages .pg')].forEach(x => x.classList.toggle('active', x === b));
+    showPage(b.dataset.page);
     filterVar = '';
-    buildStationFilter();
     buildVarFilter();
     renderMarkers();
     snapSync();

@@ -27,8 +27,10 @@ let histMode = false, histVar = 'PREC', histView = 'giorni', histRange = 0,
     histU = null, histData = null, histWin = null, histYear = null;
 const histCache = {};
 let _histIndexP = null;
+// un errore di rete non resta in memoria (alla prossima si riprova); un file che manca si'
 function histIndex(){
-  if(!_histIndexP) _histIndexP = fhist('index.json').then(r => r.ok ? r.json() : null).catch(() => null);
+  if(!_histIndexP) _histIndexP = fhist('index.json').then(r => r.ok ? r.json() : null)
+    .catch(() => { _histIndexP = null; return null; });
   return _histIndexP;
 }
 const histSafe = c => String(c).replace(/[^A-Za-z0-9_.-]/g, '_');
@@ -43,23 +45,26 @@ const histTimes = (d0, n) => Array.from({ length:n }, (_, i) => histDay(d0) + 86
 async function histCached(key, load){
   const c = histCache[key];
   if(c && Date.now() - c.t < 3600e3) return c.h;
-  let h = null;
-  try { h = await load(); } catch(e){}
-  histCache[key] = { t: Date.now(), h };
-  return h;
+  try {
+    const h = await load();
+    histCache[key] = { t: Date.now(), h };
+    return h;
+  } catch(e){ return null; }
 }
 
 // variabili con lo Storico: per regione (vars.json) e per stazione (st._hv, nell'ordine della scheda)
 const _histVarsP = {};
 function histRegionVars(region){
   if(!_histVarsP[region])
-    _histVarsP[region] = fhist(region + '/vars.json').then(r => r.ok ? r.json() : null).catch(() => null);
+    _histVarsP[region] = fhist(region + '/vars.json').then(r => r.ok ? r.json() : null)
+      .catch(() => { delete _histVarsP[region]; return null; });
   return _histVarsP[region];
 }
 async function histVarsReady(st){
   if(!st) return [];
   if(!st._hv){
     const ix = await histRegionVars(st._region);
+    if(!ix) return [];
     st._hv = ((ix && ix[histSafe(st.scode)]) || []).slice().sort(byVarOrder);
   }
   return st._hv;
@@ -233,8 +238,8 @@ function histWidth(){ return Math.max(260, el('hvChart').clientWidth || (el('pan
 // tante righe di anni e la finestra bassa il grafico si accorcia invece di uscire dal suo spazio.
 function histHeight(){
   if(PHONE.matches) return Math.max(220, Math.round(innerHeight * 0.46));
-  const c = el('hvChart'), yrs = c.querySelector('.hv-yrs');
-  return Math.max(yrs ? 160 : 240, c.clientHeight - (yrs ? yrs.offsetHeight + 6 : 0));
+  const c = el('hvChart'), above = c.querySelector('.hv-yrs, .hv-yk.rows');
+  return Math.max(above ? 160 : 240, c.clientHeight - (above ? above.offsetHeight + 6 : 0));
 }
 const hvBars = () => uPlot.paths.bars({ size:[0.75, 60] });
 const hvMonLabel = ts =>
@@ -408,7 +413,8 @@ function hvSumYearsView(h, v){
   for(let i = 0; i < h.n; i++){
     const d = new Date(h.x[i] * 1000), y = d.getUTCFullYear();
     const Y = yrs[y] || (yrs[y] = { y, arr:new Array(366).fill(null), run:0, have:0, first:-1, last:-1 });
-    const doy = Math.round((Date.UTC(y, d.getUTCMonth(), d.getUTCDate()) - Date.UTC(y, 0, 1)) / 86400000);
+    // giorno nel calendario bisestile: il 1° marzo nello stesso punto in ogni anno
+    const doy = Math.round((Date.UTC(2024, d.getUTCMonth(), d.getUTCDate()) - Date.UTC(2024, 0, 1)) / 86400000);
     if(s[i] == null) continue;
     if(Y.first < 0) Y.first = doy;
     Y.last = doy;
@@ -425,10 +431,10 @@ function hvSumYearsView(h, v){
       else prev = Y.arr[i];
     }
   });
-  const MS = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+  const MS = [0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335];
   const x = Array.from({ length:366 }, (_, i) => i), n = list.length;
   const dayLab = i => {
-    const t = new Date(Date.UTC(2023, 0, 1 + Math.min(i, 364)));
+    const t = new Date(Date.UTC(2024, 0, 1 + i));
     return t.getUTCDate() + ' ' + MESI_BR[t.getUTCMonth()];
   };
   const lines = list.map((Y, k) => ({
@@ -659,6 +665,11 @@ function hvDecorate(u, r){
       k.appendChild(s);
     });
     u.over.parentNode.appendChild(k);
+    if(k.offsetHeight > 20){                        // non stanno in una riga: sopra il grafico, che si accorcia
+      k.classList.add('rows');
+      u.root.before(k);
+      u.setSize({ width:u.width, height:histHeight() });
+    }
   }
   u._read = r.read;
   u._tip = document.createElement('div');
@@ -1106,8 +1117,8 @@ async function renderHist(){
   hvNoteSet(null, 'Carico lo storico…');
   const hv = await histVarsReady(st);
   if(!hv.includes(histVar) && hv.length) histVar = hv.includes(currentVar) ? currentVar : hv[0];
-  const h = hv.length ? await histLoadVar(st, histVar) : null;
-  if(st !== currentStation || !histMode) return;
+  const v = histVar, h = hv.length ? await histLoadVar(st, v) : null;
+  if(st !== currentStation || !histMode || v !== histVar) return;      // intanto un'altra stazione o variabile
   if(histU){ histU.destroy(); histU = null; }
   el('hvChart').innerHTML = '';
   el('hvTable').innerHTML = '';
@@ -1189,25 +1200,26 @@ async function setHistMode(on, v, w){
   buildVarRow();
   await renderHist();
 }
-// Dati (CSV): tutte le variabili con lo Storico della stazione, un giorno per riga, nelle unita' dei grafici
-const HV_CSV_COLS = { band:['min', 'max', 'media'], sum:['totale'], dir:['direzione'] };
+// Dati (CSV): tutte le variabili con lo Storico della stazione, un giorno per riga, nelle unita' dei grafici;
+// raffiche e onde massime col solo massimo del giorno, come nel grafico
 async function exportHistCSV(){
   const st = currentStation;
   if(!histData || !st) return;
-  const vars = await histVarsReady(st), head = ['data'], cols = [];
-  for(const v of vars){
-    const h = await histLoadVar(st, v);
-    if(!h) continue;
-    const u = v === 'LIVIDRO' && varOffset(v, st) ? 'm s.m.m.' : h.u, a = h.k === 'band' ? hvCols(h, v)
-      : h.k === 'sum' ? { totale:h.s } : { direzione:h.d };
-    const arrs = h.k === 'band' ? [a.mn, a.mx, a.me] : h.k === 'sum' ? [a.totale] : [a.direzione];
-    HV_CSV_COLS[h.k].forEach((name, k) => {
+  const vars = await histVarsReady(st), hs = await Promise.all(vars.map(v => histLoadVar(st, v)));
+  const head = ['data'], cols = [];
+  vars.forEach((v, i) => {
+    const h = hs[i];
+    if(!h) return;
+    const u = v === 'LIVIDRO' && varOffset(v, st) ? 'm s.m.m.' : h.u, c = h.k === 'band' && hvCols(h, v);
+    const out = !c ? (h.k === 'sum' ? { totale:h.s } : { direzione:h.d })
+      : HV_MAX.has(v) ? { max:c.me } : { min:c.mn, max:c.mx, media:c.me };
+    Object.entries(out).forEach(([name, a]) => {
       head.push(v + '_' + name + (u ? ' [' + u + ']' : ''));
-      cols.push({ x:h.x, a:arrs[k] });
+      cols.push({ x:h.x, a });
     });
     head.push(v + '_ore');
     cols.push({ x:h.x, a:h.hr });
-  }
+  });
   const days = new Map();
   cols.forEach((c, k) => c.a.forEach((val, i) => {
     if(val == null) return;
@@ -1223,7 +1235,6 @@ async function exportHistCSV(){
 // ---- PNG dello Storico: il grafico ridisegnato grande, o la Tabella disegnata cella per cella. L'immagine
 // e' su bianco: viste e colori si leggono col tema chiaro (tolto e rimesso senza che lo schermo si
 // ridisegni) ----
-const HV_VIEW_TXT = { giorni:'giorni', mesi:'mesi', anni:'anni', tabella:'tabella' };
 function hvLight(fn){
   const dark = document.body.classList.contains('dark');
   if(dark) document.body.classList.remove('dark');
@@ -1233,8 +1244,7 @@ async function histPNG(){
   const h = histData, st = currentStation;
   if(!h || !st) return null;
   const d = ts => new Date(ts * 1000).toISOString().slice(0, 10).split('-').reverse().join('/');
-  const title = prettyName(st.name || st.scode) + ' — Storico ' + histName(histVar) + ', ' +
-                HV_VIEW_TXT[histView];
+  const title = prettyName(st.name || st.scode) + ' — Storico ' + histName(histVar) + ', ' + histView;
   const what = 'Dati dal ' + d(hvSpan(h).first) + ' al ' + d(hvSpan(h).last);
   const cv = histView === 'tabella' ? hvLight(() => hvTableCanvas(title, what))
                                     : await hvChartCanvas(h, title, what);
@@ -1251,7 +1261,9 @@ async function hvChartCanvas(h, title, what){
     return v;
   });
   if(r.msg) return null;
-  const W = 1500, H = 640, TOP = 124, L = 12, o = r.opts;
+  const W = 1500, H = 640, L = 12, o = r.opts;
+  const keyAt = hvKeyPlaces(document.createElement('canvas').getContext('2d'), r.keyEl, L, 104, L + W);
+  const TOP = 20 + (keyAt.length ? keyAt[keyAt.length - 1].y : 104);
   Object.assign(o, { width:W, height:H, hooks:{ draw:[drawUnits] }, cursor:{ show:false } });
   o.padding = [44, o.padding[1] * 2, 0, 0];
   o.axes.forEach(a => Object.assign(a, { font:cssFont(20), unitSize:20, size:(a.size || 50) * 1.5 }));
@@ -1263,16 +1275,28 @@ async function hvChartCanvas(h, title, what){
   const plot = await offPlot(o, r.data, W, H);
   const { cv, ctx } = pngCanvas(L + W + 12, TOP + H + 20);
   pngHead(ctx, title, what, true, 'Giorno solare (UTC+1)');
-  hvDrawKey(ctx, r.keyEl, L, 104);
+  hvDrawKey(ctx, keyAt);
   ctx.drawImage(plot.u.ctx.canvas, L, TOP, W, H);
   plot.done();
   return cv;
 }
 // chiave della vista: segno (riquadro o linea, sottile o tratteggiata) e testo, in riga
-function hvDrawKey(ctx, keyEl, x, y){
+// la chiave del PNG: ogni voce al suo posto da (x0, y0), a capo oltre maxX
+function hvKeyPlaces(ctx, keyEl, x0, y0, maxX){
+  ctx.font = cssFont(17);
+  let x = x0, y = y0;
+  return [...keyEl.children].map(span => {
+    const w = 34 + ctx.measureText(span.textContent.trim()).width;
+    if(x > x0 && x + w > maxX){ x = x0; y += 26; }
+    const at = { span, x, y };
+    x += w + 28;
+    return at;
+  });
+}
+function hvDrawKey(ctx, places){
   ctx.font = cssFont(17);
   ctx.textBaseline = 'middle';
-  [...keyEl.children].forEach(span => {
+  places.forEach(({ span, x, y }) => {
     const sw = span.querySelector('.sw'), text = span.textContent.trim();
     let c = sw ? (sw.style.background || sw.style.borderColor) : '';
     if(!c || c.startsWith('var(')) c = '#6b7a8d';
@@ -1291,7 +1315,6 @@ function hvDrawKey(ctx, keyEl, x, y){
     }
     ctx.fillStyle = '#22303c';
     ctx.fillText(text, x + 34, y);
-    x += 34 + ctx.measureText(text).width + 28;
   });
   ctx.textBaseline = 'alphabetic';
 }

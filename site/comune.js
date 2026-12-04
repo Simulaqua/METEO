@@ -291,7 +291,6 @@ const SOURCES = {
             lic:'CC BY 4.0', data:'https://bollettino.appa.tn.it/aria/opendata/json/last/' },
   AQ_BZ:  { name:'APPA Bolzano – Qualità dell\'aria',     url:'https://appa.provincia.bz.it', lic:'CC0',
             data:'https://dati.retecivica.bz.it/services/airquality/stations' },
-  AQ_FVG: { name:'ARPA FVG – Qualità dell\'aria',         url:'https://www.dati.friuliveneziagiulia.it' },
   // idrometria Protezione Civile
   PC_FVG: { name:'Protezione Civile FVG',                url:'https://monitor.protezionecivile.fvg.it' },
   PC_TN:  { name:'Ufficio Dighe – Provincia di Trento',  url:'https://www.floods.it' },

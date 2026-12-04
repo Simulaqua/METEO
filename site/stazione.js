@@ -100,20 +100,11 @@ async function selectStation(props){
   el('source').innerHTML = sourceNote([props]);
   setStatus('Carico la serie…');
 
-  let table;
-  if(fresh) table = props._table;
-  else {
-    let csv;
-    try {
-      csv = await (await fdata(`${region}/${props.series}`)).text();
-    } catch(e){
-      if(currentStation === props) setStatus('Serie non disponibile.');
-      return;
-    }
-    table = parseCSV(csv);                // {header:[datetime,VAR,...], cols:{name:[...]}, x:[epoch]}
-    props._table = table;
-    props._csv = csv;
-    props._tableAt = Date.now();
+  if(!fresh) await ensureTable(props);
+  const table = props._table;            // {header:[datetime,VAR,...], cols:{name:[...]}, x:[epoch]}
+  if(!table){
+    if(currentStation === props) setStatus('Serie non disponibile.');
+    return;
   }
   // il radar di solito arriva con la serie; se tarda, il grafico esce subito e si ridisegna dopo
   if(radarLoad) await Promise.race([radarLoad, new Promise(r => setTimeout(r, 1500))]);
@@ -170,10 +161,7 @@ async function selectStation(props){
     else { currentVar = null; buildVarRow(); clearChart(); }
   }
   setStatus('');
-
-  el('stationFilter').value = selectedKey;
-  buildVarFilter();
-  renderMarkers();
+  markSelected();
   updateHash();
 }
 
@@ -380,9 +368,7 @@ async function freshTable(p){
   p._table30Old = true;                            // il bilancio e i 30 giorni si riprendono freschi
   return true;
 }
-async function ensureTabTables(){
-  for(const t of openTabs) await ensureTable(t.props);
-}
+const ensureTabTables = () => Promise.all(openTabs.map(t => ensureTable(t.props)));
 const hasData = (p, v) => !!p._table && (p._table.cols[v] || []).some(x => x != null);
 
 // VICINE: la stazione e le piu' vicine con la stessa misura. Le grandezze di un corpo d'acqua non valgono (la
@@ -409,13 +395,13 @@ async function nearStations(props, v){
     .map(p => ({ props:p, km:distKm(props, p) }))
     .filter(o => o.km <= NEAR_KM)
     .sort((a, b) => a.km - b.km);
-  const out = [];
-  for(const o of near){
-    if(out.length >= NEAR_N) break;
-    await ensureTable(o.props);
-    if(hasData(o.props, v)) out.push(o);
+  const out = [], step = NEAR_N + 2;
+  for(let i = 0; i < near.length && out.length < NEAR_N; i += step){
+    const part = near.slice(i, i + step);
+    await Promise.all(part.map(o => ensureTable(o.props)));
+    out.push(...part.filter(o => hasData(o.props, v)));
   }
-  return out;
+  return out.slice(0, NEAR_N);
 }
 const fmtKm = km => (km < 10 ? Math.round(km * 10) / 10 : Math.round(km)) + ' km';
 
@@ -549,7 +535,11 @@ function setStackMode(on, vars){
     stackMode = true;
   } else {
     exitStack();
-    if(stackPrev){ currentVar = chartVar = stackPrev.cur; extraVars = stackPrev.extra; }
+    // si torna alla curva di prima solo sulla stazione che ce l'ha
+    if(stackPrev && stationVars.includes(stackPrev.cur)){
+      currentVar = chartVar = stackPrev.cur;
+      extraVars = stackPrev.extra.filter(v => stationVars.includes(v));
+    }
     stackPrev = null;
   }
   buildVarRow();
@@ -654,6 +644,7 @@ async function renderCompareView(){
   el('windrose').innerHTML = '';
   history.replaceState(null, '', '#confronto');
   await ensureTabTables();
+  if(!document.body.classList.contains('view-compare')) return;      // nel frattempo si e' aperta una scheda
   const vars = new Set(openTabs.flatMap(t => t.props.variables || []));
   compareVars = [...vars].filter(v => openTabs.filter(t => tabHas(t, v)).length >= 2).sort(byVarOrder);
   if(!compareVars.includes(compareVar))
@@ -704,7 +695,8 @@ async function ensureTable30(){
   try {
     const r = await (old ? freshData(path) : fdata(path, {cache:'no-store'}));
     if(!r.ok) throw new Error('serie30 ' + r.status);
-    st._table30 = parseCSV(await r.text());
+    st._csv30 = await r.text();
+    st._table30 = parseCSV(st._csv30);
     st._table30Old = false;
     if(currentStation !== st) return false;
     if(!old) setStatus('');
@@ -842,12 +834,11 @@ function exportData(){
   else if(chartMode === 'near' && ((chart && chart._near) || (stackObj && stackObj.near)))
     exportCompareCSV(pngBase() + '_vicine_' + currentVar + '.csv');
   else if(currentStation){
-    const p = currentStation, a = document.createElement('a');
-    a.href = `${DATA_BASE}/${p._region}/${p.series}`;
-    a.download = prettyName(p.name || p.scode).replace(/[^\w-]+/g, '_') + '_' + p._region + '.csv';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    // il testo gia' scaricato: online i dati stanno su un altro dominio e un link aprirebbe la pagina
+    const p = currentStation, d30 = chartMode === 'compare30' && p._csv30, txt = d30 || p._csv;
+    if(!txt) return;
+    const name = prettyName(p.name || p.scode).replace(/[^\w-]+/g, '_') + '_' + p._region;
+    saveBlob(new Blob([txt], { type:'text/csv;charset=utf-8' }), name + (d30 ? '_30g' : '') + '.csv');
   }
 }
 async function copyLink(){
@@ -924,7 +915,11 @@ function buildStationControls(){
          document.body.classList.contains('view-compare')) return;
       if(currentVar === WROSE) updateWindRose();
       else if(currentVar === WCLIMA) renderClima();
-      else renderChart(currentVar);
+      else {
+        const z = zoomState();
+        renderChart(currentVar);
+        restoreZoom(z);
+      }
     }, 250);
   });
   el('refresh').addEventListener('click', refreshStation);
@@ -962,7 +957,11 @@ function buildStationControls(){
     if(!b) return;
     altClose();
     if(document.body.classList.contains('view-compare')) pickCompareVar(b.dataset.var);
-    else drawVar(b.dataset.var);
+    else {
+      exitStack();
+      stackPrev = null;
+      drawVar(b.dataset.var);
+    }
     if(el('altBtn')) el('altBtn').focus({ preventScroll:true });
   });
   el('cmpBtn').addEventListener('click', () => el('cmpMenu').hidden ? cmpOpen() : cmpClose());

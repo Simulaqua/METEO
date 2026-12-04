@@ -65,7 +65,6 @@ const Radar = (() => {
     const d = new Date(civ * 1000);
     return WD[d.getUTCDay()].toLowerCase() + ' ' + z2(d.getUTCDate()) + '/' + z2(d.getUTCMonth() + 1);
   };
-  const num = x => String(x).replace('.', ',');
   const P = () => all[cur] || {};
   // nome completo per popup e suggerimenti: "Pioggia 3 h", "Riflettività a 3 km", "Nuvole"
   const nameOf = p => p.group === 'Pioggia'
@@ -77,9 +76,9 @@ const Radar = (() => {
   const unit = () => P().unit || 'mm/h';
   function classLabel(c){
     const st = steps(), u = ' ' + unit();
-    if(c <= 0) return 'meno di ' + num(st[0]) + u;
-    if(c >= st.length) return 'oltre ' + num(st[st.length - 1]) + u;
-    return num(st[c - 1]) + '-' + num(st[c]) + u;
+    if(c <= 0) return 'meno di ' + st[0] + u;
+    if(c >= st.length) return 'oltre ' + st[st.length - 1] + u;
+    return st[c - 1] + '-' + st[c] + u;
   }
   const fkey = t => cur + '/' + t;
   const frameName = t => {

@@ -56,8 +56,8 @@ async function until(fn, ms = 4000) { const t0 = Date.now(); while (Date.now() -
     eq('utcToCivil estate', hhmm(Radar.utcToCivil(T)), '10:45');
     eq('utcToCivil inverno', hhmm(Radar.utcToCivil(1800000000)), '09:00');
     // 2. testo delle classi
-    eq('classe 0', Radar.classLabel(0), 'meno di 0,1 mm/h');
-    eq('classe 2', Radar.classLabel(2), '0,5-1 mm/h');
+    eq('classe 0', Radar.classLabel(0), 'meno di 0.1 mm/h');
+    eq('classe 2', Radar.classLabel(2), '0.5-1 mm/h');
     eq('classe 5', Radar.classLabel(5), '5-10 mm/h');
     eq('classe 9', Radar.classLabel(9), 'oltre 50 mm/h');
 
@@ -103,7 +103,7 @@ async function until(fn, ms = 4000) { const t0 = Date.now(); while (Date.now() -
     map.fire('click', { latlng: L.latLng(46.06, 13.23) });
     await until(() => document.querySelector('.leaflet-popup-content'));
     const pop = (document.querySelector('.leaflet-popup-content') || {}).textContent || '';
-    log(pop.includes('10:45') && pop.includes('0,5-1 mm/h'), 'popup Udine', pop);
+    log(pop.includes('10:45') && pop.includes('0.5-1 mm/h'), 'popup Udine', pop);
     map.closePopup();
     // precaricamento: ogni fotogramma una volta sola, anche quando l'elenco si rinnova
     await until(() => PRELOADS.length >= 72, 8000);

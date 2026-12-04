@@ -173,7 +173,7 @@
     log(!document.querySelector('.leaflet-popup') && selectedKey && selectedKey !== before && Radar.on, 'tocco su puntino = stazione',
         'popup ' + !!document.querySelector('.leaflet-popup') + ', stazione ' + selectedKey + ', radar ' + Radar.on);
     // chiudi la stazione: col selettore ristretto alle sue variabili i passi dopo dipenderebbero da quale puntino si e' toccato
-    el('stationFilter').value = ''; el('stationFilter').dispatchEvent(new Event('change'));
+    selectedKey = ''; clearChart(); resetPanel(); renderMarkers();
     await until(() => !selectedKey);
     // la x chiude la barra, il radar resta acceso e torna all'ultimo
     el('tsClose').click(); await sleep(200);
@@ -678,9 +678,9 @@
        [U(3, 29, 0, 50), U(3, 29, 1, 0), U(3, 29, 1, 10)]);
     eq('estate e inverno', parseCSV('datetime,TEMP\n2026-07-01T12:00,1\n2026-12-01T12:00,2').x, [U(7, 1, 10, 0), U(12, 1, 11, 0)]);
 
-    eq('etichetta: 02:30 della prima volta', fmtFull(U(10, 25, 0, 30)), '25/10/2026 02:30');
-    eq('etichetta: 02:30 della seconda volta', fmtFull(U(10, 25, 1, 30)), '25/10/2026 02:30');
-    eq('etichetta: estate e inverno', [fmtFull(U(7, 1, 10, 0)), fmtFull(U(12, 1, 11, 0))], ['01/07/2026 12:00', '01/12/2026 12:00']);
+    eq('etichetta: 02:30 della prima volta', fmtDayTime(U(10, 25, 0, 30)), '25/10 02:30');
+    eq('etichetta: 02:30 della seconda volta', fmtDayTime(U(10, 25, 1, 30)), '25/10 02:30');
+    eq('etichetta: estate e inverno', [fmtDayTime(U(7, 1, 10, 0)), fmtDayTime(U(12, 1, 11, 0))], ['01/07 12:00', '01/12 12:00']);
     eq('asse: a mezzanotte (CEST e CET) l\'ora 0, il giorno sta sotto', [hourTxt(U(10, 24, 22, 0)), hourTxt(U(10, 25, 23, 0))], ['0', '0']);
     eq('asse: le 2 della seconda volta', hourTxt(U(10, 25, 1, 0)), '2');
     {                                                  // il 25/10 dura 25 ore: il suo nome sta a meta' delle sue 25
@@ -769,7 +769,7 @@
          [true, true]);
     }
     log(/^Cerca fra \d+ stazioni…$/.test(el('stationQ').placeholder), 'segnaposto col numero di stazioni', el('stationQ').placeholder);
-    log(!vis(el('legacyCtl')) && !!el('region') && !!el('varFilter') && !!el('stationFilter'), 'tendine nascoste ma presenti', '');
+    log(!vis(el('legacyCtl')) && !!el('region') && !!el('varFilter'), 'tendine nascoste ma presenti', '');
     el('srcinfo').click(); await sleep(100);
     log(getComputedStyle(el('srcpanel')).display === 'block', '"Fonti" apre lo stato delle fonti', '');
 
@@ -1290,12 +1290,12 @@
     log(inStation() && currentStation === AP && !vis(sheetEl()), '"Apri la scheda" apre la stazione e chiude il foglio', '');
     showMapView(); map.panTo(mk(AP).m.getLatLng(), { animate:false }); await sleep(150);
     tapAt(mk(AP), 'touch'); await sleep(100);
-    const OB = markerRefs.find(r => r.p !== AP).p; selectStation(OB); await until(() => inStation() && currentStation === OB); showMapView(); await sleep(50);
+    const OB = markerRefs.find(r => r.p !== AP).p, pOB = selectStation(OB); await until(() => inStation() && currentStation === OB); showMapView(); await sleep(50);
     log(!vis(sheetEl()) && !map.hasLayer(sheetRing) && !document.body.classList.contains('sheet-open'),
         'un\'altra stazione aperta (ricerca, link): il foglio si chiude', '');
     // chiudi la stazione a caricamento finito: col selettore ristretto alle sue variabili PREC24 potrebbe mancare
-    await until(() => el('stationFilter').value === OB._region + '|' + OB.scode);
-    el('stationFilter').value = ''; el('stationFilter').dispatchEvent(new Event('change')); await until(() => !selectedKey);
+    await pOB;
+    selectedKey = ''; clearChart(); resetPanel(); renderMarkers(); await until(() => !selectedKey);
     // un file orario lento non sovrascrive il foglio (o la scheda) gia' passato a un'altra variabile
     let release; const slow = () => { _cardSnap['FVG/TEMP'] = new Promise(r => { release = r; }); };
     slow(); map.panTo(mk(AP).m.getLatLng(), { animate:false }); await sleep(150);
@@ -3191,11 +3191,13 @@
     el('expBtn').click(); await sleep(60);
     log(!vis(el('expMenu')), 'Esporta: un secondo clic chiude', '');
     {
-      const got = []; const ok = HTMLAnchorElement.prototype.click;
+      const got = []; const ok = HTMLAnchorElement.prototype.click, OB = window.Blob; let txt = null;
+      window.Blob = function(parts, o){ txt = (parts || []).join(''); return new OB(parts, o); };
       HTMLAnchorElement.prototype.click = function(){ got.push([this.getAttribute('href'), this.download]); };
       await pick('csv');
-      HTMLAnchorElement.prototype.click = ok;
-      log(got.length === 1 && /\/VEN\/series\/170\.csv$/.test(got[0][0]) && got[0][1] === 'Teolo_VEN.csv', 'Esporta, CSV: la serie della stazione', JSON.stringify(got));
+      HTMLAnchorElement.prototype.click = ok; window.Blob = OB;
+      log(got.length === 1 && got[0][1] === 'Teolo_VEN.csv' && !!txt && txt === currentStation._csv,
+          'Esporta, CSV: la serie della stazione (il testo, non un link)', JSON.stringify(got));
       const pngs = [], real = window.deliverPNG;
       window.deliverPNG = async (b, f) => { pngs.push(f); };
       await pick('png'); await until(() => pngs.length, 8000);
@@ -4421,11 +4423,286 @@
     finish();
   }
 
+  // REVISIONE DEL CODICE (fase due): un controllo per ogni errore trovato, sui dati locali
+  async function suiteRevisione(){
+    window.__errs = [];
+    const H = 3600, D = 86400, R = e => e.getBoundingClientRect();
+    const props = () => allFeatures.map(f => f.properties);
+    const st = (reg, sc) => props().find(p => p._region === reg && p.scode === sc);
+    const has = (p, v) => (p.variables || []).includes(v);
+    const open = async (p, v) => { await selectStation(p); await until(() => currentStation === p && !!chart, 8000);
+      if(v){ drawVar(v); await until(() => currentVar === v && !!chart, 8000); } await sleep(300); };
+    const T = st('VEN', '79'), F = st('FVG', '101'), PC = st('PC_FVG', 'FVG227'), V = st('VEN', '194'),
+          V2 = st('VEN', '329'), L = st('LOM', '816'), W = props().find(p => p._region === 'VEN' && has(p, 'VVENTO'));
+    log(!!(T && F && PC && V && V2 && L && W), 'stazioni di prova trovate', JSON.stringify([!!T, !!F, !!PC, !!V, !!V2, !!L, !!W]));
+    if(!(T && F && PC && V && V2 && L && W)) return finish();
+    const realFetch = window.fetch, realSave = saveBlob, saved = [];
+    const catchSave = async fn => {
+      saved.length = 0;
+      window.saveBlob = (b, f) => saved.push([b, f]);
+      const click = HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.click = function(){ saved.push([null, this.download, this.getAttribute('href')]); };
+      try { await fn(); } finally { window.saveBlob = realSave; HTMLAnchorElement.prototype.click = click; }
+      return saved.length && saved[0][0] ? await saved[0][0].text() : '';
+    };
+
+    eq('menu Esporta sopra il grafico, come Confronta e Altro', getComputedStyle(el('expMenu')).zIndex,
+       getComputedStyle(el('cmpMenu')).zIndex);
+    eq('«Valori» dell\'indice dell\'aria senza decimali', labelText('EAQI', 2), '2');
+    {
+      const day = (y, m, d) => Date.UTC(y, m, d) / 1000;
+      const h = { k:'sum', u:'mm', n:2, x:[day(2024, 2, 1), day(2025, 2, 1)], s:[10, 10], hr:[24, 24] };
+      const r = hvSumYearsView(h, 'PREC'), first = a => a.findIndex(v => v != null);
+      eq('Anni della pioggia: il 1° marzo nello stesso punto anche negli anni bisestili',
+         [first(r.data[1]), first(r.data[2])], [first(r.data[2]), first(r.data[2])]);
+    }
+    {
+      _histIndexP = null;
+      window.fetch = (u, o) => /_HIST\/index\.json/.test(String(u)) ? Promise.reject(new TypeError('rete')) : realFetch(u, o);
+      const a = await histIndex();
+      window.fetch = realFetch;
+      const b = await histIndex();
+      log(a === null && !!(b && b.regions), 'Storico: dopo un errore di rete l\'indice si riprende', JSON.stringify([a, !!b]));
+      const k = 'prova|rete';
+      await histCached(k, async () => { throw new TypeError('rete'); });
+      const c = await histCached(k, async () => ({ ok:1 }));
+      delete histCache[k];
+      log(!!(c && c.ok), 'Storico: dopo un errore di rete il file si riprende', JSON.stringify(c));
+    }
+
+    // scheda: CSV, zoom, Impilate
+    await open(T, 'TEMP');
+    {
+      const txt = await catchSave(() => exportData());
+      log(txt === T._csv && /_VEN\.csv$/.test(saved[0][1]), 'CSV della scheda: il file dal testo scaricato, non un link ai dati',
+          JSON.stringify(saved.map(s => s.slice(1))));
+    }
+    {
+      const x0 = chart.scales.x.min, x1 = chart.scales.x.max, m = Math.round((x0 + x1) / 2);
+      chart.setScale('x', { min:m - 6 * H, max:m + 6 * H });
+      window.dispatchEvent(new Event('resize'));
+      await sleep(500);
+      log(!!chart && Math.abs(chart.scales.x.min - (m - 6 * H)) < 60 && Math.abs(chart.scales.x.max - (m + 6 * H)) < 60,
+          'ridimensionando la finestra lo zoom resta', chart && JSON.stringify([chart.scales.x.min - m, chart.scales.x.max - m]));
+    }
+    setStackMode(true); await sleep(300);
+    await selectStation(V); await until(() => currentStation === V && !!chart, 8000); await sleep(300);
+    setStackMode(false); await sleep(300);
+    log(has(V, currentVar), 'Impilate spento su un\'altra stazione: una sua variabile', currentVar);
+    await open(T, 'TEMP');
+
+    // Confronto 30 giorni
+    await pickMode('compare30'); await until(() => chartMode === 'compare30' && !!chart, 8000);
+    await selectStation(F); await until(() => currentStation === F && !!chart && !!F._table30, 8000); await sleep(300);
+    log(chartMode !== 'compare30' || (!!chart && !!F._table30), 'Confronto 30 g, altra stazione: il grafico c\'è',
+        JSON.stringify([chartMode, !!chart, !!F._table30]));
+    if(chartMode === 'compare30' && F._table30){
+      const txt = await catchSave(() => exportData());
+      log(!!F._csv30 && txt === F._csv30, 'Confronto 30 g: il CSV è quello dei 30 giorni', JSON.stringify(saved.map(s => s.slice(1))));
+      const dv = ['TDEW', 'TAPP', 'VPD'].find(v => has(F, v) && !F._table30.cols[v]);
+      if(dv){
+        drawVar(dv); await sleep(400);
+        log(el('status').textContent.trim() !== '', 'Confronto 30 g su una grandezza calcolata: un messaggio', dv);
+      }
+    }
+    await pickMode('week'); await sleep(200);
+    await open(T, 'TEMP');
+    await pickMode('compare'); await until(() => chartMode === 'compare' && !!chart, 8000);
+    {
+      const now = Date.now;
+      Date.now = () => now.call(Date) + 2 * D;
+      try { renderChart('TEMP'); } finally { Date.now = now; }
+      log(!chart.series.some(s => s.label === 'Oggi'), 'confronto per giorni: «Oggi» solo se il giorno è oggi',
+          JSON.stringify(chart.series.map(s => s.label).slice(-2)));
+    }
+    await pickMode('week'); await sleep(200);
+
+    // Storico
+    await open(T, 'TEMP');
+    await setHistMode(true, 'TEMP'); await until(() => histMode && !!histU, 8000);
+    {
+      await histLoadVar(T, 'TEMP');
+      delete histCache['VEN|79|PREC'];
+      window.fetch = async (u, o) => { if(/79\/PREC\.json/.test(String(u))) await sleep(400); return realFetch(u, o); };
+      histVar = 'PREC'; const p1 = renderHist();
+      await sleep(30);
+      histVar = 'TEMP'; await renderHist();
+      await p1;
+      window.fetch = realFetch;
+      log(histVar === 'TEMP' && histData && histData.k === 'band', 'Storico: resta la variabile scelta per ultima',
+          JSON.stringify([histVar, histData && histData.k]));
+    }
+    {
+      const hv0 = T._hv, x = [0, 1, 2].map(i => Date.UTC(2026, 0, 1 + i) / 1000);
+      histCache['VEN|79|VVENTOMAX'] = { t:Date.now(), h:{ k:'band', u:'m/s', n:3, x, mn:[1, 2, 3], mx:[10, 11, 12], me:[5, 6, 7], hr:[24, 24, 24] } };
+      T._hv = ['VVENTOMAX'];
+      const txt = await catchSave(() => exportHistCSV());
+      T._hv = hv0;
+      delete histCache['VEN|79|VVENTOMAX'];
+      const head = txt.split('\n')[0], row = (txt.split('\n')[1] || '').split(';');
+      log(/VVENTOMAX_max/.test(head) && !/VVENTOMAX_(media|min)/.test(head) && row[1] === '10',
+          'CSV dello Storico: la raffica è il massimo del giorno', head + ' | ' + row.join(';'));
+    }
+    {
+      const n = Math.round((Date.UTC(2026, 11, 1) - Date.UTC(2006, 0, 1)) / 864e5);
+      const fake = { k:'sum', u:'mm', n, x:Array.from({ length:n }, (_, i) => Date.UTC(2006, 0, 1) / 1000 + i * D),
+                     s:new Array(n).fill(1), hr:new Array(n).fill(24) };
+      ['mn', 'mx', 'me', 'd'].forEach(k => { fake[k] = new Array(n).fill(null); });
+      const c0 = histCache['VEN|79|PREC'];
+      histCache['VEN|79|PREC'] = { t:Date.now(), h:fake };
+      histView = 'anni'; histVar = 'PREC'; await renderHist(); await sleep(200);
+      const yk = document.querySelector('.hv-yk'), box = R(el('hvChart'));
+      const out = yk ? [...yk.children].filter(c => R(c).left < box.left - 1 || R(c).right > Math.min(box.right, innerWidth) + 1) : ['manca'];
+      log(!!yk && !out.length, 'Storico, Anni della pioggia, 21 anni: la chiave degli anni sta tutta nel grafico',
+          JSON.stringify(out.slice(0, 3).map(c => c.textContent || c)));
+      const texts = [], fill = CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText = function(t, x, y){ texts.push([String(t), x + this.measureText(t).width, this.canvas.width / this.getTransform().a]); return fill.apply(this, arguments); };
+      let cv = null;
+      try { cv = await hvChartCanvas(fake, 'prova', 'prova'); } finally { CanvasRenderingContext2D.prototype.fillText = fill; }
+      const years = texts.filter(t => /^20\d\d$/.test(t[0]));
+      log(!!cv && years.length >= 21 && years.every(t => t[1] <= t[2]), 'PNG dello Storico, 21 anni: tutti gli anni nella chiave',
+          JSON.stringify([years.length, years.filter(t => t[1] > t[2]).map(t => t[0]).slice(0, 4)]));
+      if(c0) histCache['VEN|79|PREC'] = c0; else delete histCache['VEN|79|PREC'];
+      histView = 'giorni';
+    }
+    exitHist(); await sleep(200);
+
+    // confronti fra stazioni
+    for(const p of [F, PC, V, V2, L, W]) await ensureTable(p);
+    const lastOf = (p, v) => { const t = p._table, c = t.cols[v]; for(let i = t.x.length - 1; i >= 0; i--) if(c[i] && t.x[i] != null) return [t.x[i], c[i]]; return null; };
+    const valAt = (k, x) => chart.data[k][chart.data[0].indexOf(x)];
+    await open(F, 'TEMP');
+    renderCompareSet('TEMP', undefined, [{ props:F, sub:'' }, { props:PC, sub:'' }], 'x');
+    {
+      const ys = chart.data[1], nul = ys.filter(v => v === null).length;
+      log(nul < 0.2 * ys.length, 'Confronto fra reti con orari diversi: la linea di ogni stazione c\'è', nul + '/' + ys.length);
+    }
+    await open(V, 'LIVIDRO');
+    renderCompareSet('LIVIDRO', undefined, [{ props:V, sub:'' }, { props:L, sub:'' }], 'x');
+    {
+      const [x, c] = lastOf(L, 'LIVIDRO');
+      eq('Confronto di livelli in cm e in m: lo zero della Lombardia nella sua unità', valAt(2, x),
+         Math.round((c * 0.01 + L.zero_idro) * 1000) / 1000);
+    }
+    renderCompareSet('LIVIDRO', undefined, [{ props:V, sub:'' }, { props:V2, sub:'' }], 'x');
+    {
+      const [x, c] = lastOf(V, 'LIVIDRO');
+      log(chart._unit === 'm' && valAt(1, x) === Math.round(c * 1000) / 1000,
+          'Confronto di livelli, una stazione senza zero: tutti sul loro zero', JSON.stringify([chart._unit, valAt(1, x), c]));
+    }
+    await open(W, 'VVENTO');
+    renderCompareSet('VVENTO', undefined, [{ props:W, sub:'' }, { props:F, sub:'' }], 'x');
+    {
+      const [x, c] = lastOf(F, 'VVENTO');
+      log(chart._unit === 'm/s' && Math.abs(valAt(2, x) - c / 3.6) < 0.01, 'Confronto del vento: i km/h del Friuli in m/s',
+          JSON.stringify([chart._unit, valAt(2, x), c]));
+    }
+    // Confronto schede: un clic su una stazione mentre si caricano le serie
+    {
+      openTabs = [{ key:tabKeyOf(F), props:F }, { key:tabKeyOf(PC), props:PC }];
+      F._tableAt = 0;
+      window.fetch = async (u, o) => { if(/FVG\/series\//.test(String(u))) await sleep(400); return realFetch(u, o); };
+      const pc = renderCompareView();
+      await sleep(30);
+      await selectStation(T);
+      await pc;
+      window.fetch = realFetch;
+      await sleep(300);
+      log(currentStation === T && !document.body.classList.contains('view-compare') && !(chart && chart._stations),
+          'Confronto schede: una stazione aperta durante il caricamento resta', JSON.stringify([currentStation === T,
+          document.body.classList.contains('view-compare'), !!(chart && chart._stations)]));
+    }
+
+    // rosa dei venti del Friuli (km/h) e barre orarie
+    await open(F, 'TEMP');
+    {
+      const t0 = F._table, end = Math.floor(Date.now() / 1000 / H) * H, n = 30;
+      F._table = { header:['datetime', 'DVENTO', 'VVENTO'], x:Array.from({ length:n }, (_, i) => end - (n - 1 - i) * H),
+                   cols:{ DVENTO:new Array(n).fill(90), VVENTO:new Array(n).fill(18) } };
+      try { updateWindRose(); } finally { F._table = t0; }
+      const r = el('windrose')._rose;
+      log(!!r && Math.abs(r.ss / r.n - 5) < 0.01 && r.grid.reduce((a, g) => a + g[2], 0) === r.n,
+          'rosa dei venti del Friuli: 18 km/h sono 5 m/s', r && JSON.stringify([r.ss / r.n, r.grid.map(g => g.join('')).join(' ')]));
+      updateWindRose();
+    }
+    // letture ogni 30 minuti: barre orarie che cominciano all'ora
+    await open(T, 'TEMP');
+    drawVar('PREC24'); await until(() => currentVar === 'PREC24' && !!chart, 8000);
+    await pickMode('day3'); await until(() => chartMode === 'day3' && !!chart, 8000); await sleep(200);
+    {
+      const ys = chart.data[1], s = chart.series[1], c = T._table.cols.PREC24, mx = chart.scales.x.max;
+      let j = ys.length - 1, last = null;
+      while(j >= 0 && ys[j] == null) j--;
+      T._table.x.forEach((x, i) => { if(x != null && c[i] != null) last = x; });
+      const x = chart.data[0][j];
+      log(j >= 0 && s.barAlign === 1 && mx > x && mx >= Math.min(x + s.barSlot, last),
+          '3 giorni, Pioggia 24 h: l\'ultima barra oraria si vede', JSON.stringify([x, last, mx]));
+    }
+    await pickMode('week'); await sleep(200);
+
+    // mappa
+    {
+      const regs0 = _liveRegions.slice();
+      _geoText.VEN = 'diverso';
+      let go; const gate = new Promise(r => { go = r; });
+      window.fetch = async (u, o) => { if(/VEN\/stations\.geojson/.test(String(u))) await gate; return realFetch(u, o); };
+      const pr = refreshStations();
+      await sleep(50);
+      _liveRegions = _liveRegions.filter(r => r !== 'VEN');
+      allFeatures = allFeatures.filter(f => f.properties._region !== 'VEN');
+      go(); await pr;
+      window.fetch = realFetch;
+      log(!allFeatures.some(f => f.properties._region === 'VEN'), 'regione tolta durante l\'aggiornamento: non torna',
+          allFeatures.filter(f => f.properties._region === 'VEN').length);
+      const p1 = loadRegions(['FVG', 'VEN']), p2 = loadRegions(['VEN']);
+      await Promise.all([p1, p2]); await sleep(200);
+      const regs = [...new Set(allFeatures.map(f => f.properties._region))];
+      const keys = allFeatures.map(f => f.properties._region + '|' + f.properties.scode);
+      log(regs.join() === 'VEN' && new Set(keys).size === keys.length, 'cambio di regione durante il caricamento: vale l\'ultima',
+          JSON.stringify([regs, keys.length - new Set(keys).size]));
+      el('region').value = 'FVG';
+      await loadRegions(REGION_GROUPS.FVG || ['FVG']);
+      setMapVar('PREC'); await until(() => filterVar === 'PREC');
+      await openSlider(); await until(() => snap.on && snap.T.length, 20000);
+      setMapVar('PREC24'); await until(() => !snap.on || snap.var === 'PREC24', 8000); await sleep(300);
+      log(snap.on && snap.var === 'PREC24', 'Cursore aperto: dalla pioggia di oggi a 24 h resta aperto', JSON.stringify([snap.on, snap.var]));
+      closeSlider();
+      el('region').value = 'ALL';
+      await loadRegions(regs0);
+    }
+    eq('errori JS', window.__errs, []);
+    finish();
+  }
+
+  // REVISIONE col radar locale (it_prod): «Ora» col prodotto della temperatura, adattamento con «Stazioni» spento
+  async function suiteRevisioneRadar(){
+    window.__errs = [];
+    try { localStorage.removeItem('radarProd'); } catch(e){}
+    const shown = () => getComputedStyle(el('prodMenu')).display !== 'none';
+    const pick = async key => { if(!shown()){ el('dkProd').click(); await sleep(50); }
+      const b = document.querySelector('#prodMenu [data-key="' + key + '"]'); if(b) b.click(); };
+    await pickVarMenu('RADAR');
+    await until(() => Radar.on && snap.on && el('dkProd'), 20000);
+    await pick('TEMP'); await until(() => Radar.product && Radar.product.key === 'TEMP' && snap.var === 'TEMP', 20000);
+    closeSlider(); await sleep(100);
+    await openSlider(); await until(() => snap.on && !!snap.var, 8000); await sleep(200);
+    eq('«Ora» col radar della temperatura: i puntini della temperatura', snap.var, 'TEMP');
+    el('mcStations').click(); await sleep(200);
+    map.setView([45.05, 7.6], 10);
+    el('region').value = 'FVG';
+    await loadRegions(REGION_GROUPS.FVG || ['FVG']); await sleep(300);
+    const c = map.getCenter();
+    log(c.lat > 45.5 && c.lng > 12.3, '«Stazioni» spento, cambio di regione: la mappa va sulla regione', JSON.stringify(c));
+    eq('errori JS', window.__errs, []);
+    finish();
+  }
+
   const suite = new URLSearchParams(location.search).get('suite') || 'radar';
   ready().then(() => ({ cursor:suiteCursor, radar:suiteRadar, hash:suiteHash, layout:suiteLayout, resilience:suiteResilience, prodotti:suiteProdotti,
             dock:suiteDock, buffer:suiteBuffer, oralegale:suiteOraLegale, search:suiteSearch, hover:suiteHover,
             hoverradar:suiteHoverRadar, stazione:suiteStazione, storico:suiteStorico, schede:suiteSchede,
             pulizia:suitePulizia, clima:suiteClima, rifinitura:suiteRifinitura, nuove:suiteNuove,
-            valori:suiteValori, aggiorna:suiteAggiorna, amatoriali:suiteAmatoriali, aria:suiteAria })[suite]())
+            valori:suiteValori, aggiorna:suiteAggiorna, amatoriali:suiteAmatoriali, aria:suiteAria,
+            revisione:suiteRevisione, revisioneradar:suiteRevisioneRadar })[suite]())
          .catch(e => { log(false, 'eccezione', e && e.stack || e); finish(); });
 })();

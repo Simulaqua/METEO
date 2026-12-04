@@ -193,21 +193,29 @@ const MAP_RUNNING = { PREC:'sum', VVENTOMAX:'max' };
 // Per ogni fotogramma la somma o il massimo delle ore dopo l'ultima mezzanotte civile (esclusa: l'epoch e'
 // l'ora civile letta come UTC); null con meno del 70% delle ore, come le somme dell'export
 function dayRunning(t, arr, agg){
-  return t.map((tk, k) => {
-    const start = tk - tk % 86400;
-    let n = 0, frames = 0, acc = agg === 'sum' ? 0 : -Infinity;
-    for(let j = k; j >= 0 && t[j] > start; j--){
-      frames++;
-      if(arr[j] == null) continue;
-      n++;
-      acc = agg === 'sum' ? acc + arr[j] : Math.max(acc, arr[j]);
+  const out = new Array(t.length);
+  let day = null, n = 0, frames = 0, acc = 0;
+  for(let k = 0; k < t.length; k++){
+    const start = t[k] - t[k] % 86400;
+    if(start !== day || t[k] === start){
+      day = start;
+      n = frames = 0;
+      acc = agg === 'sum' ? 0 : -Infinity;
     }
-    if(!frames)                                  // mezzanotte: zero solo con un valore nelle 3 ore prima
-      return agg === 'sum' && [1, 2, 3].some(d => arr[k - d] != null) ? 0 : null;
+    if(t[k] === start){                          // mezzanotte: zero solo con un valore nelle 3 ore prima
+      out[k] = agg === 'sum' && [1, 2, 3].some(d => arr[k - d] != null) ? 0 : null;
+      continue;
+    }
+    frames++;
+    if(arr[k] != null){
+      n++;
+      acc = agg === 'sum' ? acc + arr[k] : Math.max(acc, arr[k]);
+    }
     // ore attese: i fotogrammi del giorno se la serie lo copre tutto (col cambio d'ora sono 23 o 25)
-    const expected = t[0] <= start ? frames : (tk - start) / 3600;
-    return n < 0.7 * expected ? null : Math.round(acc * 10) / 10;
-  });
+    const expected = t[0] <= start ? frames : (t[k] - start) / 3600;
+    out[k] = n < 0.7 * expected ? null : Math.round(acc * 10) / 10;
+  }
+  return out;
 }
 const snap = { on:false, var:'', unit:'', T:[], data:{}, shift:{}, mul:{}, cov:[], covMax:1,
                k:0, k0:0, kmax:0, playing:false, timer:null, speed:1, vmin:0, vmax:1, token:0 };
@@ -262,7 +270,7 @@ const ICON = {
 
 // Se radar.js non arriva un sostituto inerte tiene in piedi la pagina: la voce Radar dice che non c'e'
 if(typeof Radar === 'undefined') window.Radar = { on:false, state:'nd', index:-1, source:null,
-  init(){}, enable: async () => false, disable(){}, poll(){}, gridPixel: () => null,
+  init(){}, enable: async () => false, disable(){},
   setProduct: () => false, products: () => [], legend: () => ({ steps:[], colors:[] }), product:null };
 
 // ------------------------------------------------------------------------------------------------
@@ -304,7 +312,9 @@ function initMap(){
   markersLayer = L.layerGroup().addTo(map);
   labelsLayer = L.layerGroup().addTo(map);
   let zoomed = false;                       // dopo uno zoom le etichette le ha gia' rifatte renderMarkers
-  map.on('zoomend', () => { if(allFeatures.length){ renderMarkers(); zoomed = true; } });
+  map.on('zoomend', () => {
+    if(allFeatures.length && zoomLook(map.getZoom()) !== _zoomLook){ renderMarkers(); zoomed = true; }
+  });
   map.on('moveend', () => { if(zoomed) zoomed = false; else renderLabels(); });
   // I crediti (obbligatori per licenza) stanno nella plancia, senza il prefisso "Leaflet"
   map.attributionControl.setPrefix(false);
@@ -362,24 +372,27 @@ async function loadRegions(regions){
 
   allFeatures = [];
   _liveRegions = regions;
-  _loadN++;
+  const n = ++_loadN;
   _loading++;
-  try {
-    (await Promise.all(regions.map(fetchRegion))).forEach(fs => allFeatures.push(...fs));
-  } finally { _loading--; }
+  let got;
+  try { got = await Promise.all(regions.map(fetchRegion)); } finally { _loading--; }
+  if(n !== _loadN) return;                          // intanto un'altra scelta: vale quella
+  allFeatures = got.flat();
   selectedKey = '';
   refreshFilters();
   renderMarkers();
   snapSync();
 }
-// unita' e stazioni di una regione; chi chiama mette le stazioni in allFeatures
+// unita' e stazioni di una regione, chieste insieme; chi chiama mette le stazioni in allFeatures
 async function fetchRegion(region){
+  const [ur, sr] = await Promise.allSettled(['units.json', 'stations.geojson']
+    .map(f => fdata(`${region}/${f}`)));
   try {
-    const units = await (await fdata(`${region}/units.json`)).json();
+    const units = await ur.value.json();
     unitsByRegion[region] = Object.fromEntries(Object.entries(units).map(([v, u]) => [v, normUnit(u)]));
   } catch(e){ unitsByRegion[region] = {}; }
   try {
-    const txt = await (await fdata(`${region}/stations.geojson`)).text(), geo = JSON.parse(txt);
+    const txt = await sr.value.text(), geo = JSON.parse(txt);
     _geoText[region] = txt;
     aqDay[region] = geo.ieri || '';
     return (geo.features || []).map(f => placeFeature(f, region));
@@ -411,7 +424,7 @@ async function refreshStations(){
   }));
   if(_loading || n !== _loadN || !got.some(Boolean)) return false;
   got.forEach(g => {
-    if(!g) return;
+    if(!g || !_liveRegions.includes(g[0])) return;             // tolta nel frattempo (amatoriali spenti)
     _geoText[g[0]] = g[2];
     mergeRegion(g[0], g[1]);
   });
@@ -511,12 +524,26 @@ async function setAmateurs(on, save){
   snapSync();
 }
 
+// aspetto dei puntini secondo lo zoom: il raggio e, dallo zoom 11, il valore accanto. Lo zoom ridisegna i
+// puntini solo se l'aspetto cambia.
+const zoomRadius = z => z <= 7 ? 3 : z <= 9 ? 4 : 6, zoomLook = z => zoomRadius(z) + (z >= 11 ? 't' : '');
+let _zoomLook = '', _markN = 0;
 function renderMarkers(){
+  const all = stationsForList();
+  // nuova selezione: prima la vista, anche coi puntini nascosti dal radar (lo zoomend puo' aver gia'
+  // ridisegnato tutto)
+  if(_needFit && !selectedKey && all.length){
+    _needFit = false;
+    const k = _markN;
+    map.invalidateSize();
+    map.fitBounds(all.map(f => [f.properties._lat, f.properties._lon]), { padding:[30,30] });
+    if(_markN !== k) return;
+  }
+  _markN++;
   hideCard();
   markersLayer.clearLayers();
   markerRefs = [];
-  const bounds = [];
-  const all = stationsForList();
+  _zoomLook = zoomLook(map.getZoom());
   const list = (Radar.on && !radarUi.stations) ? [] : all;                    // radar: "Stazioni" spento
   // Colori con UNA regione, o con tutte se la variabile si confronta (comparable). Colora col valore di
   // riferimento (mapValue); in ritardo = grigio.
@@ -552,9 +579,9 @@ function renderMarkers(){
                   : rampAt(rampOf(cmVar), vmax > vmin ? (nv - vmin) / (vmax - vmin) : 0.5));
       stroke = '#33475a';
     }
-    const z = map.getZoom();
-    const rBase = z <= 7 ? 3 : (z <= 9 ? 4 : 6);
-    const look = dotLook(!!cmVar && (nv == null || stale), isSel, cmVar ? 0.9 : 0.75, stroke);
+    const rBase = zoomRadius(map.getZoom());
+    const lk = { empty: !!cmVar && (nv == null || stale), op: cmVar ? 0.9 : 0.75, stroke };
+    const look = dotLook(lk.empty, isSel, lk.op, lk.stroke);
     const m = stationMarker(p, Object.assign({
       radius: isSel ? rBase + 2 : rBase, fillColor: fill,
       bubblingMouseEvents: false              // il tocco apre la stazione, non il popup del radar
@@ -568,16 +595,10 @@ function renderMarkers(){
       if(lastPointer === 'mouse'){ hideCard(); selectStation(p); } else openSheet(p, m);
     });
     m.addTo(markersLayer);
-    markerRefs.push({ m, p, nv: cmVar ? nv : null, fill, late: !!stale, look, sel: isSel });
-    bounds.push([p._lat, p._lon]);
+    markerRefs.push({ m, p, nv: cmVar ? nv : null, fill, late: !!stale, look, lk, sel: isSel });
   });
   labelsVar = cmVar || '';
   renderLabels();
-  if(bounds.length && _needFit && !selectedKey){
-    _needFit = false;
-    map.invalidateSize();
-    map.fitBounds(bounds, { padding:[30,30] });
-  }
   el('stationQ').placeholder = 'Cerca fra ' + all.length + ' stazioni…';
   if(sheetP){                      // foglio aperto: resta; si chiude se la stazione esce dall'elenco
     const r = markerRefs.find(x => x.p === sheetP);
@@ -598,9 +619,23 @@ function repaintSnap(){
       const t = snap.vmax > snap.vmin ? (nv - snap.vmin) / (snap.vmax - snap.vmin) : 0.5;
       fill = radarDotColor(v, nv) || classColor(v, nv, snap.unit) || rampAt(rampOf(v), t);
     }
-    r.look = dotLook(nv == null, r.sel, 0.9, '#33475a');
+    r.lk = { empty: nv == null, op: 0.9, stroke: '#33475a' };
+    r.look = dotLook(r.lk.empty, r.sel, r.lk.op, r.lk.stroke);
     r.m.setStyle(Object.assign({ fillColor: fill }, r.look));
     Object.assign(r, { nv, fill, late: false, under: false });
+  });
+  renderLabels();
+}
+// Aperta o chiusa una stazione cambiano solo il suo puntino e quello di prima
+function markSelected(){
+  const rBase = zoomRadius(map.getZoom());
+  markerRefs.forEach(r => {
+    const sel = r.p._region + '|' + r.p.scode === selectedKey;
+    if(sel === r.sel) return;
+    r.sel = sel;
+    r.look = dotLook(r.lk.empty, sel, r.lk.op, r.lk.stroke);
+    r.m.setRadius(sel ? rBase + 2 : rBase);
+    if(!r.under) r.m.setStyle(r.look);
   });
   renderLabels();
 }
@@ -616,7 +651,7 @@ let showValues = false, labelsLayer = null, labelsVar = '';
 try { showValues = localStorage.getItem('mapValues') === '1'; } catch(e){}
 const LABEL_H = 16, LABEL_GAP = 2, LABEL_PAD = 10;
 const LABEL_DEC = { TEMP:1, PREC:1, VVENTO:1, VVENTOMAX:1, UMID:0, LIVNEVE:0, RADSOL:0, PM10:0, PM25:0, O3:0,
-                    NO2:0, MAREA:0 };
+                    NO2:0, MAREA:0, EAQI:0 };
 // Dove le etichette non stanno tutte vincono le stazioni aggiornate, poi i valori alti (piu' pioggia, piu'
 // vento: piu' conta), la variazione forte dei livelli o, per le altre, i valori lontani dalla mediana
 const LABEL_HIGH = new Set(['PREC','VVENTO','VVENTOMAX','LIVNEVE','RADSOL','PM10','PM25','O3','NO2','EAQI',
@@ -1038,10 +1073,12 @@ function showBar(){
 }
 async function openSlider(){
   if(snap.on){ closeSlider(); return; }
-  if(Radar.on){
+  if(Radar.on){                                   // i puntini del prodotto (pioggia 1-48 h, temperatura)
     radarUi.openedBar = true;
     showBar();
-    await snapOpenFor('PREC1');
+    const v = radarDotsVar();
+    if(v) await snapOpenFor(v);
+    else { setFrame(Radar.index); dockLayout(); }
     return;
   }
   let v = filterVar;
@@ -1074,16 +1111,25 @@ function lastRainVar(){
   return v;
 }
 let mapPrevPage = 'dirette';
+function showPage(pg){
+  currentPage = pg;
+  document.querySelectorAll('#pages .pg').forEach(x => x.classList.toggle('active', x.dataset.page === pg));
+}
+// Il cambio di pagina qui non passa dal suo pulsante, che azzera la scelta e chiuderebbe il Cursore: la
+// variabile nuova lo ricarica
 function setMapVar(v){
-  if(v){
-    if(currentPage !== varCat(v)){
-      if(currentPage !== 'indici') mapPrevPage = currentPage;
-      document.querySelector('#pages .pg[data-page="' + varCat(v) + '"]').click();
-    }
-    if(isRainVar(v)){ try { localStorage.setItem('rainVar', v); } catch(e){} }
-  } else if(currentPage === 'indici' && mapPrevPage !== 'indici'){
-    document.querySelector('#pages .pg[data-page="' + mapPrevPage + '"]').click();
+  if(v && !allFeatures.some(f => (f.properties.variables || []).includes(v))){
+    toast('Nessuna stazione con ' + varLabel(v));
+    return;
   }
+  const back = currentPage === 'indici' && mapPrevPage !== 'indici' ? mapPrevPage : currentPage;
+  const pg = v ? varCat(v) : back;
+  if(pg !== currentPage){
+    if(currentPage !== 'indici') mapPrevPage = currentPage;
+    showPage(pg);
+    buildVarFilter();
+  }
+  if(isRainVar(v)){ try { localStorage.setItem('rainVar', v); } catch(e){} }
   const sel = el('varFilter');
   if(!v || [...sel.options].some(o => o.value === v)){
     sel.value = v;
@@ -1433,17 +1479,17 @@ function aqDayValue(reg, v, vals, hours){
 }
 function seriesDays(p, v, today){
   const t = p._table, ys = t && t.cols[v], reg = p._region;
-  const days = Array.from({ length:7 }, () => ({ vals:[], hours:new Set() }));
-  if(ys) t.x.forEach((x, i) => {
-    if(x == null || ys[i] == null) return;
-    const s = x + HOUR - (reg === 'AQ_ER' ? 60 : 0), k = Math.floor(s / DAY_S) - today + 7;
-    if(k < 0 || k > 6) return;
-    days[k].vals.push(ys[i]);
-    days[k].hours.add(Math.floor(s / HOUR));
+  const days = Array.from({ length:7 }, (_, k) => today - 7 + k);
+  if(!ys) return days.map(() => null);
+  if(/^AQ_/.test(reg) && (AQ_MAX.has(v) || AQ_MEAN.has(v))){        // come la striscia della scheda
+    const m = aqCells(p, v, true);
+    return days.map(d => m.has(d) ? m.get(d) : null);
+  }
+  const er = reg === 'AQ_ER' ? 60 : 0, last = new Map();
+  t.x.forEach((x, i) => {
+    if(x != null && ys[i] != null) last.set(Math.floor((x + HOUR - er) / DAY_S), ys[i]);
   });
-  const aq = /^AQ_/.test(reg) && (AQ_MAX.has(v) || AQ_MEAN.has(v));
-  return days.map(({ vals, hours }) =>
-    !vals.length ? null : aq ? aqDayValue(reg, v, vals, hours) : vals[vals.length - 1]);
+  return days.map(d => last.has(d) ? last.get(d) : null);
 }
 // in un andamento di 7 giorni entrano solo le grandezze del giorno: aria, indici giornalieri, falde
 const dailyVar = (p, v) => (/^AQ_/.test(p._region) && (AQ_MAX.has(v) || AQ_MEAN.has(v))) || DAILY_CARD.has(v);

@@ -28,12 +28,14 @@ function updateWindRose(){
   let lo = Infinity, hi = tableEnd(t, ['DVENTO', 'VVENTO']);
   t.x.forEach(x => { if(x != null && x < lo) lo = x; });
   const from = (hi == null || isCompareMode()) ? -Infinity : modeStart(chartMode, lo, hi);
-  // conteggi per (16 settori x classe di velocita'), piu' somme vettoriale e scalare
+  // conteggi per (16 settori x classe di velocita'), piu' somme vettoriale e scalare; classi in m/s (il Friuli
+  // da' i km/h)
   const grid = Array.from({length:16}, () => new Array(_WR_CLASSES.length).fill(0));
+  const k = varUnit('VVENTO', currentStation) === 'km/h' ? 1 / 3.6 : 1;
   let n = 0, calm = 0, su = 0, sv = 0, ss = 0;
   for(let i=0;i<dirs.length;i++){
-    const d = dirs[i], s = sps[i];
-    if(d == null || s == null || isNaN(d) || isNaN(s) || t.x[i] < from) continue;
+    const d = dirs[i], s = sps[i] * k;
+    if(d == null || sps[i] == null || isNaN(d) || isNaN(s) || t.x[i] < from) continue;
     n++;
     ss += s;
     const rad = d * Math.PI / 180;
@@ -156,16 +158,14 @@ function renderCompareSet(label, unit, list, why){
   setStatus('');
   const shown = tabs.map(t => t.props);              // possono essere di reti diverse: si citano tutte
   el('source').innerHTML = sourceNote(shown);
-  // unita' miste (livelli in cm e in m): tutto in m, con lo zero idrometrico dove c'e'
-  const normOf = t => {
-    const off = varOffset(label, t.props);
-    const um = (unitsByRegion[t.props._region] || {})[label];
-    const sc = off ? varScale(label, t.props) : (um === 'cm' ? 0.01 : 1);
-    return { off: off || 0, sc };
-  };
-  const anyCm = tabs.some(t => (unitsByRegion[t.props._region] || {})[label] === 'cm');
-  const anyOff = tabs.some(t => varOffset(label, t.props));
-  const uLab = anyOff ? 'm s.m.m.' : (anyCm ? 'm' : unit);
+  // reti con unita' diverse: i livelli in cm sempre in m, vento e radiazione del Friuli (km/h, kJ/m²) in m/s
+  // e W/m² se accanto ad altre reti; lo zero idrometrico solo se ce l'hanno tutte (se no ognuna sul suo)
+  const umOf = t => (unitsByRegion[t.props._region] || {})[label];
+  const mixed = new Set(tabs.map(umOf)).size > 1, allOff = tabs.every(t => varOffset(label, t.props));
+  const convOf = t => { const c = UNIT_TO[umOf(t)]; return c && (mixed || umOf(t) === 'cm') ? c : null; };
+  const normOf = t => ({ off: allOff ? varOffset(label, t.props) : 0, sc: (convOf(t) || [, 1])[1] });
+  const conv = tabs.map(convOf).find(Boolean);
+  const uLab = allOff ? 'm s.m.m.' : conv ? conv[0] : unit;
   const COLS = ['#2b6cb0','#e53e3e','#2f9e44','#f59f00','#7048e8','#0ca678','#d6336c','#845ef7'];
   const rain = isRainVar(label), dir = isDirVar(label), specs = [];
   if(rain){                    // pioggia: una fascia per stazione con la stessa scala, i nomi sopra le fasce
@@ -181,32 +181,25 @@ function renderCompareSet(label, unit, list, why){
     stackObj.stations = shown;
     return;
   }
-  const xset = new Set();
-  tabs.forEach(t => {
-    const tb = t.props._table, c = tb.cols[label] || [];
-    for(let i=0;i<tb.x.length;i++) if(tb.x[i] != null && c[i] != null) xset.add(tb.x[i]);
+  // ogni stazione con i suoi orari (uPlot.join): una rete ogni 30 min accanto a una ogni 10 resta una linea
+  const ser = tabs.map(t => {
+    const tb = t.props._table, n = normOf(t);
+    return [tb.x, (tb.cols[label] || []).map(y => y == null ? null : round3(y * n.sc + n.off))];
   });
-  let xs = [...xset].sort((a,b) => a-b);
-  if(chartMode !== 'week' && xs.length){
-    const from = modeStart(chartMode, xs[0], xs[xs.length - 1]);
-    xs = xs.filter(x => x >= from);
-  }
-  const idx = new Map(xs.map((v,i) => [v,i]));
-  const data = [xs];
-  tabs.forEach((t, k) => {
-    const tb = t.props._table, c = tb.cols[label] || [], n = normOf(t);
-    const arr = new Array(xs.length).fill(null);
-    for(let i=0;i<tb.x.length;i++){
-      if(tb.x[i] == null || c[i] == null || !idx.has(tb.x[i])) continue;
-      arr[idx.get(tb.x[i])] = Math.round((c[i] * n.sc + n.off) * 1000) / 1000;
-    }
-    specs.push({
-      label: prettyName(t.props.name || t.props.scode), color: COLS[k % COLS.length],
-      kind: dir ? 'dots' : 'line', ptSize: 4
-    });
-    data.push(arr);
-  });
-  const full = xs.length ? [xs[0], xs[xs.length - 1]] : null;
+  let lo = Infinity, hi = -Infinity;
+  ser.forEach(([xs, ys]) => xs.forEach((x, i) => {
+    if(x != null && ys[i] != null){ lo = Math.min(lo, x); hi = Math.max(hi, x); }
+  }));
+  const from = chartMode !== 'week' && lo <= hi ? modeStart(chartMode, lo, hi) : -Infinity;
+  const data = uPlot.join(ser.map(([xs, ys]) => {
+    const p = lineSeries(xs, ys, from, Infinity);
+    return [p.x, p.y];
+  }));
+  tabs.forEach((t, k) => specs.push({
+    label: prettyName(t.props.name || t.props.scode), color: COLS[k % COLS.length],
+    kind: dir ? 'dots' : 'line', ptSize: 4
+  }));
+  const xs = data[0], full = xs.length ? [xs[0], xs[xs.length - 1]] : null;
   const opts = (hi, W, H) => {
     const fnt = { font: cssFont(hi ? 20 : 12) }, grid = hi ? '#e3e9f0' : GRID(), ax = hi ? '#33475a' : AXTX();
     const yAx = Object.assign({
@@ -223,7 +216,7 @@ function renderCompareSet(label, unit, list, why){
         },
         y: yScaleFor(label)
       },
-      series: [{ value: (u, ts) => ts==null ? '--' : fmtFull(ts) }].concat(specs.map(d => mkSeries(d, hi))),
+      series: [{}].concat(specs.map(d => mkSeries(d, hi))),
       axes: timeAxes(hi, ax, true).concat(dir ? dirAxis(yAx) : yAx),
       padding: [hi ? 44 : 24, null, null, null],
       cursor: hi ? { show:false }
@@ -306,9 +299,10 @@ function tickTexts(u, splits, axis, space, incr){
   return splits.map(v => (Math.abs(v) < 1e-9 ? 0 : v).toFixed(d));
 }
 const unitTxt = un => un ? ' ' + escHtml(un) : '';
-// Confronto per giorni: oggi e il giorno col punto piu' vicino al puntatore (trenta valori non si leggono)
+// Confronto per giorni: l'ultimo giorno e quello col punto piu' vicino al puntatore (trenta valori non si
+// leggono)
 function dayPair(u, at){
-  const today = u.series.findIndex(s => s.label === 'Oggi');
+  const today = u.series.length - 1;
   let best = -1, dist = Infinity;
   for(let i = 1; i < u.series.length; i++){
     const j = at(i), v = j != null ? u.data[i][j] : null;
@@ -368,11 +362,6 @@ function cursorLabels(u){
   box.hidden = false;
 }
 
-function fmtFull(ts){
-  const d = new Date(civT(ts)*1000);
-  return pad(d.getUTCDate())+'/'+pad(d.getUTCMonth()+1)+'/'+d.getUTCFullYear()+' ' +
-         pad(d.getUTCHours())+':'+pad(d.getUTCMinutes());
-}
 // Modo "Confronto": x = secondi da mezzanotte, trattati come epoch 1970 (ora del giorno)
 function fmtTod(sec){
   const d = new Date(sec*1000);
@@ -536,6 +525,8 @@ function varScale(v, st, units){
   units = units || currentUnits;
   return (varOffset(v, st) && units[v] === 'cm') ? 0.01 : 1;
 }
+// unita' comune dei confronti fra reti: [unita', fattore]
+const UNIT_TO = { cm:['m', 0.01], 'km/h':['m/s', 1 / 3.6], 'kJ/m²':['W/m²', 1 / 3.6] };
 function varUnit(v, st, units){
   units = units || currentUnits;
   if(v === SNOWNEW) v = 'LIVNEVE';
@@ -544,7 +535,7 @@ function varUnit(v, st, units){
 function applyOff(arr, off, scale){
   if(!off) return arr;
   scale = scale || 1;
-  return arr.map(y => y == null ? null : Math.round((y * scale + off) * 1000) / 1000);
+  return arr.map(y => y == null ? null : round3(y * scale + off));
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -568,7 +559,7 @@ function modeStart(mode, lo, hi){
 }
 // 24 h e MN: letture originali; 7 e 3 giorni: barre orarie
 const rawMode = mode => mode === 'day' || mode === 'mn';
-const round2 = v => Math.round(v * 100) / 100;
+const round2 = v => Math.round(v * 100) / 100, round3 = v => Math.round(v * 1000) / 1000;
 const CUMC = () => document.body.classList.contains('dark') ? '#90cdf4' : '#1a365d';
 
 function withAlpha(c, a){
@@ -1289,8 +1280,13 @@ function renderChart(label){
   if(label === WBIL) return renderBilancio();
   const cv = label === WARROW ? 'VVENTO' : label, unit = varUnit(cv, currentStation);   // Vento: la velocita'
   if(chartMode === 'compare' || chartMode === 'compare30'){
-    const t = (chartMode === 'compare30') ? currentStation._table30 : currentStation._table;
-    if(t) renderCompare(t, cv, unit);
+    const st = currentStation, d30 = chartMode === 'compare30', t = d30 ? st._table30 : st._table;
+    if(t){
+      if(d30 && !t.cols[cv]) setStatus('Nessun dato a 30 giorni.');      // le grandezze calcolate non ci sono
+      renderCompare(t, cv, unit);
+    } else if(d30) ensureTable30().then(ok => {             // un'altra stazione: i 30 giorni ancora da caricare
+      if(ok && currentStation === st && chartMode === 'compare30') renderChart(label);
+    });
     return;
   }
   if(chartMode === 'tabs'){ renderCompareTabs(cv, unit); return; }
@@ -1359,7 +1355,7 @@ async function renderBilancio(){
     return {
       width:W, height:H, tzDate:TZ_CIV, legend:{ show:false },
       scales:{ x:{ time:true }, y:{ range:(u, mn, mx) => [0, Math.max(1, mx * 1.08)] } },
-      series:[{ value:(u, ts) => ts == null ? '--' : fmtFull(ts) },
+      series:[{},
               mkSeries({ label:'Pioggia', color:cP }, hi),
               mkSeries({ label:'Evapotraspirazione', color:cE }, hi)],
       axes:[dateAxis(hi, ax), Object.assign({
@@ -1491,6 +1487,13 @@ function mainModel(st, vars, mode){
   // l'ultima barra del radar per intero, anche oltre l'ultima lettura della stazione
   if(radar && win)
     win[1] = Math.max(win[1], radar.x[radar.x.length - 1] + (radar.align === 1 ? radar.slot : 0));
+  // le barre orarie cominciano all'ora (l'ultima arriva all'ultima lettura), quelle delle letture finiscono
+  // alla lettura (la prima comincia un passo prima)
+  if(win) ss.forEach(s => {
+    if(!s.rs || !s.rs.x.length) return;
+    if(s.rs.hourly) win[1] = Math.max(win[1], to);
+    else if(s.rs.align === -1) win[0] = Math.min(win[0], s.rs.x[0] - s.rs.slot);
+  });
   const iCum = cum ? ss.length + 1 : null, iHalf = radar ? ss.length + (cum ? 2 : 1) : null;
   // su tutta la serie: un evento cominciato prima della finestra conta per intero
   const events = (s1 && s1.src === 'PREC') ? rainEvents(t.x, s1.ys, s1.rs.step || HOUR) : null;
@@ -1526,7 +1529,7 @@ function mainOpts(m, o){
   const grid = hi ? '#e3e9f0' : GRID(), ax = hi ? '#33475a' : AXTX(), CC = hi ? '#1a365d' : CUMC();
   const col = (v, text) => varColor(v, text, hi);
   const groups = mainAxes(m), many = groups.length > 1;
-  const series = [{ value: (u, ts) => ts == null ? '--' : fmtFull(ts) }];
+  const series = [{}];
   m.ss.forEach(s => {
     const c = col(s.v), w = s.v === WARROW;
     series.push(mkSeries({
@@ -1646,7 +1649,8 @@ function renderCompare(t, label, unit){
     renderLegend(chart);
     return;
   }
-  const today = days[days.length-1];
+  // l'ultimo giorno in evidenza; «Oggi» solo se lo e' davvero (una stazione ferma ha l'ultimo giorno indietro)
+  const today = days[days.length-1], isNow = today === Math.floor(civT(Date.now() / 1000) / DAY_S);
   const nGrey = days.length - 1;
   const todSet = new Set();
   days.forEach(d => byDay.get(d).forEach((v,tod) => todSet.add(tod)));
@@ -1663,7 +1667,7 @@ function renderCompare(t, label, unit){
     }
     // spanGaps: la serie di oggi (a griglia piu' rada) resta una linea continua e visibile
     specs.push({
-      label: isToday ? 'Oggi' : dayLabel(day), color, isToday, spanGaps: true,
+      label: isToday && isNow ? 'Oggi' : dayLabel(day), color, isToday, spanGaps: true,
       kind: dir ? 'dots' : 'line'
     });
     data.push(X.map(tod => m.has(tod) ? m.get(tod) : null));
@@ -1683,7 +1687,7 @@ function renderCompare(t, label, unit){
                 : { time:true },
         y: yScaleFor(label)
       },
-      series: [{ value: (u, ts) => ts==null ? '--' : hhmm(ts) }].concat(specs.map(d =>
+      series: [{}].concat(specs.map(d =>
         mkSeries(Object.assign({}, d, { width: d.isToday ? (hi ? 3 : 2.5) : (hi ? 1.5 : 1.2) }), hi))),
       axes: [
         Object.assign({ grid:{ stroke: grid }, values: (u, ticks) => ticks.map(fmtTod) },
@@ -1747,7 +1751,7 @@ function stackPanelOpts(p, o){
   const grid = hi ? '#e3e9f0' : GRID(), ax = hi ? '#33475a' : AXTX(), CC = hi ? '#1a365d' : CUMC();
   const color = p.color || varColor(p.v, false, hi);
   const series = [
-    { value:(u, ts) => ts == null ? '--' : fmtFull(ts) },
+    {},
     mkSeries({
       label: p.label, color: p.wind ? withAlpha(color, 0.45) : color, kind: p.kind, solid: p.solid,
       align: p.rs && p.rs.align, slot: p.rs && p.rs.slot,
