@@ -111,6 +111,14 @@ class AggregatesTest(HistoryBase):
         self.assertEqual(r['TEMP'], [0.0, 0.0, 0.0, 1])
         self.assertEqual(r['UMID'], [55.0, 55.0, 55.0, 1])
 
+    def test_cloudiness_zero_is_missing(self):
+        # OSMER scrive 0 quando la nuvolosita' manca: la scala va da 1 (sereno) a 5 (coperto)
+        write_day(self.parse('FVG'), 'CLOUDINESS', '20200101',
+                  {'A': (ts_list('20200101', [0, 1, 2, 3]), ['0', '0', '3', '5'])}, 'VALORE')
+        self.run_region('FVG')
+        c = self.v2('FVG', 'A', 'CLOUDINESS')
+        self.assertEqual((c['n'], c['x'], c['m'], c['h']), ([3.0], [5.0], [4.0], [2]))
+
     def test_station_day_without_data_is_null(self):
         p = self.parse('LOM')
         write_day(p, 'PREC', '20200101', {'A': (ts_list('20200101', [0]), [1.0])}, 'VALORE')

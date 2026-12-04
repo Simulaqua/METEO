@@ -48,6 +48,13 @@ class TestPlausibilita(unittest.TestCase):
         self.assertEqual(quality.drop_zero_glitches(per_var), 2)
         self.assertEqual(per_var, {'UMID': {'3': 40}, 'TEMP': {'2': 5.0, '3': 0.0}})
 
+    def test_nuvolosita_zero_non_disponibile(self):
+        # scala OSMER e degli aeroporti: da 1 sereno a 5 coperto, 0 = dato che manca. PREC_TYPE 0 e' vero
+        ok = quality.checker('CLOUDINESS')
+        self.assertEqual([ok(v) for v in ('0', 0, 0.0, '1', 3, '5')], [False, False, False, True, True, True])
+        self.assertFalse(quality.valid('CLOUDINESS', '0'))
+        self.assertTrue(quality.valid('PREC_TYPE', 0))
+
     def test_marea_fuori_dal_mare(self):
         # la foce del Tagliamento salta fra -2.8 e +11.7 m in dieci minuti; l'acqua alta del 1966 fu 1.94 m
         ok = quality.checker('MAREA')
