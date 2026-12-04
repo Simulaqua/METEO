@@ -21,6 +21,7 @@ import json
 import math
 import os
 import sys
+import time
 
 import comune
 import derive
@@ -71,6 +72,9 @@ LEVEL_WINDOWS = {'LIVIDRO': (3, datetime.timedelta(minutes=30)),
 # APPA Trento solo il mattino dopo). Media per le polveri, massimo orario per ozono e NO2.
 AQ_DAILY_MEAN = ('PM10', 'PM25')
 AQ_DAILY_MAX = ('O3', 'NO2')
+# Un .tmp piu' vecchio di cosi' e' di un export interrotto (ucciso, riavvio delle 05:50): quello di un export
+# in corso si rinomina dopo pochi secondi
+STALE_TMP_SECONDS = 3600
 
 
 def main():
@@ -193,6 +197,7 @@ def export_region(region, parse_dir, out_dir, days, coords, series_subdir, serie
         add_et0(data, meta, region, units)
     drop_partial_day(data, cutoff)
 
+    drop_stale_tmp(out_dir)
     series_dir = os.path.join(out_dir, series_subdir)
     os.makedirs(series_dir, exist_ok=True)
     write_series(data, series_dir)
@@ -396,6 +401,19 @@ def drop_partial_day(data, cutoff):
                 del series[stamp]
                 if not series:
                     del per_var[name]
+
+
+def drop_stale_tmp(folder):
+    """Via i .tmp lasciati in folder e sotto da un export interrotto; quelli di un export in corso restano."""
+    limit = time.time() - STALE_TMP_SECONDS
+    for root, _, names in os.walk(folder):
+        for name in names:
+            path = os.path.join(root, name)
+            try:
+                if name.endswith('.tmp') and os.path.getmtime(path) < limit:
+                    os.remove(path)
+            except OSError:                     # tolto intanto da un altro export
+                pass
 
 
 def write_series(data, series_dir):
