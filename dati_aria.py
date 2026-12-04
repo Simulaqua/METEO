@@ -45,9 +45,9 @@ LOM_REGISTRY_TTL_H = 24
 LOM_REGISTRY_FIELDS = ('idsensore', 'nometiposensore', 'idstazione', 'nomestazione', 'lat', 'lng',
                        'unitamisura')
 # giorni di letture chiesti, dall'ultimo con dati indietro (una chiamata per giorno, ~750 KB): il giro che
-# riscarica l'anagrafica, uno al giorno, prende anche le letture arrivate in ritardo
+# riscarica l'anagrafica, uno ogni ~25 ore, prende anche le letture pubblicate fino a 3 giorni dopo
 LOM_DAYS = 2
-LOM_DAYS_FULL = 4
+LOM_DAYS_FULL = 5
 
 # BZ: i valori vengono da dati.retecivica.bz.it, ma l'endpoint delle stazioni dà coordinate 0,0: si prendono
 # dall'Open Data Hub Sudtirol (sorigin APPABZ), unendo per scode.

@@ -492,12 +492,12 @@ class TestLettureNuove(unittest.TestCase):
 
 LOM_SENSOR = {'idsensore': '1', 'nometiposensore': 'Biossido di Azoto', 'idstazione': '7',
               'nomestazione': 'Milano', 'lat': '45.46', 'lng': '9.19', 'unitamisura': 'µg/m³'}
-LOM_FULL = ['anagrafica', 'ultimo', '2026-11-04', '2026-11-03', '2026-11-02', '2026-11-01']
+LOM_FULL = ['anagrafica', 'ultimo', '2026-11-04', '2026-11-03', '2026-11-02', '2026-11-01', '2026-10-31']
 LOM_SHORT = ['ultimo', '2026-11-04', '2026-11-03']
 
 
 class TestAriaLombardia(unittest.TestCase):
-    """L'anagrafica dei sensori si riscarica una volta al giorno e solo quel giro chiede quattro giorni di
+    """L'anagrafica dei sensori si riscarica una volta al giorno e solo quel giro chiede cinque giorni di
     letture; gli altri chiedono l'ultimo giorno con dati e quello prima."""
 
     def run_lom(self, aria, fail=False):
@@ -536,6 +536,37 @@ class TestAriaLombardia(unittest.TestCase):
             day_ago = time.time() - 25 * 3600
             os.utime(aria.LOM_REGISTRY_JSON, (day_ago, day_ago))
             self.assertEqual(self.run_lom(aria), LOM_FULL)
+
+    def test_valore_in_ritardo(self):
+        # il PM10 del 1° novembre esce il 4 alle 10, dopo il giro completo delle 09:12: lo prende il giro
+        # completo del giorno dopo
+        aria = load_file('dati_aria.py')
+        sensor = dict(LOM_SENSOR, nometiposensore='PM10 (SM2005)')
+
+        def get_json(url, params=None, **kwargs):
+            now = datetime.datetime.fromtimestamp(time.time())         # l'ora del giro: time.time è finto
+            if url == aria.LOM_ANAGRAFICA:
+                return [sensor]
+            if '$select' in params:
+                return [{'data': (now - datetime.timedelta(hours=1)).strftime('%Y-%m-%dT%H:00:00.000')}]
+            day = params['$where'][9:19]
+            if day == '2026-11-01' and now >= datetime.datetime(2026, 11, 4, 10, 0):
+                return [{'idsensore': '1', 'data': day + 'T00:00:00.000', 'valore': '40', 'stato': 'VA'}]
+            return []
+
+        found = []
+        with tempfile.TemporaryDirectory() as folder, \
+                mock.patch.object(comune, 'get_json', side_effect=get_json):
+            aria.LOM_REGISTRY_JSON = os.path.join(folder, 'anagrafica.json')
+            for hour in range(27):                                      # un giro all'ora fino al giorno dopo
+                now = datetime.datetime(2026, 11, 4, 9, 12) + datetime.timedelta(hours=hour)
+                epoch = time.mktime(now.timetuple())
+                with mock.patch.object(aria.time, 'time', return_value=epoch):
+                    _, readings, _ = aria.download_lom()
+                if os.path.getmtime(aria.LOM_REGISTRY_JSON) > epoch:     # copia appena salvata: ora del giro
+                    os.utime(aria.LOM_REGISTRY_JSON, (epoch, epoch))
+                found += readings.get('PM10', {}).get('7', [])
+        self.assertEqual(found, [('202611010000', 40.0)])
 
 
 class TestComune(unittest.TestCase):
