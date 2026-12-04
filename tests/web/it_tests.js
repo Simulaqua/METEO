@@ -1750,7 +1750,7 @@
     const r1 = x => Math.round(x * 10) / 10, f1 = x => r1(x).toFixed(1);
     const d0 = Date.UTC(+raw.d0.slice(0, 4), +raw.d0.slice(4, 6) - 1, +raw.d0.slice(6, 8)), nraw = raw.p.length;
     const dayOf = i => new Date(d0 + 86400000 * i);
-    const doyOf = d => Math.round((d - Date.UTC(d.getUTCFullYear(), 0, 1)) / 86400000);
+    const doyOf = d => Math.round((Date.UTC(2024, d.getUTCMonth(), d.getUTCDate()) - Date.UTC(2024, 0, 1)) / 86400000);
     const expMonths = isP => {                                       // anno-mese -> { y, m, val, full, span, have, dim, mn, mx }
       const val = isP ? raw.p : raw.tm, hrs = isP ? raw.hp : raw.ht, out = {};
       const i0 = val.findIndex(x => x != null);
@@ -2044,14 +2044,14 @@
     {                                                                // cumulata: a fine 2025 il totale dell'anno; al passaggio la cumulata di ogni anno
       const yrs = [...new Set(Object.values(EP).map(c => c.y))], k = yrs.indexOf(2025) + 1;
       const tot = r1(raw.p.reduce((a, x, i) => a + (dayOf(i).getUTCFullYear() === 2025 && x != null ? x : 0), 0));
-      eq('Pioggia/Anni: cumulata del 2025 al 31/12', [histU.data[k][364], histU.series[k].label], [tot, '2025']);
+      eq('Pioggia/Anni: cumulata del 2025 al 31/12', [histU.data[k][365], histU.series[k].label], [tot, '2025']);
       let ax = null; try { ax = [histU.axes[1].values(histU, [0, 500, 1000, 1500], 1, 50, 500),
                                  histU.axes[1].values(histU, [-0.5, 0, 0.5, 1], 1, 50, 0.5)]; } catch(e){ ax = String(e); }
       eq('Pioggia/Anni: asse col punto, senza migliaia, gli stessi decimali su ogni tacca', ax,
          [['0', '500', '1000', '1500'], ['-0.5', '0.0', '0.5', '1.0']]);
       okYears('Pioggia/Anni', true);
       noKey('Pioggia/Anni');
-      const t = await tipAt(300, null), i = histU.cursor.idx, lab = new Date(Date.UTC(2023, 0, 1 + i));
+      const t = await tipAt(300, null), i = histU.cursor.idx, lab = new Date(Date.UTC(2024, 0, 1 + i));
       const cum = y => { let run = 0, first = -1, lastd = -1;                 // come il grafico: cumulata dal 1 gennaio, null fuori dai dati dell'anno
         raw.p.forEach((x, j) => { const d = dayOf(j); if(x == null || d.getUTCFullYear() !== y) return; const doy = doyOf(d);
           if(first < 0) first = doy; lastd = doy; if(doy <= i) run += x; });
@@ -2956,6 +2956,7 @@
       log(!!chart._labs && /\d\d:\d\d/.test(chart._labs.querySelector('.cl-t') ? chart._labs.querySelector('.cl-t').textContent : ''),
           tag + ': al cursore l\'ora', chart._labs ? chart._labs.innerHTML.slice(0, 80) : 'niente');
       eq(tag + ': accanto al grafico nessun elenco', el('chartlegend').textContent.trim(), '');
+      eq(tag + ': scritte degli assi nel colore del tema', chart.axes.map((a, i) => a.stroke(chart, i)), [AXTX(), AXTX()]);
     }
     await pickMode('week'); await sleep(300);
     pickMode('tabs'); await sleep(800);

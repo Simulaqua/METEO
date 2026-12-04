@@ -414,7 +414,7 @@ function hvSumYearsView(h, v){
     const d = new Date(h.x[i] * 1000), y = d.getUTCFullYear();
     const Y = yrs[y] || (yrs[y] = { y, arr:new Array(366).fill(null), run:0, have:0, first:-1, last:-1 });
     // giorno nel calendario bisestile: il 1° marzo nello stesso punto in ogni anno
-    const doy = Math.round((Date.UTC(2024, d.getUTCMonth(), d.getUTCDate()) - Date.UTC(2024, 0, 1)) / 86400000);
+    const doy = Math.round((Date.UTC(2024, d.getUTCMonth(), d.getUTCDate()) - Date.UTC(2024, 0, 1)) / 864e5);
     if(s[i] == null) continue;
     if(Y.first < 0) Y.first = doy;
     Y.last = doy;
@@ -665,11 +665,14 @@ function hvDecorate(u, r){
       k.appendChild(s);
     });
     u.over.parentNode.appendChild(k);
-    if(k.offsetHeight > 20){                        // non stanno in una riga: sopra il grafico, che si accorcia
+    // uPlot allarga il grafico al giro dopo: solo allora si vede se gli anni stanno in una riga; se no vanno
+    // sopra il grafico, che si accorcia
+    queueMicrotask(() => {
+      if(k.offsetHeight <= 20) return;
       k.classList.add('rows');
       u.root.before(k);
       u.setSize({ width:u.width, height:histHeight() });
-    }
+    });
   }
   u._read = r.read;
   u._tip = document.createElement('div');
@@ -1118,7 +1121,7 @@ async function renderHist(){
   const hv = await histVarsReady(st);
   if(!hv.includes(histVar) && hv.length) histVar = hv.includes(currentVar) ? currentVar : hv[0];
   const v = histVar, h = hv.length ? await histLoadVar(st, v) : null;
-  if(st !== currentStation || !histMode || v !== histVar) return;      // intanto un'altra stazione o variabile
+  if(st !== currentStation || !histMode || v !== histVar) return;  // intanto un'altra stazione o variabile
   if(histU){ histU.destroy(); histU = null; }
   el('hvChart').innerHTML = '';
   el('hvTable').innerHTML = '';

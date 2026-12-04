@@ -28,8 +28,8 @@ function updateWindRose(){
   let lo = Infinity, hi = tableEnd(t, ['DVENTO', 'VVENTO']);
   t.x.forEach(x => { if(x != null && x < lo) lo = x; });
   const from = (hi == null || isCompareMode()) ? -Infinity : modeStart(chartMode, lo, hi);
-  // conteggi per (16 settori x classe di velocita'), piu' somme vettoriale e scalare; classi in m/s (il Friuli
-  // da' i km/h)
+  // conteggi per (16 settori x classe di velocita'), piu' somme vettoriale e scalare; classi in m/s
+  // (il Friuli da' i km/h)
   const grid = Array.from({length:16}, () => new Array(_WR_CLASSES.length).fill(0));
   const k = varUnit('VVENTO', currentStation) === 'km/h' ? 1 / 3.6 : 1;
   let n = 0, calm = 0, su = 0, sv = 0, ss = 0;
@@ -1289,7 +1289,7 @@ function renderChart(label){
     if(t){
       if(d30 && !t.cols[cv]) setStatus('Nessun dato a 30 giorni.');      // le grandezze calcolate non ci sono
       renderCompare(t, cv, unit);
-    } else if(d30) ensureTable30().then(ok => {             // un'altra stazione: i 30 giorni ancora da caricare
+    } else if(d30) ensureTable30().then(ok => {      // un'altra stazione: i 30 giorni ancora da caricare
       if(ok && currentStation === st && chartMode === 'compare30') renderChart(label);
     });
     return;
@@ -1490,11 +1490,11 @@ function mainModel(st, vars, mode){
   if(radar && win)
     win[1] = Math.max(win[1], radar.x[radar.x.length - 1] + (radar.align === 1 ? radar.slot : 0));
   // le barre orarie cominciano all'ora (l'ultima arriva all'ultima lettura), quelle delle letture finiscono
-  // alla lettura (la prima comincia un passo prima)
+  // alla lettura (la prima comincia un passo prima, ma «Oggi» comincia sempre a mezzanotte)
   if(win) ss.forEach(s => {
     if(!s.rs || !s.rs.x.length) return;
     if(s.rs.hourly) win[1] = Math.max(win[1], to);
-    else if(s.rs.align === -1) win[0] = Math.min(win[0], s.rs.x[0] - s.rs.slot);
+    else if(s.rs.align === -1 && mode !== 'mn') win[0] = Math.min(win[0], s.rs.x[0] - s.rs.slot);
   });
   const iCum = cum ? ss.length + 1 : null, iHalf = radar ? ss.length + (cum ? 2 : 1) : null;
   // su tutta la serie: un evento cominciato prima della finestra conta per intero
@@ -1649,7 +1649,7 @@ function renderCompare(t, label, unit){
     renderLegend(chart);
     return;
   }
-  // l'ultimo giorno in evidenza; «Oggi» solo se lo e' davvero (una stazione ferma ha l'ultimo giorno indietro)
+  // l'ultimo giorno in evidenza; «Oggi» solo se lo e' davvero (una stazione ferma resta indietro)
   const today = days[days.length-1], isNow = today === Math.floor(civT(Date.now() / 1000) / DAY_S);
   const nGrey = days.length - 1;
   const todSet = new Set();
@@ -1676,9 +1676,9 @@ function renderCompare(t, label, unit){
   const opts = hi => {
     const { fnt, grid, ax } = plotLook(hi);
     const yAx = Object.assign({
-      grid:{ stroke: grid }, size: hi ? 82 : 58, unit, unitSize: hi ? 20 : 12,
+      grid:{ stroke: grid }, size: hi ? 82 : 58, unit, unitSize: hi ? 20 : 12, stroke:ax,
       incrs: TICK_STEPS, values: tickTexts
-    }, hi ? { stroke:ax } : {}, fnt);
+    }, fnt);
     return {
       width: chartWidth(), height: chartHeight(), tzDate: TZ_UTC, legend: { show:false },
       // pioggia: l'asse va da 00 a 24 e parte da 0 mm
@@ -1690,8 +1690,8 @@ function renderCompare(t, label, unit){
       series: [{}].concat(specs.map(d =>
         mkSeries(Object.assign({}, d, { width: d.isToday ? (hi ? 3 : 2.5) : (hi ? 1.5 : 1.2) }), hi))),
       axes: [
-        Object.assign({ grid:{ stroke: grid }, values: (u, ticks) => ticks.map(fmtTod) },
-                      hi ? { stroke:ax, size:46 } : {}, fnt),
+        Object.assign({ grid:{ stroke: grid }, stroke:ax, values: (u, ticks) => ticks.map(fmtTod) },
+                      hi ? { size:46 } : {}, fnt),
         dir ? dirAxis(yAx) : yAx
       ],
       padding: [hi ? 44 : 24, null, null, null],
