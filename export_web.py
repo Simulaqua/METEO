@@ -527,6 +527,9 @@ def readings_of(series, since=''):
 
 def last_moment(series):
     """Il momento dell'ultima lettura con un valore (una lettura vuota in coda non conta)."""
+    last = max(series) if series else None
+    if last and last[:12].isdigit() and comune.to_float(series[last]) is not None:
+        return moment_or_none(last)                       # il caso di quasi tutte le serie, senza filtrarle
     instants = readable(series or {})
     last = max(instants) if instants else None
     if last and comune.to_float(series[last]) is None:

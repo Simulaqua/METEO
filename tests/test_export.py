@@ -466,6 +466,17 @@ class TestRiferimenti(unittest.TestCase):
         per_var = {'TEMP': {'202611190800': 8.0, '202611190900': ''}, 'UMID': {'202611190900': 80.0}}
         self.assertEqual(ew.var_lags(per_var, '202611190900'), {'TEMP': 60})
 
+    def test_ultima_lettura(self):
+        # l'ultimo istante leggibile con un valore, anche con vuoti e istanti storti in coda
+        cases = [(None, None), ({}, None), ({'202611190800': 8.0, '202611190700': 7.0}, '202611190800'),
+                 ({'202611190800': '8.5', '202611190900': ''}, '202611190800'),
+                 ({'202611190800': 8.0, '202611190900': None, '202611191000': 'x'}, '202611190800'),
+                 ({'202611190800': 8.0, 'ERRORE000000': 9.0}, '202611190800'),
+                 ({'ERRORE000000': 9.0, 'XX': 1.0}, None), ({'202611190900': '', '202611190800': None}, None)]
+        for series, expected in cases:
+            last = ew.last_moment(series)
+            self.assertEqual(last.strftime('%Y%m%d%H%M') if last else None, expected, series)
+
     def test_istanti_illeggibili(self):
         # un istante storto non deve fermare l'export di tutte le regioni
         per_var = {'TEMP': {'202611190800': 8.0, 'ERRORE000000': 9.0},
