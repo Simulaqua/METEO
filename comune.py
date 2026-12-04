@@ -125,15 +125,16 @@ class Fetcher:
     azzera il conto."""
     MAX_ERRORS = 5
 
-    def __init__(self):
+    def __init__(self, timeout=60):
+        self.timeout = timeout
         self.errors = 0
 
-    def fetch(self, url, path, timeout=30):
+    def fetch(self, url, path):
         """Salva in path il file di url e restituisce path; None se non arriva o se lo scarico è fermo."""
         if self.errors >= self.MAX_ERRORS:
             return None
         try:
-            r = get(url, timeout=timeout)
+            r = get(url, timeout=self.timeout)
             self.errors = 0
             r.raise_for_status()
         except NETWORK_ERRORS as error:

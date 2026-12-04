@@ -197,16 +197,17 @@ class TestServerAppeso(unittest.TestCase):
 
     def run_source(self, name, station_answers):
         """download e parse dello script name (SOURCES): il file della stazione numero i risponde
-        station_answers[i] (un'eccezione si solleva). Le stazioni chieste, l'uscita del giro e le stazioni nel
-        file della TEMP del 2026-11-05."""
+        station_answers[i] (un'eccezione si solleva). Le stazioni chieste, le loro attese, l'uscita del giro e
+        le stazioni nel file della TEMP del 2026-11-05."""
         page, _, parse_args = SOURCES[name]
         script = load_file(name)
-        asked = []
+        asked, waits = [], set()
 
-        def get(url, **kwargs):
+        def get(url, timeout=None, **kwargs):
             reply = page(url)
             if reply is None:
                 asked.append(url)
+                waits.add(timeout)
                 reply = station_answers[len(asked) - 1]
             if isinstance(reply, Exception):
                 raise reply
@@ -219,7 +220,8 @@ class TestServerAppeso(unittest.TestCase):
             script.parse(script.download(), *parse_args)
             path = os.path.join(script.PARSE_DIR, 'TEMP', 'TEMP-20261105.json')
             stations = sorted(read_json(path)) if os.path.exists(path) else []
-        return types.SimpleNamespace(asked=len(asked), output=output.getvalue(), stations=stations)
+        return types.SimpleNamespace(asked=len(asked), waits=waits, output=output.getvalue(),
+                                     stations=stations)
 
     def check(self, name):
         _, station, _ = SOURCES[name]
@@ -243,6 +245,13 @@ class TestServerAppeso(unittest.TestCase):
 
     def test_veneto(self):
         self.check('dati_veneto.py')
+
+    def test_attesa(self):
+        # un file di stazione si aspetta 60 s in FVG e TN, 30 s nel Veneto: come prima del contatore
+        for name, wait in (('dati_fvg.py', 60), ('dati_trentino.py', 60), ('dati_veneto.py', 30)):
+            _, station, _ = SOURCES[name]
+            run = self.run_source(name, [answer(station(code)) for code in CODES])
+            self.assertEqual((name, run.waits), (name, {wait}))
 
 
 VEN_FIELDS = ('IDSTAZ', 'NOME', 'X', 'Y', 'QUOTA', 'TIPOSTAZ', 'COMUNE', 'PROVINCIA', 'ATTIVAZIONE')

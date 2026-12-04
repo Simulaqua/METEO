@@ -40,7 +40,7 @@ def download():
         os.makedirs(os.path.join(DOWNLOAD_DIR, list_id), exist_ok=True)
     os.makedirs(PARSE_DIR, exist_ok=True)
     stamp = datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
-    fetcher = comune.Fetcher()
+    fetcher = comune.Fetcher(timeout=30)        # ~350 file e un giro ogni 30 minuti
     for list_id, list_file in STATION_LISTS.items():
         folder = os.path.join(DOWNLOAD_DIR, list_id)
         path = fetcher.fetch(BASE_URL + '/' + list_file,
