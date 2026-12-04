@@ -4,7 +4,7 @@ bc0292eb6bdea086929d829f5bd413af67a44570  history_cache/AQ_BZ.json
 70fa5a0af230bb50c4d0f19ef0756aa89ce7fd82  history_cache/AQ_LOM.json
 932382b9565cce1ef01686e411012ea8015ee861  history_cache/AQ_TN.json
 473a256328bc7cf92c4def505f36b2ec7a0e9d27  history_cache/AQ_VEN.json
-511f8d8afe32bc899425af244165808847d6156b  history_cache/BZ.json
+53e5cd4aa6ea5169a44a4c54a44ea4b73f88e032  history_cache/BZ.json
 8e57c762ce19fb284de260e7e5bc5934feecc474  history_cache/ER.json
 f5f3021692155ec1ca79e3993caf5ea662ae21ed  history_cache/FVG.json
 ded11470e0933067caf00b8ee4fc04907d7b01e7  history_cache/INV_ER.json
@@ -711,7 +711,7 @@ fb669237a22bc809324ce3a93eab680357f6edb3  history_out/BZ/01110MS.json
 38b8182ba47d355457d2b2b9380ea8f177d506c5  history_out/BZ/01110MS/PREC.json
 73bac4c3909c620c52bead4db3326ca2d66d24e8  history_out/BZ/01110MS/PRESS.json
 1ec57b3b531df441fb346d5dc88f32ca5b767bdb  history_out/BZ/01110MS/RADSOL.json
-a3be89ef03ce9b816ae67b3d037bb1a6b7cfdadd  history_out/BZ/01110MS/SOLEGG.json
+13cff0923cda9d36d689d614836b99a4426cd6bf  history_out/BZ/01110MS/SOLEGG.json
 01035fad47d8ab5b6edf3b5b7a4c337dcb2ac962  history_out/BZ/01110MS/TEMP.json
 942296ad4e36bba19c1eb23d5f125e314637d7f7  history_out/BZ/01110MS/UMID.json
 586824ab23a57422ecf709c78b86b5f038669ef8  history_out/BZ/01110MS/VVENTO.json
@@ -902,7 +902,7 @@ a2bef58a1265edd21562326375146472c2a20b16  history_out/BZ/20910MS.json
 38b8182ba47d355457d2b2b9380ea8f177d506c5  history_out/BZ/20910MS/PREC.json
 f2857b1521ba913da41e80faf74c54e947f6d7cf  history_out/BZ/20910MS/PRESS.json
 1ec57b3b531df441fb346d5dc88f32ca5b767bdb  history_out/BZ/20910MS/RADSOL.json
-a3be89ef03ce9b816ae67b3d037bb1a6b7cfdadd  history_out/BZ/20910MS/SOLEGG.json
+13cff0923cda9d36d689d614836b99a4426cd6bf  history_out/BZ/20910MS/SOLEGG.json
 9a9c02e83d808605c46239c26b341b7bdda650d5  history_out/BZ/20910MS/TEMP.json
 7eb3ab0fd4602ede01b69d3158d6ca37bec9f32a  history_out/BZ/20910MS/UMID.json
 0e11b3d8777649e04e67cd456ef6298f710f2952  history_out/BZ/22210MS.json
@@ -1023,7 +1023,7 @@ bb3d4890af0a3efaacc5d51fec745e21e36067cc  history_out/BZ/30350PG.json
 38b8182ba47d355457d2b2b9380ea8f177d506c5  history_out/BZ/31410MS/PREC.json
 2dd7db191785c97ba3255f65617b3c613b46eeda  history_out/BZ/31410MS/PRESS.json
 1ec57b3b531df441fb346d5dc88f32ca5b767bdb  history_out/BZ/31410MS/RADSOL.json
-920e5b01e93e062c6b58face8f67fc93b783b5cd  history_out/BZ/31410MS/SOLEGG.json
+13cff0923cda9d36d689d614836b99a4426cd6bf  history_out/BZ/31410MS/SOLEGG.json
 8f2d37b139532b8389741f84c41972b6b89014ee  history_out/BZ/31410MS/TEMP.json
 04b9fe87bdd9aff8277f34a5eb9cb7325666bdf5  history_out/BZ/31410MS/UMID.json
 7e8d75e321e247a59fa6a1d1d4e8e8b7e81e22bc  history_out/BZ/31810SF.json
@@ -1303,7 +1303,7 @@ fcfe81b0f221528fe23cbf40ab90a11cd51855cc  history_out/BZ/61300MS.json
 38b8182ba47d355457d2b2b9380ea8f177d506c5  history_out/BZ/61300MS/PREC.json
 cb2c42184488eea33f34f4c369b28edacf6358a8  history_out/BZ/61300MS/PRESS.json
 1ec57b3b531df441fb346d5dc88f32ca5b767bdb  history_out/BZ/61300MS/RADSOL.json
-a3be89ef03ce9b816ae67b3d037bb1a6b7cfdadd  history_out/BZ/61300MS/SOLEGG.json
+13cff0923cda9d36d689d614836b99a4426cd6bf  history_out/BZ/61300MS/SOLEGG.json
 b1c47a738f12482cc9929e8f91d487a4b80320b9  history_out/BZ/61300MS/TEMP.json
 0d883847960e9e32d7d55fe2f0433783cf504271  history_out/BZ/61300MS/UMID.json
 683846b65256dae4d89533c984bdfd89e2ea9532  history_out/BZ/61300MS/VVENTO.json
@@ -1387,7 +1387,7 @@ eea0c1957f04d1241bfd9c483860a06b8112496e  history_out/BZ/66500MS.json
 38b8182ba47d355457d2b2b9380ea8f177d506c5  history_out/BZ/66500MS/PREC.json
 d2dd1f809582da12f474be36f26f3ffc75b62c7c  history_out/BZ/66500MS/PRESS.json
 1ec57b3b531df441fb346d5dc88f32ca5b767bdb  history_out/BZ/66500MS/RADSOL.json
-a3be89ef03ce9b816ae67b3d037bb1a6b7cfdadd  history_out/BZ/66500MS/SOLEGG.json
+13cff0923cda9d36d689d614836b99a4426cd6bf  history_out/BZ/66500MS/SOLEGG.json
 9c817b6405ac04bac9cb1d8fd688efbfe2bd0f33  history_out/BZ/66500MS/TEMP.json
 6c90ea6519299a35f346f1ad843c82dde78de52c  history_out/BZ/66500MS/UMID.json
 47f329fb48b7ecdf16b5272709cfbba7f5fd8eff  history_out/BZ/66500MS/VVENTO.json
@@ -1426,7 +1426,7 @@ ec1ef0602c35dea3f4aa52bd363993561670e447  history_out/BZ/71510MS/DVENTO.json
 38b8182ba47d355457d2b2b9380ea8f177d506c5  history_out/BZ/71510MS/PREC.json
 4f078b0a36b97d1b285b66b6ba8d414dcaf6b48b  history_out/BZ/71510MS/PRESS.json
 1ec57b3b531df441fb346d5dc88f32ca5b767bdb  history_out/BZ/71510MS/RADSOL.json
-a3be89ef03ce9b816ae67b3d037bb1a6b7cfdadd  history_out/BZ/71510MS/SOLEGG.json
+13cff0923cda9d36d689d614836b99a4426cd6bf  history_out/BZ/71510MS/SOLEGG.json
 d1356870e04e4def859574a26d157b2247ea79d7  history_out/BZ/71510MS/TEMP.json
 eb7f4509ea31da404dc826e95b6564f3a820af6d  history_out/BZ/71510MS/UMID.json
 ae46034b88811dbdae6fea70b0546c71c9a70473  history_out/BZ/71510MS/VVENTO.json
@@ -1483,7 +1483,7 @@ de7bf212b8d675ecc1ffb43b73c2ad4cd9e7602c  history_out/BZ/78110MS.json
 38b8182ba47d355457d2b2b9380ea8f177d506c5  history_out/BZ/78110MS/PREC.json
 53dc2971d55fa3dbadcdb9e7d0ef9a5111c71a1a  history_out/BZ/78110MS/PRESS.json
 1ec57b3b531df441fb346d5dc88f32ca5b767bdb  history_out/BZ/78110MS/RADSOL.json
-5509d2321125b32a2593553c5ccc7a4848550662  history_out/BZ/78110MS/SOLEGG.json
+13cff0923cda9d36d689d614836b99a4426cd6bf  history_out/BZ/78110MS/SOLEGG.json
 436f24e3c5e849f889853b16d52dac9ee98b1da2  history_out/BZ/78110MS/TEMP.json
 d83b2bd54eac9bfac18d1d7e84b5ac8c4523fd93  history_out/BZ/78110MS/UMID.json
 3c61ee07bdbfaf485bb0e694926d3c02209e25b5  history_out/BZ/78110MS/VVENTO.json
@@ -1512,7 +1512,7 @@ cbe8858e1f35d04605f3c9de2ff035c3e27e9fbd  history_out/BZ/78970PG/LIVIDRO.json
 38b8182ba47d355457d2b2b9380ea8f177d506c5  history_out/BZ/79300MS/PREC.json
 e13d27bb070edea84f9cf51163850de2d62ff39b  history_out/BZ/79300MS/PRESS.json
 1ec57b3b531df441fb346d5dc88f32ca5b767bdb  history_out/BZ/79300MS/RADSOL.json
-a3be89ef03ce9b816ae67b3d037bb1a6b7cfdadd  history_out/BZ/79300MS/SOLEGG.json
+13cff0923cda9d36d689d614836b99a4426cd6bf  history_out/BZ/79300MS/SOLEGG.json
 72e9a53fd599e0b440e5558641dc65518cd131c1  history_out/BZ/79300MS/TEMP.json
 53ee7583fd504ba6825d1905211909bb49610fd8  history_out/BZ/79300MS/UMID.json
 e887104b0692a63e927a6c41b4c99905b16936b2  history_out/BZ/79300MS/VVENTO.json
@@ -1765,7 +1765,7 @@ c2bf85a38a9c87cc2b0adc8cfa6bda8874a08821  history_out/BZ/90150SE.json
 38b8182ba47d355457d2b2b9380ea8f177d506c5  history_out/BZ/90200MS/PREC.json
 3e507d4c0f6092d5223efba9c118f6d8c1072949  history_out/BZ/90200MS/PRESS.json
 1ec57b3b531df441fb346d5dc88f32ca5b767bdb  history_out/BZ/90200MS/RADSOL.json
-a3be89ef03ce9b816ae67b3d037bb1a6b7cfdadd  history_out/BZ/90200MS/SOLEGG.json
+13cff0923cda9d36d689d614836b99a4426cd6bf  history_out/BZ/90200MS/SOLEGG.json
 d1356870e04e4def859574a26d157b2247ea79d7  history_out/BZ/90200MS/TEMP.json
 be1152d8b30c2d88e22be55ca6f01bdaeda0dfe5  history_out/BZ/90200MS/UMID.json
 21278f45e7c627ac094e465357a5e51b9bac7323  history_out/BZ/90200MS/VVENTO.json
@@ -12887,7 +12887,7 @@ a3a0f6a4b28bb7224f82d545cbc60a9c961dd50a  history_out/VEN/99/DVENTO.json
 c8c8c96ec877bbc238b7a1fc291e1993f9bf5152  history_out/VEN/99/UMID.json
 9aa71a6887907db9584f807e0a7dbc66683a38fd  history_out/VEN/99/VVENTO.json
 a179d3eef879879d687fbbb54ce8884d01844649  history_out/VEN/vars.json
-c43dced78278e29b0aff9ddf1e8d38c28da69b84  history_out/index.json
+1dbbcec5ff01b0f79549d2cb06ff3a06733e7906  history_out/index.json
 45aa6337386331ec44485d3349a9e60762cb9a99  site/ACQ_VEN/series/500031865.csv
 9184e0ab48c72377fc0708f91264bed48ea8e922  site/ACQ_VEN/series/500031866.csv
 787c2064c4b323712cc78f11135c845b671ae4f5  site/ACQ_VEN/series/500031867.csv
