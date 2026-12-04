@@ -123,13 +123,25 @@ def flush_points(parse_dir, points, station_records, um_map):
 
 # Il blocco della regione e' <REG>/.lock, lo stesso che il cron prende con flock attorno agli scarichi
 # (flock(2) in entrambi). Si prende solo mentre si scrive: un recupero e uno scarico che salvano insieme lo
-# stesso file del giorno perderebbero le letture di uno dei due.
+# stesso file del giorno perderebbero le letture di uno dei due. Tenuto piu' di LOCK_WAIT secondi e' uno
+# scarico appeso: la regione si salta, le altre si recuperano lo stesso.
+LOCK_WAIT = 600
+LOCK_POLL = 5
+
 @contextlib.contextmanager
 def region_lock(region):
     folder = comune.region_dir(region)
     os.makedirs(folder, exist_ok=True)                  # con un archivio nuovo la cartella non c'e' ancora
     with open(os.path.join(folder, '.lock'), 'a') as f:
-        fcntl.flock(f, fcntl.LOCK_EX)
+        deadline = time.monotonic() + LOCK_WAIT
+        while True:
+            try:
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() > deadline:
+                    raise TimeoutError(f"{region}/.lock occupato da piu' di {LOCK_WAIT} s")
+                time.sleep(LOCK_POLL)
         try:
             yield
         finally:

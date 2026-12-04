@@ -8,7 +8,9 @@ import io
 import json
 import os
 import shutil
+import sys
 import tempfile
+import threading
 import unittest
 from unittest import mock
 
@@ -72,8 +74,8 @@ class ProtezioneCivileFvg(unittest.TestCase):
                          ['/stations', '/stations/558/sensors', '/measures/latest', '/measures/latest'])
 
     def test_quota_zero_non_nota(self):
-        # la fonte dà quota 0.0 alle stazioni di cui non la sa, anche al Passo della Mauria (1298 m): con quota 0
-        # la pressione al mare sarebbe quella della stazione
+        # la fonte dà quota 0.0 alle stazioni di cui non la sa, anche al Passo della Mauria (1298 m): con
+        # quota 0 la pressione al mare sarebbe quella della stazione
         with self.api([self.measure('2026-11-18 07:00:00', 9.4)], alt=0.0):
             stations, _, _ = dati_pc.download_fvg()['PC_FVG']
         self.assertNotIn('QUOTA', stations['FVG558'])
@@ -317,7 +319,7 @@ class EmiliaRomagna(unittest.TestCase):
         now = ER_REF + 3 * 3600 * 1000 + 4 * MINUTE                            # 12:04 UTC
         asked, output, day = self.er_run({'7': ['202611051100', '202611051115']}, now)
         self.assertEqual(asked, [ER_REF + 150 * MINUTE] * 6)                   # 11:30 UTC
-        self.assertIn('WARN: [ER] campione di riferimento fermo da 177 min: istante del giro = mezz\'ora fa\n',
+        self.assertIn("WARN: [ER] campione di riferimento fermo da 177 min: istante del giro = mezz'ora fa\n",
                       output)
         self.assertEqual(day['7']['MISURE']['ISTANTE'], ['202611051100', '202611051115', '202611051130'])
 
@@ -410,6 +412,32 @@ class Recover(unittest.TestCase):
             recover.recover_ven(2, True)
         self.assertEqual(held, [True, True])
         self.assertFalse(self.locked('VEN'))
+
+    def test_blocco_occupato(self):
+        # uno scarico appeso che tiene il blocco non ferma il recupero: dopo LOCK_WAIT la regione si salta con
+        # una riga nel log e si passa alle altre
+        ven = os.path.join(self.folder, 'VEN')
+        os.makedirs(ven)
+        holder = open(os.path.join(ven, '.lock'), 'a')
+        self.addCleanup(holder.close)
+        fcntl.flock(holder, fcntl.LOCK_EX)
+        # senza limite il blocco si libera dopo 3 s: la prova fallisce invece di restare appesa
+        release = threading.Timer(3, fcntl.flock, (holder, fcntl.LOCK_UN))
+        release.start()
+        self.addCleanup(release.cancel)
+        started, others = [], []
+        other_region = lambda code, *args: others.append(code)
+        with mock.patch.object(recover, 'LOCK_WAIT', 0.2), mock.patch.object(recover, 'LOCK_POLL', 0.05), \
+                mock.patch.object(dati_veneto, 'PARSE_DIR', os.path.join(ven, 'data-parsed')), \
+                mock.patch.object(recover.subprocess, 'run', lambda *args, **kwargs: started.append(args)), \
+                mock.patch.object(recover, 'recover_snapshot_region', other_region), \
+                mock.patch.object(recover, 'recover_windowed', other_region), \
+                mock.patch.object(sys, 'argv', ['recover.py', '-r', 'all']), \
+                contextlib.redirect_stdout(io.StringIO()) as output:
+            recover.main()
+        self.assertEqual(started, [])
+        self.assertIn("[VEN] ERRORE: VEN/.lock occupato da piu' di 0.2 s\n", output.getvalue())
+        self.assertEqual(others, ['BZ', 'ER', 'LOM'] + list(recover.EXTRA))
 
     def windowed(self, code, archive, now):
         """Un giro del gate di code, con le soglie di EXTRA, sull'archivio PM10 archive (istanti) all'ora now:
