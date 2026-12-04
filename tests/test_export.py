@@ -655,6 +655,52 @@ class TestScrittura(unittest.TestCase):
                 self.assertEqual(fp.read(), before)
 
 
+class TestFinestra(unittest.TestCase):
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.parse_dir = os.path.join(folder.name, 'LIG', 'data-parsed')
+        clock = mock.patch.object(comune, 'now_solar', return_value=datetime.datetime(2026, 11, 19, 9, 0))
+        clock.start()
+        self.addCleanup(clock.stop)
+
+    def put(self, name, value, moment):
+        path = os.path.join(self.parse_dir, 'TEMP', name)
+        record = {'S': {'UM': '°C', 'MISURE': {'ISTANTE': [moment], 'VALORE': [value]}}}
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with (gzip.open if name.endswith('.gz') else open)(path, 'wt', encoding='utf-8') as fp:
+            json.dump(record, fp)
+        return path
+
+    def test_file_letti(self):
+        # i giorni dal cutoff in poi; con .json e .json.gz dello stesso giorno vince il .json
+        self.put('TEMP-20261110.json', 1.0, '202611181000')
+        self.put('TEMP-20261118.json', 2.0, '202611181100')
+        self.put('TEMP-20261118.json.gz', 3.0, '202611181200')
+        self.put('TEMP-20261119.json.gz', 4.0, '202611190800')
+        self.put('TEMP-20261120.json', 5.0, '202611200030')
+        self.put('TEMP-2026111.json', 6.0, '202611181300')
+        self.put('TEMPO-20261118.json', 7.0, '202611181400')
+        data, _, _ = ew.read_window(self.parse_dir, 'LIG', '202611120900', '202611120900')
+        read = {'202611181100': 2.0, '202611190800': 4.0, '202611200030': 5.0}
+        self.assertEqual(data, {'S': {'TEMP': read}})
+
+    def test_impronta_dei_file_letti(self):
+        # 7 giorni piu' i 2 della pioggia: conta il 10/11, non il 9/11 ne' il .json.gz accanto al .json
+        files = [self.put(name, 1.0, '202611181000') for name in
+                 ('TEMP-20261109.json', 'TEMP-20261110.json', 'TEMP-20261118.json', 'TEMP-20261118.json.gz')]
+        mark = ew.inputs_mark(self.parse_dir, 7, 'series', False)
+        changes = []
+        for path in files:
+            info = os.stat(path)
+            os.utime(path, ns=(info.st_atime_ns, info.st_mtime_ns + 10 ** 9))
+            new = ew.inputs_mark(self.parse_dir, 7, 'series', False)
+            changes.append(new != mark)
+            mark = new
+        self.assertEqual(changes, [False, True, True, False])
+
+
 class TestRegioniSenzaNovita(unittest.TestCase):
 
     def test_stessa_ora_stessi_file(self):

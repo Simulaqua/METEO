@@ -131,7 +131,7 @@ def inputs_mark(parse_dir, days, series_subdir, series_only):
     for var in sorted(os.listdir(parse_dir)):
         var_dir = os.path.join(parse_dir, var)
         if os.path.isdir(var_dir):
-            paths += [path for day, path in sorted(comune.day_files(var_dir, var).items()) if day >= since]
+            paths += window_files(var_dir, var, since)
     items = [now.strftime('%Y%m%d%H'), days, series_subdir, series_only]
     for path in paths:
         try:
@@ -140,6 +140,22 @@ def inputs_mark(parse_dir, days, series_subdir, series_only):
         except OSError:
             items.append([path])
     return hashlib.sha1(json.dumps(items).encode('utf-8')).hexdigest()
+
+
+def window_files(var_dir, var, first_day):
+    """I file di var dal giorno first_day in poi, in ordine, scelti come in comune.day_files (se ci sono il
+    .json e il .json.gz dello stesso giorno vince il .json). Si esaminano solo i nomi della finestra: in ER e
+    MAR_ER ci sono i file dal 2006."""
+    prefix = var + '-'
+    found = {}
+    for name in sorted(name for name in os.listdir(var_dir) if name >= prefix + first_day):
+        for suffix in ('.json', '.json.gz'):
+            stem = name[:-len(suffix)]
+            if name.endswith(suffix) and stem.startswith(prefix) and len(stem) == len(prefix) + 8 \
+                    and stem[-8:].isdigit():
+                found.setdefault(stem[-8:], os.path.join(var_dir, name))
+                break
+    return [found[day] for day in sorted(found)]
 
 
 def export_region(region, parse_dir, out_dir, days, coords, series_subdir, series_only):
@@ -281,9 +297,7 @@ def read_window(parse_dir, region, cutoff, prec_cutoff):
             continue
         var_cutoff = prec_cutoff if var == 'PREC' else cutoff
         plausible = quality.checker(var)
-        for day, path in comune.day_files(var_dir, var).items():
-            if day < var_cutoff[:8]:
-                continue
+        for path in window_files(var_dir, var, var_cutoff[:8]):
             try:
                 read_file(path, var, value_key, var_cutoff, plausible, data, units, station_meta)
             except (TypeError, ValueError, KeyError, AttributeError) as e:
