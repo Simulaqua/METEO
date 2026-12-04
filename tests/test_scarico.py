@@ -20,7 +20,7 @@ READ_BY_RECOVER = {'VEN': ['PARSE_DIR', 'VARIABLES'], 'FVG': [], 'TN': [],
                    'BZ': ['PARSE_DIR', 'SENSORS_URL', 'VARIABLES', 'solar_moment'],
                    'LOM': ['DATA_URL', 'OPERATORS', 'PARSE_DIR', 'REGISTRY_URL', 'SKIP_DIR_VALUES', 'SKIP_VALUES',
                            'VARIABLES', 'compact_moment', 'coordinate'],
-                   'ER': ['API_URL', 'PARSE_DIR', 'VALUE_CONV', 'VARIABLES', 'solar_moment']}
+                   'ER': ['API_URL', 'PARSE_DIR', 'VALUE_CONV', 'VARIABLES', 'api_station', 'solar_moment']}
 READ_BY_CHECK_UPDATES = {'VEN': ['BASE_URL', 'STATION_LISTS', 'VARIABLES'],
                          'FVG': ['EXTRA', 'HOME_URL', 'META_TAGS', 'STATION_URL', 'VARIABLES'],
                          'TN': ['EXTRA', 'LIST_URL', 'NS', 'STATION_URL', 'VARIABLES'],
@@ -441,8 +441,8 @@ class TestScarico(unittest.TestCase):
 
     def test_recover_tutte(self):
         # senza rete, con l'orologio fermo al 2026-11-05 13:00 UTC (14:00 solari), su un archivio di partenza scritto
-        # una volta da uno script (iniziali/): una stazione S1, un file del giorno <VAR>-AAAAMMGG.json per ogni giorno
-        # della serie con MISURE.ISTANTE (ora solare) e VALORE (sempre 1.0):
+        # una volta da uno script (iniziali/): una stazione S1 (in ER 1, i codici dell'API sono numeri), un file del
+        # giorno <VAR>-AAAAMMGG.json per ogni giorno della serie con MISURE.ISTANTE (ora solare) e VALORE (sempre 1.0):
         #   BZ e LOM  TEMP  ogni 10 minuti dal 2026-10-29 00:00 al 2026-11-05 13:50
         #   ER        TEMP  ogni 15 minuti dal 2026-11-02 00:00 al 2026-11-05 13:45
         #   VEN       TEMP  ogni 30 minuti dal 2026-10-29 00:00 al 2026-11-05 13:30, senza il 2026-11-02 dalle 10:00

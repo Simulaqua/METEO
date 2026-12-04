@@ -1,8 +1,10 @@
-# Prove di dati_pc.py, dati_emilia_romagna.py e recover.py su risposte finte, senza rete: i casi che le risposte
-# registrate di test_scarico.py non hanno.
+# Prove di dati_pc.py, dati_emilia_romagna.py e recover.py su risposte finte, senza rete: i casi che le
+# risposte registrate di test_scarico.py non hanno.
 #   /usr/bin/python3 -m unittest tests.test_scarico_er_pc -v
 import contextlib
+import datetime
 import io
+import json
 import os
 import shutil
 import tempfile
@@ -10,7 +12,9 @@ import unittest
 from unittest import mock
 
 import comune
+import dati_emilia_romagna as er
 import dati_pc
+import recover
 
 
 class ProtezioneCivileFvg(unittest.TestCase):
@@ -41,20 +45,22 @@ class ProtezioneCivileFvg(unittest.TestCase):
                 'lon': 13.226687, 'dt': dt, 'value': value}
 
     def test_dt_in_utc(self):
-        # il dt della fonte è UTC: la PC di Udine segna alle 07:00 il 9,4 che OSMER (UDI) segna alle 08:00 solari.
-        # In ora solare è dt + 1 h, d'estate come d'inverno
-        with self.api([self.measure('2026-11-18 07:00:00', 9.4), self.measure('2026-07-12 18:15:00', 25.1)]):
+        # il dt della fonte è UTC: la PC di Udine segna alle 07:00 il 9,4 che OSMER (UDI) segna alle 08:00
+        # solari. In ora solare è dt + 1 h, d'estate come d'inverno
+        measures = [self.measure('2026-11-18 07:00:00', 9.4), self.measure('2026-07-12 18:15:00', 25.1)]
+        with self.api(measures):
             _, readings, _ = dati_pc.download_fvg()['PC_FVG']
         self.assertEqual(readings['TEMP']['FVG558'], [('202611180800', 9.4), ('202607121915', 25.1)])
 
     def test_quota_dalle_stazioni(self):
-        # la quota di /stations entra nell'anagrafica (serve alla pressione al livello del mare) e resta in cache con
-        # la mappa dei sensori: il giro dopo chiede solo le misure
+        # la quota di /stations entra nell'anagrafica (serve alla pressione al livello del mare) e resta in
+        # cache con la mappa dei sensori: il giro dopo chiede solo le misure
         for _ in range(2):
             with self.api([self.measure('2026-11-18 07:00:00', 9.4)]):
                 stations, _, _ = dati_pc.download_fvg()['PC_FVG']
             self.assertEqual(stations['FVG558']['QUOTA'], 91.0)
-        self.assertEqual(self.asked, ['/stations', '/stations/558/sensors', '/measures/latest', '/measures/latest'])
+        self.assertEqual(self.asked,
+                         ['/stations', '/stations/558/sensors', '/measures/latest', '/measures/latest'])
 
     def test_quota_con_la_cache_dei_soli_sensori(self):
         # una cache con i soli sensori si completa con le quote, senza richiedere i sensori di ogni stazione
@@ -108,8 +114,8 @@ class Piemonte(unittest.TestCase):
         self.assertEqual(sorted(po_stations), ['PIE001'])
 
     def test_zeri_di_tutti_gli_idrometri(self):
-        # un idrometro senza letture nella finestra (muto da 7 ore) tiene il suo zero: senza, il sito mostrerebbe il
-        # livello relativo in m invece della quota
+        # un idrometro senza letture nella finestra (muto da 7 ore) tiene il suo zero: senza, il sito
+        # mostrerebbe il livello relativo in m invece della quota
         registry = [self.station('001', 'PO', 205.123), self.station('002', 'DORA', '210.5'),
                     self.station('003', '-', None)]
         records = [self.level('001', 1.2),
@@ -158,6 +164,117 @@ class Aipo(unittest.TestCase):
         asked, readings = self.run_po()
         self.assertEqual(asked, ['/v3/locations', '/v3/data/101'])
         self.assertEqual(readings, {'LIVIDRO': {'PO1': [('202611041000', 1.5)]}})
+
+
+ER_REF = 1793869200000                  # 2026-11-05 09:00 UTC, 10:00 solari
+QUARTER = 15 * 60 * 1000
+MINUTE = 60 * 1000
+
+
+def every(start, end, minutes):
+    """Gli istanti AAAAMMGGhhmm da start a end compresi (stesso giorno), ogni minutes minuti."""
+    first = int(start[8:10]) * 60 + int(start[10:])
+    last = int(end[8:10]) * 60 + int(end[10:])
+    return [start[:8] + '%02d%02d' % divmod(m, 60) for m in range(first, last + 1, minutes)]
+
+
+class Answer:
+    """Risposta finta di dati_emilia_romagna.call: il corpo JSON di data."""
+
+    def __init__(self, data):
+        self.content = json.dumps(data).encode('utf-8')
+
+
+class EmiliaRomagna(unittest.TestCase):
+    """dati_emilia_romagna.py con l'API finta: il campione di riferimento è alle 09:07 UTC del 2026-11-05 e
+    a ogni time l'API risponde con il valore della stazione 7 di un'ora prima (283.15 K, 10.0 °C)."""
+
+    def er_run(self, archive, now_ms):
+        """Un giro (download e parse) all'ora now_ms, con l'archivio TEMP del giorno archive = {codice:
+        istanti} (valore 0.0): i time chiesti per i valori, l'uscita del giro e l'archivio TEMP dopo."""
+        station = {'idstazione': '7', 'nomestaz': 'S. Pietro Capofiume', 'lat': '4465378', 'lon': '1162264',
+                   'precedente': 'N'}
+        asked = []
+
+        def call(endpoint, params, timeout, debug=False):
+            if endpoint == 'get-time-series':
+                return Answer([{'t': ER_REF - 5 * MINUTE, 'v': 0.4}, {'t': ER_REF + 7 * MINUTE, 'v': 0.5}])
+            asked.append(int(params['time']))
+            return Answer([{'time': str(asked[-1] - 3600 * 1000)}, dict(station, value=283.15)])
+
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder)
+        parse_dir = os.path.join(folder, 'data-parsed')
+        day = os.path.join(parse_dir, 'TEMP', 'TEMP-20261105.json')
+        comune.save_json({code: {'STAZIONE': {'SCODE': code}, 'UM': '°C',
+                                 'MISURE': {'ISTANTE': moments, 'VALORE': [0.0] * len(moments)}}
+                          for code, moments in archive.items()}, day)
+        with mock.patch.object(er, 'call', call), \
+                mock.patch.object(er, 'DOWNLOAD_DIR', os.path.join(folder, 'data-downloaded')), \
+                mock.patch.object(er, 'PARSE_DIR', parse_dir), \
+                mock.patch.object(er, 'STATIONS_JSON', os.path.join(parse_dir, 'stazioni.json')), \
+                mock.patch('time.time', return_value=now_ms / 1000), \
+                contextlib.redirect_stdout(io.StringIO()) as output:
+            er.parse(er.download())
+        return asked, output.getvalue(), comune.load_json(day)
+
+    def test_quarti_mancanti_solo_delle_stazioni_api(self):
+        # le stazioni 'A_' che dati_mare.py scrive negli stessi file misurano ogni 5 minuti: il quarto delle
+        # 08:30 che manca alla 7 (e alle altre stazioni dell'API) si chiede lo stesso
+        archive = {'7': ['202611050745', '202611050800', '202611050815', '202611050845'],
+                   'A_Bertinoro': every('202611050700', '202611050955', 5)}
+        asked, _, day = self.er_run(archive, ER_REF + 30 * MINUTE)
+        self.assertEqual(sorted(set(asked)), [ER_REF - 2 * QUARTER, ER_REF])
+        self.assertEqual(day['7']['MISURE']['ISTANTE'], ['202611050745', '202611050800', '202611050815',
+                                                         '202611050830', '202611050845', '202611050900'])
+        self.assertEqual(day['A_Bertinoro']['MISURE']['ISTANTE'], archive['A_Bertinoro'])
+
+
+class RecoverEr(unittest.TestCase):
+    """recover.py su un archivio ER con una stazione dell'API (7) e una 'A_' di dati_mare.py, orologio fermo
+    alle 14:00 solari del 2026-11-05."""
+
+    def setUp(self):
+        self.folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.folder)
+        self.parse_dir = os.path.join(self.folder, 'ER', 'data-parsed')
+        now = datetime.datetime(2026, 11, 5, 14, 0)
+        for patcher in (mock.patch.object(comune, 'BASE', self.folder),
+                        mock.patch.object(comune, 'now_solar', return_value=now),
+                        mock.patch.object(er, 'PARSE_DIR', self.parse_dir)):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def test_buchi_solo_delle_stazioni_api(self):
+        # la 7 non ha niente fra le 07:45 e le 10:00; la 'A_', ogni 5 minuti, coprirebbe il buco
+        archive = {'7': every('202611050000', '202611050745', 15) + every('202611051000', '202611051345', 15),
+                   'A_Bertinoro': every('202611050000', '202611051355', 5)}
+        comune.save_json({code: {'MISURE': {'ISTANTE': moments, 'VALORE': [1.0] * len(moments)}}
+                          for code, moments in archive.items()},
+                         os.path.join(self.parse_dir, 'TEMP', 'TEMP-20261105.json'))
+        fetched = []
+
+        def fetcher(mod, days, debug=False):
+            fetched.append(days)
+            return {}, {}, {}
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            recover.recover_snapshot_region('ER', fetcher, 7, False, False)
+        self.assertIn('[ER] gate (3gg): buco massimo 135 min (> 45)', output.getvalue())
+        self.assertEqual(fetched, [3])
+
+    def test_storico_solo_delle_stazioni_api(self):
+        # l'API non conosce le stazioni 'A_': lo storico si chiede solo per le altre
+        comune.save_json({'7': {'SCODE': '7'}, 'A_Bertinoro': {'SCODE': 'A_Bertinoro'}},
+                         os.path.join(self.parse_dir, 'stazioni.json'))
+        asked = []
+
+        def get_json(url, params=None, **kwargs):
+            asked.append(params['stazione'])
+            return [{'t': 1793869200000, 'v': 283.15}]
+        with mock.patch.object(comune, 'get_json', side_effect=get_json):
+            points, _, _ = recover.fetch_er(er, 1)
+        self.assertEqual(asked, ['7'] * len(er.VARIABLES))
+        self.assertEqual(points['TEMP'], {'7': [('202611051000', 10.0)]})
 
 
 if __name__ == '__main__':

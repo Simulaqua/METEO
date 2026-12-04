@@ -63,16 +63,18 @@ EXTRA = {
 BZ_TIMESERIES_URL = 'https://geoservices.buergernetz.bz.it/services/meteo/v1/timeseries'
 
 # --- Gate: cerca un buco nell'archivio recente, solo dai file gia' presenti (niente rete)
-def collect_archive_istanti(parse_dir, variables, days):
-    ''' Unione degli istanti (YYYYMMDDHHMM) nell'archivio, nella finestra [ora-days, ora]. '''
+def collect_archive_istanti(parse_dir, variables, days, station=None):
+    ''' Unione degli istanti (YYYYMMDDHHMM) nell'archivio, nella finestra [ora-days, ora]; con station solo
+        delle stazioni per cui station(codice) e' vero. '''
     floor = (comune.now_solar() - datetime.timedelta(days=days)).strftime('%Y%m%d%H%M')
     seen = set()
     for var in variables:
         for day, path in comune.day_files(os.path.join(parse_dir, var), var).items():
             if day < floor[:8]:
                 continue
-            for rec in comune.load_json(path).values():
-                seen.update(ist for ist in rec.get('MISURE', {}).get('ISTANTE', []) if ist >= floor)
+            for code, rec in comune.load_json(path).items():
+                if station is None or station(code):
+                    seen.update(ist for ist in rec.get('MISURE', {}).get('ISTANTE', []) if ist >= floor)
     return sorted(seen)
 
 def biggest_gap_minutes(istanti):
@@ -80,11 +82,11 @@ def biggest_gap_minutes(istanti):
     moments = [datetime.datetime.strptime(s, '%Y%m%d%H%M') for s in istanti]
     return max([(b - a).total_seconds() / 60.0 for a, b in zip(moments, moments[1:])], default=0.0)
 
-def has_hole(parse_dir, variables, days, cadence_min):
+def has_hole(parse_dir, variables, days, cadence_min, station=None):
     ''' True se l'unione degli istanti d'archivio ha un buco > 3x cadenza (blackout). Conta anche il
         buco in coda (ultimo campione -> adesso), con soglia piu' larga (6 h) per non scattare sui
-        ritardi normali delle fonti. '''
-    ist = collect_archive_istanti(parse_dir, variables, days)
+        ritardi normali delle fonti. station: vedi collect_archive_istanti. '''
+    ist = collect_archive_istanti(parse_dir, variables, days, station)
     if not ist:
         return True, 'archivio vuoto nella finestra'
     gap = biggest_gap_minutes(ist)
@@ -160,8 +162,9 @@ def fetch_bz(mod, days, debug=False):
     return points, {}, um_map
 
 def fetch_er(mod, days, debug=False):
-    ''' Emilia-Romagna: get-time-series per ogni stazione x variabile. t e' in ms UTC. '''
-    stations = comune.load_json(os.path.join(mod.PARSE_DIR, 'stazioni.json'))
+    ''' Emilia-Romagna: get-time-series per ogni stazione dell'API x variabile. t e' in ms UTC. '''
+    registry = comune.load_json(os.path.join(mod.PARSE_DIR, 'stazioni.json'))
+    stations = [sc for sc in registry if mod.api_station(sc)]
     floor = (comune.now_solar() - datetime.timedelta(days=days)).strftime('%Y%m%d%H%M')
     points, um_map = {}, {}
     for i, sc in enumerate(stations):
@@ -366,7 +369,8 @@ def recover_snapshot_region(region, fetcher, days, force, debug):
     ''' Regioni a snapshot (BZ/ER/LOM): gate sul buco, poi fetch storico + merge. '''
     mod = importlib.import_module(REGION_MODULE[region])
     eff_days = min(days, SOURCE_MAX_DAYS.get(region, days))   # non oltre quanto serve la fonte
-    hole, why = has_hole(mod.PARSE_DIR, sorted(mod.VARIABLES), eff_days, CADENCE[region])
+    station = mod.api_station if region == 'ER' else None      # le 'A_' di dati_mare.py coprirebbero i buchi
+    hole, why = has_hole(mod.PARSE_DIR, sorted(mod.VARIABLES), eff_days, CADENCE[region], station)
     print(f'[{region}] gate ({eff_days}gg): {why}')
     if not hole and not force:
         print(f'[{region}] nessun buco: salto (usa --force per scaricare comunque).')

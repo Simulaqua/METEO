@@ -143,14 +143,22 @@ def missing_times(ref_ms, lag_ms):
 
 
 def saved_moments(days):
-    """Gli istanti (ora solare) che l'archivio ha in almeno una variabile, nei file dei giorni days."""
+    """Gli istanti (ora solare) che l'archivio ha in almeno una variabile, nei file dei giorni days, contando
+    solo le stazioni dell'API."""
     saved = set()
     for var in VARIABLES:
         for day in days:
             archive = comune.load_json(os.path.join(PARSE_DIR, var, var + '-' + day + '.json'))
-            for record in archive.values():
-                saved.update(record.get('MISURE', {}).get('ISTANTE', []))
+            for code, record in archive.items():
+                if api_station(code):
+                    saved.update(record.get('MISURE', {}).get('ISTANTE', []))
     return saved
+
+
+def api_station(code):
+    """Le stazioni dell'API hanno codice numerico. Negli stessi file dati_mare.py scrive quelle 'A_' del
+    file di ARPAE, che misurano ogni 5-10 minuti: nell'unione degli istanti coprirebbero ogni quarto perso."""
+    return code.isdigit()
 
 
 def answer_time(readings):
