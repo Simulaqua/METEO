@@ -166,9 +166,10 @@ def ven_station(code, run, sensors):
     return '<CONTENITORE><ISTANTERUN>%s</ISTANTERUN><STAZIONE>%s</STAZIONE></CONTENITORE>' % (run, station)
 
 
-def ven_parse(contents, date, stamp='20261105-010600'):
-    """parse di dati_veneto con i file di stazione meteo contents = {codice: testo}, in una cartella
-    temporanea: le chiamate a ET.parse, l'uscita e i file PREC del giorno, nome -> contenuto."""
+def ven_parse(contents, date, saved=(), stamp='20261105-010600'):
+    """parse di dati_veneto con i file di stazione meteo contents = {codice: testo} e i file PREC saved =
+    {nome: contenuto}, in una cartella temporanea: le chiamate a ET.parse, l'uscita e i file PREC dopo il
+    giro, nome -> contenuto."""
     ven = load_file('dati_veneto.py')
     with tempfile.TemporaryDirectory() as folder, \
             mock.patch.object(ven.ET, 'parse', wraps=ven.ET.parse) as parse, \
@@ -177,6 +178,8 @@ def ven_parse(contents, date, stamp='20261105-010600'):
         write_json(ven.STATIONS_JSON, {code: {'LINKSTAZ': code + '.xml'} for code in contents})
         for code, text in contents.items():
             write_text(os.path.join(ven.DOWNLOAD_DIR, 'meteo', stamp + '-' + code + '.xml'), text)
+        for name in saved:
+            write_json(os.path.join(ven.PARSE_DIR, 'PREC', name), saved[name])
         ven.parse(stamp, date)
         prec = os.path.join(ven.PARSE_DIR, 'PREC')
         days = {name: read_json(os.path.join(prec, name)) for name in os.listdir(prec)}
@@ -226,6 +229,59 @@ class TestFileDiStazione(unittest.TestCase):
         _, output, stations = self.tn_parse({'T1': TN_STATION, 'T2': '<html>errore', 'T3': TN_STATION})
         self.assertEqual(stations, ['T1', 'T3'])
         self.assertIn('SKIP 20261105-030000-T2.xml', output)
+
+
+def frozen_clock(utc, civil):
+    """datetime.datetime con utcnow() fermo a utc e now() fermo a civil (l'ora civile italiana)."""
+    class Clock(datetime.datetime):
+        @classmethod
+        def utcnow(cls):
+            return utc
+
+        @classmethod
+        def now(cls, tz=None):
+            return civil
+
+    return mock.patch.object(datetime, 'datetime', Clock)
+
+
+class TestVenetoDopoMezzanotte(unittest.TestCase):
+    """Gli istanti ARPAV sono in ora solare e la misura delle 23:30 si pubblica dopo mezzanotte: nelle prime
+    ore del giorno solare il giro di oggi fonde anche ieri, senza aspettare il giro delle 06:05."""
+
+    def test_inverno(self):
+        saved = {'PREC-20261104.json': {'610': {
+            'ISTANTERUN': '202611042320', 'ORALEGALE': 0, 'STAZIONE': {}, 'SENSORE': {},
+            'MISURE': {'ISTANTE': ['202611042230', '202611042300'], 'ORALEGALE': [0, 0],
+                       'VM': ['0.0', '0.2']}}}}
+        rows = [('202611042300', '0.2'), ('202611042330', '0.4'), ('202611050000', '0.0'),
+                ('202611050030', '0.6')]
+        with frozen_clock(datetime.datetime(2026, 11, 5, 0, 6), datetime.datetime(2026, 11, 5, 1, 6)):
+            _, _, days = ven_parse({'610': ven_station('610', '202611050050', {'PREC': rows})}, ['t'], saved)
+        yesterday = days['PREC-20261104.json']['610']['MISURE']
+        self.assertEqual(yesterday['ISTANTE'], ['202611042230', '202611042300', '202611042330'])
+        self.assertEqual(yesterday['VM'], ['0.0', '0.2', '0.4'])
+        today = days['PREC-20261105.json']['610']['MISURE']
+        self.assertEqual(today['ISTANTE'], ['202611050000', '202611050030'])
+
+    def test_estate(self):
+        # alle 00:36 civili del 16/07 in ora solare sono le 23:36 del 15: le misure vanno nel file del 15
+        rows = [('202607152230', '0.2'), ('202607152300', '0.4')]
+        with frozen_clock(datetime.datetime(2026, 7, 15, 22, 36), datetime.datetime(2026, 7, 16, 0, 36)):
+            _, _, days = ven_parse({'610': ven_station('610', '202607152350', {'PREC': rows})}, ['t'])
+        self.assertEqual(sorted(days), ['PREC-20260715.json'])
+        measures = days['PREC-20260715.json']['610']['MISURE']
+        self.assertEqual(measures['ISTANTE'], ['202607152230', '202607152300'])
+        self.assertEqual(measures['ORALEGALE'], [1, 1])
+
+    def test_giorni(self):
+        ven = load_file('dati_veneto.py')
+        today = datetime.date(2026, 11, 5)
+        yesterday = today - datetime.timedelta(days=1)
+        for hour, date, days in [(1, ['t'], [yesterday, today]), (2, ['t'], [today]), (6, ['y'], [yesterday]),
+                                 (6, ['2026', '10', '01'], [datetime.date(2026, 10, 1)])]:
+            with mock.patch.object(comune, 'now_solar', return_value=datetime.datetime(2026, 11, 5, hour, 6)):
+                self.assertEqual(ven.days_to_merge(date), days)
 
 
 BZ_NOW = datetime.datetime(2026, 11, 5, 4, 12)                  # ora solare del giro

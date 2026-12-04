@@ -27,6 +27,9 @@ VARIABLES = {'TEMP': 'meteo', 'PREC': 'meteo', 'VVENTO': 'meteo', 'DVENTO': 'met
 LIST_FIELDS = ('IDSTAZ', 'NOME', 'X', 'Y', 'QUOTA', 'TIPOSTAZ', 'COMUNE', 'PROVINCIA', 'LINKSTAZ')
 STATION_FIELDS = ('IDSTAZ', 'NOME', 'X', 'Y', 'QUOTA', 'TIPOSTAZ', 'COMUNE', 'PROVINCIA', 'ATTIVAZIONE')
 SENSOR_FIELDS = ('ID', 'PARAMNM', 'TYPE', 'UNITNM', 'UNITCODE', 'FREQ', 'GUARDIA1', 'GUARDIA2', 'GUARDIA3')
+# una misura si pubblica una ventina di minuti dopo, qualcuna un'ora dopo: fino a quest'ora solare il giro di
+# oggi fonde anche ieri, così l'ultima mezz'ora del giorno non aspetta il giro delle 06:05
+LATE_HOURS = 2
 
 
 def download():
@@ -60,17 +63,16 @@ def download():
     return stamp
 
 
-def day_window(date):
-    """Primo e ultimo istante (AAAAMMGGhhmm) del giorno da archiviare: oggi finora, ieri, o AAAA MM GG."""
-    # ora locale di proposito, anche se ARPAV dà l'ora solare: con l'ora legale funziona lo stesso
-    now = datetime.datetime.now()
+def days_to_merge(date):
+    """I giorni da archiviare, in ora solare come gli istanti ARPAV: oggi (e ieri fino alle LATE_HOURS), ieri,
+    o AAAA MM GG."""
+    now = comune.now_solar()
+    today, yesterday = now.date(), now.date() - datetime.timedelta(days=1)
     if date[0] in ('today', 'Today', 'TODAY', 't', 'T'):
-        return now.strftime('%Y%m%d0000'), now.strftime('%Y%m%d%H%M')
+        return [yesterday, today] if now.hour < LATE_HOURS else [today]
     if date[0] in ('yesterday', 'Yesterday', 'YESTERDAY', 'y', 'Y'):
-        day = now - datetime.timedelta(days=1)
-    else:
-        day = datetime.datetime(int(date[0]), int(date[1]), int(date[2]))
-    return day.strftime('%Y%m%d0000'), day.strftime('%Y%m%d2359')
+        return [yesterday]
+    return [datetime.date(int(date[0]), int(date[1]), int(date[2]))]
 
 
 def read_station(root, var):
@@ -126,20 +128,22 @@ def store(archive, code, reading, begin, end, dst):
 
 
 def parse(stamp, date, debug=False):
-    """Nel file del giorno: dati di stazione e sensore del giro e, se la stazione si è aggiornata
-    (ISTANTERUN), le sue misure del giorno (vedi store). Ogni file di stazione si legge una volta."""
+    """Nel file di ogni giorno da archiviare (days_to_merge): dati di stazione e sensore del giro e, se la
+    stazione si è aggiornata (ISTANTERUN), le sue misure del giorno (vedi store). Ogni file di stazione si
+    legge una volta."""
     for var in VARIABLES:
         os.makedirs(os.path.join(PARSE_DIR, var), exist_ok=True)
     stations = comune.load_json(STATIONS_JSON)
-    begin, end = day_window(date)
+    days = [day.strftime('%Y%m%d') for day in days_to_merge(date)]
     if debug:
-        print('finestra %s - %s' % (begin, end))
+        print('giorni: ' + ', '.join(days))
     # ORALEGALE nei file: 1 se il giro avviene con l'ora legale (solo un'informazione)
     dst = int(comune.is_dst_civil(datetime.datetime.now()))
-    paths = {var: os.path.join(PARSE_DIR, var, var + '-' + begin[:8] + '.json') for var in VARIABLES}
-    archives = {var: comune.load_json(path) for var, path in paths.items()}
+    paths = {(var, day): os.path.join(PARSE_DIR, var, var + '-' + day + '.json')
+             for var in VARIABLES for day in days}
+    archives = {key: comune.load_json(path) for key, path in paths.items()}
     done = {var: set() for var in VARIABLES}    # lo stesso IDSTAZ in due file: vale il primo
-    added = 0
+    added = dict.fromkeys(days, 0)
     for station in stations.values():
         for list_id in STATION_LISTS:
             xml_path = os.path.join(DOWNLOAD_DIR, list_id, stamp + '-' + station['LINKSTAZ'])
@@ -161,11 +165,13 @@ def parse(stamp, date, debug=False):
                 reading = read_station(root, var)
                 if debug:
                     print('  %s %s: aggiornamento %s' % (var, code, reading[0]))
-                added += store(archives[var], code, reading, begin, end, dst)
+                for day in days:
+                    added[day] += store(archives[var, day], code, reading, day + '0000', day + '2359', dst)
     # in ordine alfabetico: se una scrittura si ferma (disco pieno), restano scritte le variabili precedenti
-    for var in sorted(VARIABLES):
-        comune.save_json(archives[var], paths[var])
-    print('[VEN] giorno %s | nuove letture inserite: %d' % (begin[:8], added))
+    for key in sorted(paths):
+        comune.save_json(archives[key], paths[key])
+    for day in days:
+        print('[VEN] giorno %s | nuove letture inserite: %d' % (day, added[day]))
 
 
 def main():
