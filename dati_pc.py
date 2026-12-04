@@ -299,7 +299,7 @@ def download_pie(full=False, debug=False):
         if page >= total_pages:
             break
         page += 1
-    # gli zeri di tutti gli idrometri dell'anagrafica, in entrambe le regioni: anche di quelli muti nella finestra
+    # gli zeri di tutti gli idrometri dell'anagrafica, anche dei muti nella finestra, in entrambe le regioni
     if zeros:
         for region in ('PIE', 'PC_PIE'):
             comune.save_json(zeros, os.path.join(comune.region_dir(region), 'zero_idrometrici.json'))
