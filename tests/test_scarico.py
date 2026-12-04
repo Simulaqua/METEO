@@ -13,10 +13,9 @@ from tests import registratore
 
 FIXTURES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures', 'scarico')
 # i nomi che recover.py e check_updates.py leggono negli script regionali, per regione (per i livelli AQ_* e PC_* di
-# check_updates.py in dati_aria.py e dati_pc.py); di FVG e TN recover.py ha solo il nome del modulo (le fonti non hanno
-# storico da recuperare): la prova controlla che si importi.
+# check_updates.py in dati_aria.py e dati_pc.py).
 # recover.py li legge direttamente: un nome sparito ferma la sua regione con ERRORE
-READ_BY_RECOVER = {'VEN': ['PARSE_DIR', 'VARIABLES'], 'FVG': [], 'TN': [],
+READ_BY_RECOVER = {'VEN': ['PARSE_DIR', 'VARIABLES'],
                    'BZ': ['PARSE_DIR', 'SENSORS_URL', 'VARIABLES', 'solar_moment'],
                    'LOM': ['DATA_URL', 'OPERATORS', 'PARSE_DIR', 'REGISTRY_URL', 'SKIP_DIR_VALUES', 'SKIP_VALUES',
                            'VARIABLES', 'compact_moment', 'coordinate'],

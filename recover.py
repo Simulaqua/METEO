@@ -40,14 +40,14 @@ import time
 import comune
 
 # cadenza nominale (minuti) di ogni fonte: il gate la usa per decidere cos'e' un buco
-CADENCE = {'VEN': 30, 'TN': 15, 'BZ': 10, 'FVG': 60, 'LOM': 10, 'ER': 15}
+CADENCE = {'VEN': 30, 'BZ': 10, 'LOM': 10, 'ER': 15}
 
 # Giorni di storico che la fonte serve davvero: oltre, un buco e' irrecuperabile e non deve
 # far partire scarichi inutili.
 SOURCE_MAX_DAYS = {'ER': 3}
 
-REGION_MODULE = {'VEN': 'dati_veneto', 'TN': 'dati_trentino', 'BZ': 'dati_altoadige',
-                 'FVG': 'dati_fvg', 'LOM': 'dati_lombardia', 'ER': 'dati_emilia_romagna'}
+REGION_MODULE = {'VEN': 'dati_veneto', 'BZ': 'dati_altoadige', 'LOM': 'dati_lombardia',
+                 'ER': 'dati_emilia_romagna'}
 
 # Aria (AQ_*) e idrometria (PC_*): i loro fetcher scaricano gia' una finestra di piu' giorni, basta
 # rieseguirli. code -> (script, argomento -r, cadenza min). PC_FVG e' a snapshot: non recupera il
