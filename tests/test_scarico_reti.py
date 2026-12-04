@@ -153,9 +153,54 @@ class TestStazionePersa(unittest.TestCase):
         self.assertIn('SKIP 20', output)
 
 
+VEN_FIELDS = ('IDSTAZ', 'NOME', 'X', 'Y', 'QUOTA', 'TIPOSTAZ', 'COMUNE', 'PROVINCIA', 'ATTIVAZIONE')
+
+
+def ven_station(code, run, sensors):
+    """Il file di una stazione ARPAV aggiornato a run, con i sensori sensors = {TYPE: [(ISTANTE, VM)]}."""
+    station = ''.join('<%s>%s</%s>' % (field, code if field == 'IDSTAZ' else '-', field)
+                      for field in VEN_FIELDS)
+    for sensor_type, rows in sensors.items():
+        data = ''.join('<DATI ISTANTE="%s"><VM>%s</VM></DATI>' % row for row in rows)
+        station += '<SENSORE><TYPE>%s</TYPE>%s</SENSORE>' % (sensor_type, data)
+    return '<CONTENITORE><ISTANTERUN>%s</ISTANTERUN><STAZIONE>%s</STAZIONE></CONTENITORE>' % (run, station)
+
+
+def ven_parse(contents, date, stamp='20261105-010600'):
+    """parse di dati_veneto con i file di stazione meteo contents = {codice: testo}, in una cartella
+    temporanea: le chiamate a ET.parse, l'uscita e i file PREC del giorno, nome -> contenuto."""
+    ven = load_file('dati_veneto.py')
+    with tempfile.TemporaryDirectory() as folder, \
+            mock.patch.object(ven.ET, 'parse', wraps=ven.ET.parse) as parse, \
+            contextlib.redirect_stdout(io.StringIO()) as output:
+        use_folder(ven, folder)
+        write_json(ven.STATIONS_JSON, {code: {'LINKSTAZ': code + '.xml'} for code in contents})
+        for code, text in contents.items():
+            write_text(os.path.join(ven.DOWNLOAD_DIR, 'meteo', stamp + '-' + code + '.xml'), text)
+        ven.parse(stamp, date)
+        prec = os.path.join(ven.PARSE_DIR, 'PREC')
+        days = {name: read_json(os.path.join(prec, name)) for name in os.listdir(prec)}
+    return parse.call_count, output.getvalue(), days
+
+
+def ven_meteo(code):
+    return ven_station(code, '202611050630', {'PREC': [('202611041000', '0.2')],
+                                              'TEMP': [('202611041000', '9.5')]})
+
+
 class TestFileDiStazione(unittest.TestCase):
     """Ogni XML di stazione si legge una volta, non una per variabile; uno che non si legge (una pagina di
     errore) salta solo la sua stazione."""
+
+    def test_veneto(self):
+        calls, _, days = ven_parse({'610': ven_meteo('610'), '620': ven_meteo('620')}, ['2026', '11', '04'])
+        self.assertEqual((calls, sorted(days['PREC-20261104.json'])), (2, ['610', '620']))
+
+    def test_veneto_file_rotto(self):
+        contents = {'610': ven_meteo('610'), '615': '<html>errore', '620': ven_meteo('620')}
+        _, output, days = ven_parse(contents, ['2026', '11', '04'])
+        self.assertEqual(sorted(days['PREC-20261104.json']), ['610', '620'])
+        self.assertIn('SKIP 20261105-010600-615.xml', output)
 
     def tn_parse(self, contents):
         """parse di dati_trentino con i file di stazione contents = {codice: testo}: le chiamate a ET.parse,

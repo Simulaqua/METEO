@@ -110,9 +110,24 @@ def merge(saved, measures, begin, end, dst):
     return changed
 
 
+def store(archive, code, reading, begin, end, dst):
+    """Mette nel record di code i dati di stazione e sensore di reading (read_station) e, se la stazione si è
+    aggiornata (ISTANTERUN), le misure del giorno [begin, end]. Restituisce le letture aggiunte o cambiate."""
+    run, info, sensor, measures = reading
+    record = archive.get(code)
+    if record is None:
+        record = archive[code] = {'ISTANTERUN': None, 'ORALEGALE': None, 'STAZIONE': None, 'SENSORE': None,
+                                  'MISURE': {'ISTANTE': [], 'ORALEGALE': [], 'VM': []}}
+    last_run = record['ISTANTERUN']
+    record.update(ISTANTERUN=run, STAZIONE=info, SENSORE=sensor, ORALEGALE=dst)
+    if run == last_run:                         # stesso aggiornamento della stazione: niente di nuovo
+        return 0
+    return merge(record['MISURE'], measures, begin, end, dst)
+
+
 def parse(stamp, date, debug=False):
     """Nel file del giorno: dati di stazione e sensore del giro e, se la stazione si è aggiornata
-    (ISTANTERUN), le sue misure del giorno (vedi merge)."""
+    (ISTANTERUN), le sue misure del giorno (vedi store). Ogni file di stazione si legge una volta."""
     for var in VARIABLES:
         os.makedirs(os.path.join(PARSE_DIR, var), exist_ok=True)
     stations = comune.load_json(STATIONS_JSON)
@@ -121,45 +136,35 @@ def parse(stamp, date, debug=False):
         print('finestra %s - %s' % (begin, end))
     # ORALEGALE nei file: 1 se il giro avviene con l'ora legale (solo un'informazione)
     dst = int(comune.is_dst_civil(datetime.datetime.now()))
+    paths = {var: os.path.join(PARSE_DIR, var, var + '-' + begin[:8] + '.json') for var in VARIABLES}
+    archives = {var: comune.load_json(path) for var, path in paths.items()}
+    done = {var: set() for var in VARIABLES}    # lo stesso IDSTAZ in due file: vale il primo
     added = 0
-    # in ordine alfabetico: se un file rotto ferma il giro, restano scritte le variabili precedenti
-    for var in sorted(VARIABLES):
-        list_id = VARIABLES[var]
-        path = os.path.join(PARSE_DIR, var, var + '-' + begin[:8] + '.json')
-        archive = comune.load_json(path)
-        done = set()
-        for station in stations.values():
+    for station in stations.values():
+        for list_id in STATION_LISTS:
             xml_path = os.path.join(DOWNLOAD_DIR, list_id, stamp + '-' + station['LINKSTAZ'])
             if not os.path.exists(xml_path):
                 continue
-            root = ET.parse(xml_path).getroot()
-            if var not in [t.text for t in root.findall('STAZIONE/SENSORE/TYPE')]:
+            try:
+                root = ET.parse(xml_path).getroot()
+            except ET.ParseError as error:     # una pagina di errore al posto del file: salta la stazione
+                print('SKIP %s (%s)' % (os.path.basename(xml_path), error))
                 continue
-            code = root.find('STAZIONE/IDSTAZ').text
-            if code in done:                    # lo stesso IDSTAZ in due file: vale il primo
-                continue
-            done.add(code)
-            run, info, sensor, measures = read_station(root, var)
-            if debug:
-                print('  %s %s: aggiornamento %s' % (var, code, run))
-            if code in archive:
-                record = archive[code]
-                last_run = record['ISTANTERUN']
-            else:
-                record = {
-                    'ISTANTERUN': None, 'ORALEGALE': None, 'STAZIONE': None, 'SENSORE': None,
-                    'MISURE': {'ISTANTE': [], 'ORALEGALE': [], 'VM': []}
-                }
-                archive[code] = record
-                last_run = None
-            record['ISTANTERUN'] = run
-            record['STAZIONE'] = info
-            record['SENSORE'] = sensor
-            record['ORALEGALE'] = dst
-            if run == last_run:                 # stesso aggiornamento della stazione: niente di nuovo
-                continue
-            added += merge(record['MISURE'], measures, begin, end, dst)
-        comune.save_json(archive, path)
+            types = {t.text for t in root.findall('STAZIONE/SENSORE/TYPE')}
+            for var in sorted(VARIABLES):
+                if VARIABLES[var] != list_id or var not in types:
+                    continue
+                code = root.find('STAZIONE/IDSTAZ').text
+                if code in done[var]:
+                    continue
+                done[var].add(code)
+                reading = read_station(root, var)
+                if debug:
+                    print('  %s %s: aggiornamento %s' % (var, code, reading[0]))
+                added += store(archives[var], code, reading, begin, end, dst)
+    # in ordine alfabetico: se una scrittura si ferma (disco pieno), restano scritte le variabili precedenti
+    for var in sorted(VARIABLES):
+        comune.save_json(archives[var], paths[var])
     print('[VEN] giorno %s | nuove letture inserite: %d' % (begin[:8], added))
 
 
