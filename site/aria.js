@@ -115,17 +115,6 @@ const aqY = m => ({ range:m.aqTop ? () => [0, m.aqTop + 0.3] : (u, mn, mx) => {
   const top = mx > 0 ? uPlot.rangeNum(0, mx, 0.1, true)[1] : 1;
   return [0, Math.max(top, m.limit ? m.limit * 1.12 : 1)];
 } });
-let aqCtx = null;
-function aqTextW(t, px){
-  aqCtx = aqCtx || document.createElement('canvas').getContext('2d');
-  aqCtx.font = cssFont(px);
-  return aqCtx.measureText(t).width;
-}
-// l'indice: asse largo quanto i nomi delle classi
-function aqAxisSize(m, hi, narrow){
-  const w = EAQI_BANDS.slice(0, m.aqTop).map(b => aqTextW(b.l, hi ? 20 : 12));
-  return Math.max(Math.ceil(Math.max(...w)) + (hi ? 24 : 16), hi ? 82 : narrow ? 38 : 54);
-}
 // PM10: la linea tratteggiata del limite, sopra le barre
 function drawLimit(lim, scale, hi){
   return u => {

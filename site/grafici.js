@@ -158,11 +158,16 @@ function renderCompareSet(label, unit, list, why){
   setStatus('');
   const shown = tabs.map(t => t.props);              // possono essere di reti diverse: si citano tutte
   el('source').innerHTML = sourceNote(shown);
-  // reti con unita' diverse: i livelli in cm sempre in m, vento e radiazione del Friuli (km/h, kJ/m²) in m/s
-  // e W/m² se accanto ad altre reti; lo zero idrometrico solo se ce l'hanno tutte (se no ognuna sul suo)
+  // reti con unita' diverse: i livelli in cm sempre in m, le durate in secondi in minuti come nel grafico,
+  // vento e radiazione del Friuli (km/h, kJ/m²) in m/s e W/m² se accanto ad altre reti; lo zero idrometrico
+  // solo se ce l'hanno tutte (se no ognuna sul suo)
   const umOf = t => (unitsByRegion[t.props._region] || {})[label];
   const mixed = new Set(tabs.map(umOf)).size > 1, allOff = tabs.every(t => varOffset(label, t.props));
-  const convOf = t => { const c = UNIT_TO[umOf(t)]; return c && (mixed || umOf(t) === 'cm') ? c : null; };
+  const convOf = t => {
+    if(secDuration(label, umOf(t))) return ['min', 1 / 60];
+    const c = UNIT_TO[umOf(t)];
+    return c && (mixed || umOf(t) === 'cm') ? c : null;
+  };
   const normOf = t => ({ off: allOff ? varOffset(label, t.props) : 0, sc: (convOf(t) || [, 1])[1] });
   const conv = tabs.map(convOf).find(Boolean);
   const uLab = allOff ? 'm s.m.m.' : conv ? conv[0] : unit;
@@ -274,6 +279,18 @@ const AXTX = () => document.body.classList.contains('dark') ? '#c7d3e0' : '#1c27
 // carattere, griglia e assi dei grafici; hi = PNG: su bianco, font grandi e niente cursore
 const plotLook = hi => ({ fnt:{ font:cssFont(hi ? 20 : 12) }, grid:hi ? '#e3e9f0' : GRID(),
                           ax:hi ? '#33475a' : AXTX() });
+let textCtx = null;
+function textW(t, px){
+  textCtx = textCtx || document.createElement('canvas').getContext('2d');
+  textCtx.font = cssFont(px);
+  return textCtx.measureText(t).width;
+}
+// l'asse dei valori largo quanto la sua tacca piu' lunga («1035» sul telefono, i nomi delle classi
+// dell'aria), mai meno di min
+const valAxisSize = (hi, min) => (u, vals, i) => {
+  const a = u.axes[i], w = (vals || []).filter(t => t != null).map(t => textW(String(t), hi ? 20 : 12));
+  return Math.max(min, Math.ceil(Math.max(0, ...w)) + a.ticks.size + a.gap + (hi ? 9 : 1));
+};
 // solo la linea verticale: una orizzontale varrebbe per un asse solo
 const plotCursor = (hi, more) => hi ? { show:false } : Object.assign({
   y:false, drag:{ x:true, y:false }, dataIdx:cursorDataIdx, points:{ show:hoverPt } }, more);
@@ -1411,18 +1428,17 @@ function renderChart(label){
   if(label === WBIL) return renderBilancio();
   // il Vento e' la velocita', un gruppo (suolo, neve) il suo primo membro: i confronti sono di una variabile
   const cv = itemCols(label, currentStation._table || { cols:{} }, currentStation)[0];
-  const unit = varUnit(cv, currentStation);
   if(chartMode === 'compare' || chartMode === 'compare30'){
     const st = currentStation, d30 = chartMode === 'compare30', t = d30 ? st._table30 : st._table;
     if(t){
       if(d30 && !t.cols[cv]) setStatus('Nessun dato a 30 giorni.');      // le grandezze calcolate non ci sono
-      renderCompare(t, cv, unit);
+      renderCompare(t, cv);
     } else if(d30) ensureTable30().then(ok => {      // un'altra stazione: i 30 giorni ancora da caricare
       if(ok && currentStation === st && chartMode === 'compare30') renderChart(label);
     });
     return;
   }
-  if(chartMode === 'near') return renderNear(cv, unit);
+  if(chartMode === 'near') return renderNear(cv, varUnit(cv, currentStation));
   const m = mainModel(currentStation, selVars(), chartMode);
   chart = new uPlot(mainOpts(m, { w: chartWidth(), h: chartHeight() }), m.data, el('chart'));
   chart._m = m;
@@ -1700,14 +1716,13 @@ function mainOpts(m, o){
       .concat(m.radar && g.key === m.s1.scale ? [{ text:'Radar', color:col('RADAR') }] : []);
     const a = Object.assign({
       scale: g.key, grid: k ? { show:false } : { stroke: grid }, unit: g.unit, unitSize: hi ? 20 : 12,
-      names: named ? names : null,
-      size: hi ? 82 : narrow ? 38 : 54, stroke: many && one ? col(one, true) : ax, space: hi ? 70 : 44,
-      incrs: TICK_STEPS, values: tickTexts
+      names: named ? names : null, size: valAxisSize(hi, hi ? 82 : narrow ? 38 : 54),
+      stroke: many && one ? col(one, true) : ax, space: hi ? 70 : 44, incrs: TICK_STEPS, values: tickTexts
     }, fnt);
     if(k) a.side = 1;
     // aria: l'indice ha i nomi delle classi sull'asse
     if(m.aqTop) Object.assign(a, {
-      size:aqAxisSize(m, hi, narrow), unit:null, splits:() => EAQI_BANDS.slice(0, m.aqTop).map(b => b.v),
+      unit:null, splits:() => EAQI_BANDS.slice(0, m.aqTop).map(b => b.v),
       values:(u, ticks) => ticks.map(t => (EAQI_BANDS[t - 1] || {}).l || '')
     });
     axes.push(g.dir ? dirAxis(a) : a);
@@ -1760,8 +1775,8 @@ function mainOpts(m, o){
 
 // Modo 'Confronto': una curva grigia per ogni giorno, sovrapposte per ora del giorno; oggi in blu sopra.
 // Pioggia: curva CUMULATA dalla mezzanotte (parte da 0 e arriva al totale del giorno); direzione: puntini.
-function renderCompare(t, label, unit){
-  const ys = applyOff(t.cols[label] || [], varOffset(label, currentStation), varScale(label, currentStation));
+function renderCompare(t, label){
+  const { ys, unit } = chartCol(t, label, currentStation);
   const rain = label === 'PREC', dir = isDirVar(label);
   const byDay = new Map();
   if(rain){

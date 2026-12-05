@@ -297,7 +297,7 @@
     { const s = chart._m.ss[0], ya = chart.axes.find(a => a.scale === (s.scale || 'y')), vals = ya.values(chart, [1, 2, 3, 4]);
       eq('indice: barre della classe, nomi delle classi sull\'asse', [s.kind, vals], ['aqbars', ['Buona', 'Discreta', 'Moderata', 'Scarsa']]);
       { const L = R(chart.over).left - R(chart.root).left;
-        const w = Math.ceil(Math.max(...vals.map(v => aqTextW(v, 12))));
+        const w = Math.ceil(Math.max(...vals.map(v => textW(v, 12))));
         log(L >= w + 15, 'indice: l\'asse contiene i nomi delle classi', JSON.stringify([L, w])); }
       // ogni ora: la classe peggiore fra le letture dell'ora e la media del giorno delle polveri
       const pm = new Set(['PM10', 'PM25']);
@@ -5095,6 +5095,36 @@
         await hover(xs[j + 1] - 0.2 * (xs[j + 1] - xs[j]));
         eq(varShort(v) + ': fra due letture vale la prima', labs()[0], numTxt(ys[j], v) + (un ? ' ' + un : ''));
       }
+    });
+
+    // il soleggiamento in secondi dell'Alto Adige: in minuti anche nel confronto dei giorni e con le vicine
+    await part('durate nei confronti', async () => {
+      const S = await find('SOLEGG', c => c.length > 0 && Math.max(...c) > 60, ['BZ']);
+      log(!!S, 'Soleggiamento (BZ, s) con del sole: stazione trovata', '');
+      if(!S) return;
+      await open(S, 'SOLEGG', 'week');
+      for(const md of ['compare', 'near']){
+        await pickMode(md);
+        await until(() => !!chart && (md === 'near' ? !!chart._near : !!chart._days), 8000); await sleep(300);
+        const ys = chart.data.slice(1).flat().filter(y => y != null);
+        eq('Soleggiamento (BZ), ' + md + ': in minuti come il grafico',
+           [chart._unit, ys.length > 0 && Math.max(...ys) <= 60], ['min', true]);
+      }
+      await pickMode('week');
+    });
+
+    // l'asse dei valori largo quanto la sua tacca piu' lunga, anche sul telefono
+    await part('asse dei valori', async () => {
+      const P = await find('PRESS', c => c.length > 0 && Math.max(...c) >= 1000);
+      log(!!P, 'Pressione oltre 1000 hPa: stazione trovata', '');
+      if(!P) return;
+      await open(P, 'PRESS', 'week');
+      const a = chart.axes.find(a => a.scale !== 'x'), vals = a._values.filter(t => t != null);
+      const cx = document.createElement('canvas').getContext('2d');
+      cx.font = cssFont(12);
+      const need = Math.ceil(Math.max(...vals.map(t => cx.measureText(t).width))) + a.ticks.size + a.gap;
+      log(a._size >= need, 'Pressione: «' + vals[vals.length - 1] + '» intero a ' + innerWidth + ' px',
+          JSON.stringify([a._size, need]));
     });
 
     // la testata della scheda come il grafico: il nome del codice, le durate in minuti; la mappa col numero
