@@ -1566,7 +1566,7 @@ function mainModel(st, vars, mode){
   const ss = vars.flatMap(v => itemCols(v, t, st).map(c => {
     const { ys, unit } = chartCol(t, c, st), s = { v, src: c, unit };
     if(GROUP_OF[c]) s.member = true;
-    if(aq && AQ_ROWS.includes(c)) return Object.assign(s, aqSeries(st, c, from, to));
+    if(aq && AQ_VARS.includes(c)) return Object.assign(s, aqSeries(st, c, from, to));
     if(c === SNOWNEW){                   // una barra sulla sua giornata civile
       const fs = freshSnow(t), keep = fs.x.map(x => x >= from && x < to);
       const x = fs.x.filter((_, j) => keep[j]), y = fs.y.filter((_, j) => keep[j]);

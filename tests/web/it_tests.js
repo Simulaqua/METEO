@@ -219,10 +219,10 @@
     finish();
   }
 
-  // Aria (proposta B): sopra il grafico la striscia delle classi, una riga per l'indice e per ogni sostanza con classi
-  // europee, una cella per ora; sotto la sostanza scelta a barre colorate per classe, colonne allineate. Le polveri
-  // giornaliere coprono il loro giorno (solare; in ER il dato delle 00:00 e' del giorno prima) e contano nell'indice
-  // per tutte le sue ore. Campione: dati locali di Milano Pascal (AQ_LOM 705).
+  // Aria (solo barre): la sostanza scelta a barre colorate per classe, la chiave delle classi in alto (col
+  // limite per il PM10); l'indice senza chiave, coi nomi delle classi sull'asse. Le polveri giornaliere
+  // coprono il loro giorno (solare; in ER il dato delle 00:00 e' del giorno prima) e contano nell'indice per
+  // tutte le sue ore. Campione: dati locali di Milano Pascal (AQ_LOM 705).
   async function suiteAria(){
     window.__errs = [];
     const R = e => e.getBoundingClientRect();
@@ -252,15 +252,7 @@
     { const s = chart._m.ss[0], k = s.x.length - 1;
       log(el('chartsum').textContent.includes('alle ' + fmtDayTime(s.x[k] + H)), 'riassunto: l\'ora in cui finisce la barra',
           el('chartsum').textContent); }
-    // l'indice di un'ora: la classe peggiore fra le sostanze dell'ora e le polveri del suo giorno
-    const t = P._table, xs = t.x, lo = chart.scales.x.min, hi = chart.scales.x.max;
-    const iNo2 = xs.map((x, i) => i).filter(i => t.cols.NO2[i] != null && xs[i] > lo + 6 * H && xs[i] < hi - 6 * H).slice(-30)[0];
-    const x0 = xs[iNo2];
-    const pmDay = v => { const j = xs.map((x, i) => i).find(i => t.cols[v][i] != null && dayOf(xs[i]) === dayOf(cellOf(x0)));
-      return j == null ? null : cls(v, t.cols[v][j]); };
-    const hourCls = v => { const js = xs.map((x, i) => i).filter(i => t.cols[v] && t.cols[v][i] != null && cellOf(xs[i]) === cellOf(x0));
-      return js.length ? Math.max(...js.map(i => cls(v, t.cols[v][i]))) : null; };
-    const want = Math.max(...['NO2', 'O3', 'SO2'].map(hourCls).concat(['PM10', 'PM25'].map(pmDay)).filter(k => k != null));
+    const t = P._table, xs = t.x;
     // 24 h e Oggi: le barre partono dall'ora in cui comincia il periodo, non da quella prima
     { const realNow = Date.now, md0 = chartMode, lo = Math.min(...xs.filter(x => x != null)), end = tableEnd(t, ['NO2']);
       const iN = xs.map((x, i) => i).filter(i => xs[i] != null && t.cols.NO2[i] != null).pop();
@@ -285,8 +277,10 @@
       const day = GIORNI[d.getUTCDay()] + ' ' + pad(d.getUTCDate()) + '/' + pad(d.getUTCMonth() + 1);
       log(el('chartsum').textContent.includes(day), 'riassunto del PM10: il giorno della media', el('chartsum').textContent); }
     // PNG: la stessa chiave nella legenda
-    { const key = pngKeyItems(chart._m, chart.series).map(k => k.label);
-      eq('PNG del PM10: classi e limite nella legenda', key, keyTxt()); }
+    { const key = pngKeyItems(chart._m, chart.series);
+      eq('PNG del PM10: classi e limite nella legenda', key.map(k => k.label), keyTxt());
+      eq('PNG del PM10: il limite tratteggiato, del colore degli assi', key[key.length - 1],
+         { label:'limite', stroke:'#33475a', dash:true }); }
     // zoom su un pomeriggio: la barra del giorno lo copre tutto
     { const s = chart._m.ss[0], k = s.y.map((y, j) => j).filter(j => s.y[j] >= 8).pop();
       if(k == null) log(false, 'PM10, zoom su un pomeriggio', 'nessun valore');
@@ -302,8 +296,28 @@
     await pick('EAQI');
     { const s = chart._m.ss[0], ya = chart.axes.find(a => a.scale === (s.scale || 'y')), vals = ya.values(chart, [1, 2, 3, 4]);
       eq('indice: barre della classe, nomi delle classi sull\'asse', [s.kind, vals], ['aqbars', ['Buona', 'Discreta', 'Moderata', 'Scarsa']]);
-      const k = s.x.indexOf(cellOf(x0));
-      eq('indice di un\'ora: la classe peggiore fra le sostanze', k >= 0 ? s.y[k] : null, want);
+      { const L = R(chart.over).left - R(chart.root).left;
+        const w = Math.ceil(Math.max(...vals.map(v => aqTextW(v, 12))));
+        log(L >= w + 15, 'indice: l\'asse contiene i nomi delle classi', JSON.stringify([L, w])); }
+      // ogni ora: la classe peggiore fra le letture dell'ora e la media del giorno delle polveri
+      const pm = new Set(['PM10', 'PM25']);
+      const polls = ['NO2', 'O3', 'SO2', 'PM10', 'PM25'].filter(v => t.cols[v]);
+      const clsAt = (v, h) => {
+        const ys = xs.map((x, i) => i).filter(i => t.cols[v][i] != null
+          && (pm.has(v) ? dayOf(xs[i]) === dayOf(h) : cellOf(xs[i]) === h)).map(i => t.cols[v][i]);
+        if(!ys.length) return 0;
+        return cls(v, pm.has(v) ? Math.floor(ys.reduce((a, b) => a + b) / ys.length + 0.5) : Math.max(...ys));
+      };
+      const want = [];
+      let byPm = 0;
+      for(let h = s.x[0]; h <= s.x[s.x.length - 1]; h += H){
+        const c = Math.max(0, ...polls.map(v => clsAt(v, h)));
+        if(c) want.push([h, c]);
+        if(c > Math.max(0, ...polls.filter(v => !pm.has(v)).map(v => clsAt(v, h)))) byPm++;
+      }
+      if(!DATA_BASE.startsWith('http')) log(byPm > 0, 'nel campione ci sono ore decise dalle polveri', byPm);
+      eq('indice di ogni ora: la classe peggiore fra le sostanze dell\'ora e le polveri del giorno',
+         s.x.map((h, k) => [h, s.y[k]]), want);
       eq('indice: nessuna chiave, le classi sono sull\'asse', keyTxt(), []);
       eq('PNG dell\'indice: nessuna voce', pngKeyItems(chart._m, chart.series), []); }
     // con «+» il grafico di sempre, senza chiave delle classi
@@ -312,6 +326,9 @@
     log(chart._m.ss.every(s => s.kind === 'line') && !keyTxt().length, 'con piu\' variabili: linee e nessuna chiave', JSON.stringify(keyTxt()));
     extraVars.length = 0; buildVarRow(); renderChart(currentVar); await sleep(300);
     log(chart._m.ss[0].kind === 'aqbars' && keyTxt().length >= 4, 'tolta la variabile in piu\': di nuovo barre e chiave', '');
+    { const T = Math.max(...xs.filter(x => x != null)) + 10 * 86400;
+      const e = Object.assign({ src:'NO2' }, aqSeries(P, 'NO2', T, T + H));
+      eq('senza letture: niente barre ne\' chiave', [e.x.length, aqKeyItems(e, false)], [0, []]); }
     // Veneto: la media del giorno delle polveri, ripubblicata piu' volte al giorno, resta una barra per giorno;
     // l'ozono letto alle :59 ha la barra della sua ora
     const V = st('AQ_VEN', '500015821');
@@ -3587,7 +3604,7 @@
         const today = Math.floor((Date.now() / 1000 - jan1) / DAY_S), from = Math.floor((Date.UTC(y, 6, 8) / 1000 - jan1) / DAY_S);
         const arr = [...Array(today + 1).keys()].map(i => i < from ? null : (i % 7 === 0 && i < from + 23 * 7 ? 60 : 30));
         const n = arr.filter(v => v > 50).length;
-        const W = allFeatures.map(f => f.properties).find(p => p._region === 'VEN');
+        const W = P;
         const realYear = window.loadPm10Year, file = { anno:y, soglia:50, ammessi:35, s:{ [A.scode]:arr, [W.scode]:arr } };
         window.loadPm10Year = async reg => reg === A._region ? file : null;
         try {
@@ -3602,6 +3619,11 @@
           cardClose();
           let release = () => {};
           window.loadPm10Year = () => new Promise(res => { release = () => res(file); });
+          cardOpen();
+          const early = !card.hidden && !pmRow();
+          release(); await until(pmRow, 3000);
+          log(early && pmRow(), 'PM10: la scheda si apre subito, la riga col file', card.textContent);
+          cardClose();
           cardOpen(); cardClose();
           await open(W);
           cardOpen(); release(); await sleep(50);

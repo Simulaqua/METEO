@@ -776,7 +776,7 @@ function stationCard(pm){
   const pr = pm && pm10Row(p, pm);
   if(pr) rows.push(pr);
   return '<h4>' + escHtml(prettyName(p.name || p.scode)) + '</h4><dl>' +
-         rows.map(([k, v]) => '<dt>' + k + '</dt><dd>' + escHtml(v) + '</dd>').join('') + '</dl>';
+         rows.map(([k, v]) => '<dt>' + escHtml(k) + '</dt><dd>' + escHtml(v) + '</dd>').join('') + '</dl>';
 }
 function cardOpen(){
   const st = currentStation;
@@ -785,7 +785,7 @@ function cardOpen(){
   el('stCard').hidden = false;
   el('stInfo').setAttribute('aria-expanded', 'true');
   // il file del PM10 arriva dopo: la sua riga in fondo, se la scheda e' ancora aperta su questa stazione
-  if(aqPolls(st).includes('PM10') && isAqStation(st)) loadPm10Year(st._region).then(pm => {
+  if(/^AQ_/.test(st._region) && aqPolls(st).includes('PM10')) loadPm10Year(st._region).then(pm => {
     if(pm && st === currentStation && !el('stCard').hidden) el('stCard').innerHTML = stationCard(pm);
   });
 }

@@ -1481,8 +1481,8 @@ function seriesDays(p, v, today){
   const t = p._table, ys = t && t.cols[v], reg = p._region;
   const days = Array.from({ length:7 }, (_, k) => today - 7 + k);
   if(!ys) return days.map(() => null);
-  if(/^AQ_/.test(reg) && (AQ_MAX.has(v) || AQ_MEAN.has(v))){        // il valore del giorno della scheda
-    const m = aqCells(p, v, true);
+  if(/^AQ_/.test(reg) && (AQ_MAX.has(v) || AQ_MEAN.has(v))){        // come le barre e l'indice della stazione
+    const m = aqValues(p, v, true);
     return days.map(d => m.has(d) ? m.get(d) : null);
   }
   const er = reg === 'AQ_ER' ? 60 : 0, last = new Map();

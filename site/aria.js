@@ -4,7 +4,7 @@
 // della scheda al passaggio (aqDayValue): nei dati l'indice salta di classe per un'ora a mezzanotte, quando
 // arriva il dato del giorno.
 
-const AQ_ROWS = ['EAQI', 'PM10', 'PM25', 'NO2', 'O3', 'SO2'];
+const AQ_VARS = ['EAQI', 'PM10', 'PM25', 'NO2', 'O3', 'SO2'];
 const AQ_DAILY = new Set(['PM10', 'PM25']);
 const AQ_LIMIT = { PM10:50 };                         // limite della media del giorno
 function aqClass(v, x){
@@ -13,7 +13,7 @@ function aqClass(v, x){
   while(k < s.length && x > s[k]) k++;
   return k + 1;
 }
-const aqPolls = st => AQ_ROWS.filter(v => v !== 'EAQI' && (st.variables || []).includes(v));
+const aqPolls = st => AQ_VARS.filter(v => v !== 'EAQI' && (st.variables || []).includes(v));
 const isAqStation = st => !!st && /^AQ_/.test(st._region) && aqPolls(st).length > 0;
 // le barre per classe stanno col grafico di una variabile: con «+», nei confronti e nello Storico il grafico
 // di sempre
@@ -54,7 +54,7 @@ const aqDailyData = (st, v) => AQ_DAILY.has(v) && AQ_DAY_PM.has(st._region);
 // i valori di una sostanza per giorno solare o per ora, letti una volta per tabella (periodi, indice e mappa
 // li riusano)
 const aqMemo = new WeakMap();
-function aqCells(st, v, daily){
+function aqValues(st, v, daily){
   const t = st._table, k = v + (daily ? '/g' : '/h');
   let memo = aqMemo.get(t);
   if(!memo) aqMemo.set(t, memo = new Map());
@@ -63,7 +63,7 @@ function aqCells(st, v, daily){
 }
 // l'indice delle ore di [a, b) con dati: [ora, classe]
 function aqIndex(st, a, b){
-  const rows = aqPolls(st).map(v => ({ v, daily:AQ_DAILY.has(v), m:aqCells(st, v, AQ_DAILY.has(v)) }));
+  const rows = aqPolls(st).map(v => ({ v, daily:AQ_DAILY.has(v), m:aqValues(st, v, AQ_DAILY.has(v)) }));
   const out = [];
   for(let h = Math.floor(a / HOUR) * HOUR; h < b; h += HOUR){
     const c = Math.max(0, ...rows.map(r => {
@@ -84,11 +84,11 @@ function aqSeries(st, v, from, to){
   else if(aqDailyData(st, v)){
     slot = DAY_S;
     slotTxt = 'day';
-    [...aqCells(st, v, true)].sort((p, q) => p[0] - q[0]).forEach(([d, val]) => {
+    [...aqValues(st, v, true)].sort((p, q) => p[0] - q[0]).forEach(([d, val]) => {
       const m = solarMidnight(d);
       if(m + DAY_S > from && m <= to){ x.push(m); y.push(val); }
     });
-  } else [...aqCells(st, v, false)].sort((p, q) => p[0] - q[0]).forEach(([h, val]) => {
+  } else [...aqValues(st, v, false)].sort((p, q) => p[0] - q[0]).forEach(([h, val]) => {
     if(h >= h0 && h < to){ x.push(h); y.push(val); }
   });
   const cls = y.map(val => v === 'EAQI' ? val : aqClass(v, val));
@@ -97,9 +97,9 @@ function aqSeries(st, v, from, to){
            rs:{ x, y, align:1, slot, hourly:false, step:slot, gaps:[] } };
 }
 // chiave: le classi e il tratteggio del limite; l'indice ha i nomi delle classi sull'asse
-const aqKeyItems = (s, hi) => s.src === 'EAQI' ? []
+const aqKeyItems = (s, hi) => s.src === 'EAQI' || !s.x.length ? []
   : EAQI_BANDS.slice(0, s.worst).map(b => ({ label:b.l, color:b.c }))
-    .concat(AQ_LIMIT[s.src] ? [{ label:'limite', color:hi ? '#33475a' : AXTX(), dash:true }] : []);
+    .concat(AQ_LIMIT[s.src] ? [{ label:'limite', color:plotLook(hi).ax, dash:true }] : []);
 const aqValTxt = (v, val, st) => v === 'EAQI' ? EAQI_BANDS[val - 1].l
   : fmtNum(val, v) + ' ' + (varUnit(v, st) || 'µg/m³') + ' · ' + EAQI_BANDS[aqClass(v, val) - 1].l;
 // il giorno solare d, «gio 08/10»
@@ -132,7 +132,7 @@ function drawLimit(lim, scale, hi){
     const ctx = u.ctx, k = ctx.canvas.width / Math.max(1, u.width);
     const y = Math.round(u.valToPos(lim, scale, true));
     ctx.save();
-    ctx.strokeStyle = hi ? '#33475a' : AXTX();
+    ctx.strokeStyle = plotLook(hi).ax;
     ctx.lineWidth = 1.5 * k;
     ctx.setLineDash([5 * k, 4 * k]);
     ctx.beginPath();
