@@ -249,7 +249,6 @@ function clearChart(){
   if(chart){ chart.destroy(); chart = null; }
   if(stackObj){ stackObj.destroy(); stackObj = null; }
   document.body.classList.remove('strips');
-  el('aqStrip').hidden = true;
   el('chart').innerHTML='';
   el('chartsum').textContent = '';
 }
@@ -293,10 +292,12 @@ function addLabels(u){
   u._labs.hidden = true;
   u.over.appendChild(u._labs);
 }
-// Chiave: per i codici quadratino e nome di ognuno, per le profondita' di un gruppo trattino e nome breve
+// Chiave: per i codici quadratino e nome di ognuno, per le profondita' di un gruppo trattino e nome breve,
+// per l'aria le classi e il limite
 function keyItems(m, hi){
   const codes = v => VAR_CODES[v].names.map((label, k) => ({ label, color:codeColor(v, k, hi) }));
   return m.ss.flatMap(s => s.kind === 'codes' ? codes(s.src).filter(k => k.color)
+    : s.kind === 'aqbars' ? aqKeyItems(s, hi)
     : s.member ? [{ label:memberName(s.src), color:memberColor(s.src, hi), line:true }] : []);
 }
 function chartKeyEl(items){
@@ -305,7 +306,10 @@ function chartKeyEl(items){
   items.forEach(it => {
     const s = document.createElement('span'), i = document.createElement('i');
     if(it.line) i.className = 'ln';
-    i.style.background = it.color;
+    if(it.dash){
+      i.className = 'lim';
+      i.style.borderColor = it.color;
+    } else i.style.background = it.color;
     s.append(i, it.label);
     k.appendChild(s);
   });
@@ -331,12 +335,12 @@ function addChartKey(u, items){
   });
 }
 // voci della chiave come serie della legenda del PNG (pngLegendRow)
-const keyAsSeries = items => items.map(k => k.line ? { label:k.label, stroke:k.color }
-                                                    : { label:k.label, kind:'bars', fill:k.color });
-// legenda del PNG: le serie, coi codici al posto della loro serie (come le classi dell'aria)
+const keyAsSeries = items => items.map(k => k.line || k.dash ? { label:k.label, stroke:k.color, dash:k.dash }
+                                                             : { label:k.label, kind:'bars', fill:k.color });
+// legenda del PNG: le serie, coi codici e le classi dell'aria al posto della loro serie
 const pngKeyItems = (m, series) => series.slice(1).flatMap((s, i) => {
   const d = m && m.ss[i];
-  return d && d.kind === 'codes' ? keyAsSeries(keyItems({ ss:[d] }, true)) : [s];
+  return d && (d.kind === 'codes' || d.kind === 'aqbars') ? keyAsSeries(keyItems({ ss:[d] }, true)) : [s];
 });
 // i minuti (i secondi dell'Alto Adige / 60) con al piu' un decimale
 const numTxt = (v, src, unit) => CM_VARS.has(src) ? (+v).toFixed(2)
@@ -1390,68 +1394,12 @@ function tableEnd(t, vars){
   return null;
 }
 
-// PM10: i giorni dell'anno con la media oltre il limite (pm10_anno.json del Pi), sotto il grafico
-const pm10Years = new Map();
-async function loadPm10Year(region){
-  const hit = pm10Years.get(region);
-  if(hit && Date.now() - hit.at < 10 * 60 * 1000) return hit.p;
-  const p = fdata(region + '/pm10_anno.json').then(r => r.ok ? r.json() : null).catch(() => null);
-  pm10Years.set(region, { at:Date.now(), p });
-  return p;
-}
-const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre',
-              'ottobre', 'novembre', 'dicembre'];
-const dalTxt = d => {                    // "dal 3 luglio", "dall'8 luglio", "dal 1° luglio"
-  const n = d.getUTCDate();
-  return (n === 8 || n === 11 ? 'dall\'' + n : 'dal ' + (n === 1 ? '1°' : n)) + ' ' + MESI[d.getUTCMonth()];
-};
-let _pmSeq = 0;
-async function showPm10Year(){
-  const box = el('pm10year'), st = currentStation, seq = ++_pmSeq;
-  if(!st || currentVar !== 'PM10' || !st._region.startsWith('AQ_') || isCompareMode() || histMode
-     || document.body.classList.contains('view-compare')){
-    box.hidden = true;
-    return;
-  }
-  const y = await loadPm10Year(st._region), arr = y && y.s && y.s[st.scode];
-  if(seq !== _pmSeq) return;
-  if(!arr || !arr.some(v => v != null)){ box.hidden = true; return; }
-  const year = y.anno, days = (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / 864e5;
-  const over = v => v != null && v > y.soglia, dayOf = i => new Date(Date.UTC(year, 0, 1 + i));
-  const first = arr.findIndex(v => v != null), n = arr.filter(over).length, c = varColor('PM10');
-  const unit = varUnit('PM10', st) || 'µg/m³';
-  const sentence = (n ? n + (n === 1 ? ' giorno' : ' giorni') : 'Nessun giorno') + ' oltre il limite, '
-                 + 'ammessi ' + y.ammessi + (first > 0 ? ', ' + dalTxt(dayOf(first)) : '');
-  const rects = arr.map((v, i) => v == null ? ''
-    : '<rect' + (over(v) ? ' class="over"' : ' fill-opacity="0.22"') + ' x="' + i + '" width="1" height="10"'
-      + ' fill="' + c + '"/>').join('');
-  const months = [0, 3, 6, 9].map(m => '<span class="py-m" style="left:'
-    + (100 * (Date.UTC(year, m, 1) - Date.UTC(year, 0, 1)) / 864e5 / days).toFixed(2) + '%">'
-    + MESI[m].slice(0, 3) + '</span>').join('');
-  box.innerHTML = '<span class="py-year">' + year + '</span><svg viewBox="0 0 ' + days
-    + ' 10" preserveAspectRatio="none" role="img" aria-label="' + escHtml(sentence) + '">'
-    + '<rect class="py-track" width="' + days + '" height="10"/>' + rects + '</svg>'
-    + '<span></span><div class="py-months">' + months + '</div><div class="py-txt" title="Limite: media del '
-    + 'giorno oltre ' + y.soglia + ' ' + unit + ', al massimo ' + y.ammessi + ' giorni l\'anno">'
-    + escHtml(sentence) + '</div>';
-  const sv = box.querySelector('svg'), tx = box.querySelector('.py-txt');
-  sv.addEventListener('pointermove', e => {
-    const r = sv.getBoundingClientRect(), i = Math.floor((e.clientX - r.left) / r.width * days), v = arr[i];
-    if(v == null){ tx.textContent = sentence; return; }
-    const d = dayOf(i);
-    tx.textContent = pad(d.getUTCDate()) + '/' + pad(d.getUTCMonth() + 1) + ': ' + v + ' ' + unit;
-  });
-  sv.addEventListener('pointerleave', () => { tx.textContent = sentence; });
-  box.hidden = false;
-}
-
 // grafico principale: 'week' (7 g), 'day3' (3 g), 'day' (24 h), 'mn' (da mezzanotte), con le variabili
 // scelte; 'compare'/'compare30' -> renderCompare (una variabile)
 function renderChart(label){
   clearChart();
   setStatus('');                         // il messaggio di una vista (niente vicine...) non resta
   if(!document.body.classList.contains('view-compare')) el('source').innerHTML = sourceNote([currentStation]);
-  showPm10Year();
   const stk = stacked();
   document.body.classList.toggle('stacked', stk);
   if(stk){ renderStackView(); return; }
@@ -1474,7 +1422,6 @@ function renderChart(label){
   }
   if(chartMode === 'near') return renderNear(cv, unit);
   const m = mainModel(currentStation, selVars(), chartMode);
-  aqStripPrepare(m);                     // prima: il grafico prende l'altezza che la striscia lascia
   chart = new uPlot(mainOpts(m, { w: chartWidth(), h: chartHeight() }), m.data, el('chart'));
   chart._m = m;
   chart._hi = (W, H) => mainOpts(m, { w: W, h: H, hi: true });
@@ -1613,7 +1560,7 @@ function mainModel(st, vars, mode){
   });
   // MN appena dopo mezzanotte, senza letture: almeno un'ora vuota
   const to = ok ? (mode === 'mn' ? Math.max(hi, from + HOUR) : hi) : 0;
-  const aq = aqStripOn(st, vars);
+  const aq = aqBarsOn(st, vars);
   const ss = vars.flatMap(v => itemCols(v, t, st).map(c => {
     const { ys, unit } = chartCol(t, c, st), s = { v, src: c, unit };
     if(GROUP_OF[c]) s.member = true;
@@ -1660,8 +1607,8 @@ function mainModel(st, vars, mode){
     };
   }
   // la neve fresca da sola ha solo le mezzanotti: la finestra e' il periodo (oggi fino all'ultima lettura);
-  // le barre dell'aria per intero e il periodo di tutte le sostanze (la striscia). Le barre dei giorni e
-  // delle finestre di n ore si tagliano ai bordi: non allargano il periodo.
+  // le barre dell'aria per intero, con tutto il periodo. Le barre dei giorni e delle finestre di n ore si
+  // tagliano ai bordi: non allargano il periodo.
   const free = ss.filter(s => !(s.rs && s.rs.clip)), byTime = (p, q) => p - q;
   const xs = free.length === ss.length ? X : free.flatMap(s => s.x.filter(x => x != null)).sort(byTime);
   const aw = s1.kind === 'aqbars' ? s1.win || [from, to] : null;
@@ -1687,8 +1634,7 @@ function mainModel(st, vars, mode){
     st, vars, ss, s1, cum, daily, wind, data, win, radar, events, radarSrc: st._radar,
     gaps: [].concat(...ss.map(s => s.rs && !(band && s.kind === 'codes') ? s.rs.gaps : [])),
     iCum, iHalf, iRadar: radar ? iHalf + 1 : null,
-    aqStrip: aq, limit: s1.colors && AQ_LIMIT[s1.src] || null,
-    aqTop: s1.colors && s1.src === 'EAQI' ? Math.max(4, ...s1.y) : 0
+    limit: s1.colors && AQ_LIMIT[s1.src] || null, aqTop: s1.colors && s1.src === 'EAQI' ? s1.worst : 0
   };
 }
 // Un asse per unita' di misura (temperatura e rugiada sullo stesso): il primo a sinistra, gli altri a destra.
@@ -1757,10 +1703,9 @@ function mainOpts(m, o){
       incrs: TICK_STEPS, values: tickTexts
     }, fnt);
     if(k) a.side = 1;
-    // aria: l'asse lascia il posto ai nomi delle righe della striscia; l'indice ha i nomi delle classi
-    if(m.aqStrip) a.size = aqAxisSize(m, hi, narrow);
+    // aria: l'indice ha i nomi delle classi sull'asse
     if(m.aqTop) Object.assign(a, {
-      unit:null, splits:() => EAQI_BANDS.slice(0, m.aqTop).map(b => b.v),
+      size:aqAxisSize(m, hi, narrow), unit:null, splits:() => EAQI_BANDS.slice(0, m.aqTop).map(b => b.v),
       values:(u, ticks) => ticks.map(t => (EAQI_BANDS[t - 1] || {}).l || '')
     });
     axes.push(g.dir ? dirAxis(a) : a);
@@ -1796,11 +1741,6 @@ function mainOpts(m, o){
                    : { drawClear: [nightBands, gapBands(m.gaps)], setCursor: [legendCursor] };
   if(m.daily) addDailyHooks(hooks, m.daily, CC, hi);
   if(m.limit) hooks.draw = (hooks.draw || []).concat(drawLimit(m.limit, m.s1.scale, hi));
-  // la striscia segue zoom e misure (alla nascita del grafico la prima scala arriva prima delle misure)
-  if(m.aqStrip && !hi){
-    hooks.setScale = [(u, key) => { if(key === 'x' && u.status) aqStripDraw(u); }];
-    hooks.setSize = [aqStripDraw];
-  }
   if(m.wind) hooks.draw = (hooks.draw || []).concat(
     drawArrows(m.wind.arrows, col(WARROW), hi, m.wind.dense, m.ss[m.wind.i - 1].scale));
   hooks.draw = (hooks.draw || []).concat(drawUnits);
@@ -2374,8 +2314,7 @@ async function chartPNG(){
     if(currentVar === WBIL) what = 'Ultimi 30 giorni, cumulate';
   }
   const head = { title, what, withSource: chart._stations || true };
-  const key = !tabs && m && m.s1 && m.s1.colors ? aqPngKey(m)           // aria: classi e limite
-            : [{}].concat(pngKeyItems(m, series));
+  const key = [{}].concat(pngKeyItems(m, series));
   const { cv, ctx, top } = pngFrame(L + W_PLOT + 12, H_PLOT, head, key);
   ctx.drawImage(plot.u.ctx.canvas, L, top, W_PLOT, H_PLOT);
   plot.done();

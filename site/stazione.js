@@ -13,7 +13,6 @@ function resetPanel(){
   closeMenus();
   el('vars').innerHTML = '';
   el('source').innerHTML = '';
-  el('pm10year').hidden = true;
   el('pact').hidden = el('ptools').hidden = el('pbar').hidden = true;
   document.body.classList.remove('rose-mode', 'clima-mode');
   el('windrose').innerHTML = '';
@@ -281,7 +280,6 @@ function drawVar(v){
   if(v === WROSE) updateWindRose();
   else if(v === WCLIMA) renderClima();
   else renderChart(v);
-  if(isView(v) && v !== WBIL) el('pm10year').hidden = true;
   if(currentStation) updateHash();
 }
 // "+": aggiunge la variabile al grafico (asse a destra, del suo colore); "×" la toglie
@@ -443,11 +441,10 @@ async function refreshStation(){
 // usa (mouse sopra, un tocco da poco, un menu o la «i» aperti): si riprova fra 15 secondi. Se intanto si
 // cambia vista, il ridisegno aspetta il giro dopo. Storico e Climatologia: i dati del giorno.
 let _liveRetry = null, _liveDirty = false, _touchAt = 0;
-// sul telefono il «passaggio» resta dopo un tocco: conta solo dove c'e' un mouse; la striscia dell'aria e'
-// parte del grafico
+// sul telefono il «passaggio» resta dopo un tocco: conta solo dove c'e' un mouse
 function chartInUse(){
   const hover = matchMedia('(hover: hover)').matches;
-  return (hover && ['chartwrap', 'aqStrip'].some(id => el(id).matches(':hover')))
+  return (hover && el('chartwrap').matches(':hover'))
     || Date.now() - _touchAt < 15000
     || Object.keys(MENUS).concat('stCard').some(id => !el(id).hidden);
 }
@@ -627,7 +624,6 @@ async function renderCompareView(){
   menuClose('altMenu');
   document.body.classList.add('view-station', 'view-compare');
   document.body.classList.remove('rose-mode', 'clima-mode');
-  showPm10Year();                                   // la striscia del PM10 e' di una stazione: qui va via
   el('panel').scrollTop = 0;
   el('stationName').textContent = 'Confronto schede';
   el('stationName').title = '';
@@ -758,8 +754,9 @@ function cmpOpen(){
   el('cmpMenu').querySelector('[data-mode="near"]').hidden = !stationVars.some(nearOk);
   menuOpen('cmpMenu');
 }
-// La "i" della stazione: dove sta (se la fonte lo dice), rete, coordinate, codice, misure, ultimo dato
-function stationCard(){
+// La "i" della stazione: dove sta (se la fonte lo dice), rete, coordinate, codice, misure, ultimo dato e, con
+// il file dell'anno pm, i giorni del PM10 oltre il limite
+function stationCard(pm){
   const p = currentStation, rows = [];
   const prov = p.prov ? ' (' + p.prov + ')' : '';
   const town = p.comune ? prettyName(p.comune) + prov : p.prov ? 'provincia di ' + p.prov : '';
@@ -776,14 +773,21 @@ function stationCard(){
     rows.push(['Ultimo dato', pad(d.getUTCDate()) + '/' + pad(d.getUTCMonth() + 1) + ' alle ' +
                pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes())]);
   }
+  const pr = pm && pm10Row(p, pm);
+  if(pr) rows.push(pr);
   return '<h4>' + escHtml(prettyName(p.name || p.scode)) + '</h4><dl>' +
          rows.map(([k, v]) => '<dt>' + k + '</dt><dd>' + escHtml(v) + '</dd>').join('') + '</dl>';
 }
 function cardOpen(){
-  if(!currentStation) return;
+  const st = currentStation;
+  if(!st) return;
   el('stCard').innerHTML = stationCard();
   el('stCard').hidden = false;
   el('stInfo').setAttribute('aria-expanded', 'true');
+  // il file del PM10 arriva dopo: la sua riga in fondo, se la scheda e' ancora aperta su questa stazione
+  if(aqPolls(st).includes('PM10') && isAqStation(st)) loadPm10Year(st._region).then(pm => {
+    if(pm && st === currentStation && !el('stCard').hidden) el('stCard').innerHTML = stationCard(pm);
+  });
 }
 function cardClose(){
   el('stCard').hidden = true;
@@ -911,8 +915,8 @@ function buildStationControls(){
     }, 250);
   });
   el('refresh').addEventListener('click', refreshStation);
-  ['touchstart', 'touchmove'].forEach(ev => ['chartwrap', 'aqStrip'].forEach(id =>
-    el(id).addEventListener(ev, () => { _touchAt = Date.now(); }, { passive:true })));
+  ['touchstart', 'touchmove'].forEach(ev =>
+    el('chartwrap').addEventListener(ev, () => { _touchAt = Date.now(); }, { passive:true }));
   el('stInfo').addEventListener('click', () => el('stCard').hidden ? cardOpen() : cardClose());
   el('expBtn').addEventListener('click', () => {
     if(el('expMenu').hidden) menuOpen('expMenu'); else menuClose('expMenu');

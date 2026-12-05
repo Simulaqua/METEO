@@ -225,93 +225,42 @@
   // per tutte le sue ore. Campione: dati locali di Milano Pascal (AQ_LOM 705).
   async function suiteAria(){
     window.__errs = [];
-    const vis = e => !!e && e.getClientRects().length > 0 && e.getBoundingClientRect().width > 0;
-    const R = e => e.getBoundingClientRect(), phone = innerWidth <= 720;
+    const R = e => e.getBoundingClientRect();
     const st = (reg, sc) => (allFeatures.find(f => f.properties._region === reg && f.properties.scode === sc) || {}).properties;
     const P = st('AQ_LOM', '705'), M = st('VEN', '234');
     log(!!P && !!M, 'stazioni di prova trovate', JSON.stringify([!!P, !!M]));
     if(!(P && M)) return finish();
     const open = async (p, v) => { await selectStation(p); await until(() => currentStation === p && !!chart, 8000);
       if(v){ drawVar(v); await until(() => currentVar === v && !!chart, 8000); } await sleep(400); };
+    const pick = async v => { drawVar(v);
+      await until(() => currentVar === v && chart && chart._m && chart._m.ss[0].src === v, 8000); await sleep(300); };
     const cls = (v, x) => { if(x == null) return null; const s = AQ_STEPS[v]; let k = 0; while(k < s.length && x > s[k]) k++; return k + 1; };
     const H = 3600, cellOf = x => Math.floor((x - 1) / H) * H, dayOf = x => Math.floor((x + H) / 86400);
-    const rowsOf = () => [...(el('aqStrip') || document).querySelectorAll('g[data-v]')];
-    const cell = (v, t) => (el('aqStrip') || document).querySelector('g[data-v="' + v + '"] rect[data-t="' + t + '"]');
-    const fillOf = e => e && (e.getAttribute('fill') || '').toLowerCase();
+    const keyTxt = () => [...el('chart').querySelectorAll('.ck span')].map(e => e.textContent);
     await open(P, 'NO2');
-    const box = el('aqStrip');
-    log(vis(box), 'stazione dell\'aria: la striscia sopra il grafico', '');
-    if(!vis(box)) return finish();
-    log(R(box).bottom <= R(chart.root).top + 1, 'la striscia sta sopra il grafico', JSON.stringify([R(box).bottom, R(chart.root).top]));
-    eq('righe: indice e sostanze con classi, nell\'ordine', rowsOf().map(r => r.dataset.v), ['EAQI', 'PM10', 'PM25', 'NO2', 'O3', 'SO2']);
-    const area = box.querySelector('.aq-plot');
-    log(!!area && Math.abs(R(area).left - R(chart.over).left) <= 1 && Math.abs(R(area).width - R(chart.over).width) <= 1,
-        'colonne allineate al grafico', area ? JSON.stringify([R(area).left, R(chart.over).left, R(area).width, R(chart.over).width]) : 'manca');
+    log(!el('aqStrip') && !el('pm10year'), 'solo il grafico: niente striscia sopra ne\' fascia dell\'anno sotto', '');
+    const s1 = chart._m && chart._m.ss[0];
+    log(!!s1 && s1.kind === 'aqbars' && chart.series[1].kind === 'bars', 'biossido di azoto: barre, non linee', s1 && s1.kind);
+    const jj = s1 ? s1.y.findIndex(v => v != null) : -1;
+    eq('barre: colore della classe del valore', s1 && s1.colors[jj], s1 && EAQI_COLORS[cls('NO2', s1.y[jj]) - 1]);
+    eq('chiave in alto: le classi fino alla peggiore del periodo, almeno Scarsa', keyTxt(),
+       EAQI_BANDS.slice(0, Math.max(4, ...s1.y.map(v => cls('NO2', v)))).map(b => b.l));
+    { const k = el('chart').querySelector('.ck'), L = R(chart.over).left - R(chart.root).left;
+      log(!!k && R(k).right <= innerWidth + 0.5 && document.documentElement.scrollWidth <= innerWidth,
+          'la chiave sta nello schermo a ' + innerWidth + ' px', k ? JSON.stringify([R(k).right, innerWidth]) : 'manca');
+      log(L < 80, 'asse sinistro largo come negli altri grafici', L); }
+    { const s = chart._m.ss[0], k = s.x.length - 1;
+      log(el('chartsum').textContent.includes('alle ' + fmtDayTime(s.x[k] + H)), 'riassunto: l\'ora in cui finisce la barra',
+          el('chartsum').textContent); }
+    // l'indice di un'ora: la classe peggiore fra le sostanze dell'ora e le polveri del suo giorno
     const t = P._table, xs = t.x, lo = chart.scales.x.min, hi = chart.scales.x.max;
     const iNo2 = xs.map((x, i) => i).filter(i => t.cols.NO2[i] != null && xs[i] > lo + 6 * H && xs[i] < hi - 6 * H).slice(-30)[0];
-    const x0 = xs[iNo2], c0 = cell('NO2', cellOf(x0));
-    eq('una cella del biossido di azoto: colore della sua classe', fillOf(c0), EAQI_COLORS[cls('NO2', t.cols.NO2[iNo2]) - 1].toLowerCase());
-    // indice di quell'ora: la classe peggiore fra le sostanze dell'ora e le polveri del suo giorno
+    const x0 = xs[iNo2];
     const pmDay = v => { const j = xs.map((x, i) => i).find(i => t.cols[v][i] != null && dayOf(xs[i]) === dayOf(cellOf(x0)));
       return j == null ? null : cls(v, t.cols[v][j]); };
     const hourCls = v => { const js = xs.map((x, i) => i).filter(i => t.cols[v] && t.cols[v][i] != null && cellOf(xs[i]) === cellOf(x0));
       return js.length ? Math.max(...js.map(i => cls(v, t.cols[v][i]))) : null; };
     const want = Math.max(...['NO2', 'O3', 'SO2'].map(hourCls).concat(['PM10', 'PM25'].map(pmDay)).filter(k => k != null));
-    eq('la cella dell\'indice nella stessa ora: la classe peggiore', fillOf(cell('EAQI', cellOf(x0))), EAQI_COLORS[want - 1].toLowerCase());
-    const pmCells = [...box.querySelectorAll('g[data-v="PM10"] rect[data-t]')];
-    const dayCls = new Set(pmCells.filter(r => dayOf(+r.dataset.t) === dayOf(cellOf(x0))).map(fillOf));
-    log(pmCells.length > 24 && dayCls.size === 1, 'PM10: lo stesso colore per tutte le ore del suo giorno', JSON.stringify([pmCells.length, [...dayCls]]));
-    eq('riga scelta contornata', rowsOf().filter(r => r.classList.contains('on')).map(r => r.dataset.v), ['NO2']);
-    // grafico sotto: barre colorate per classe
-    const s1 = chart._m && chart._m.ss[0];
-    log(!!s1 && s1.kind === 'aqbars' && chart.series[1].kind === 'bars', 'biossido di azoto: barre, non linee', s1 && s1.kind);
-    const jj = s1 ? s1.y.findIndex(v => v != null) : -1;
-    eq('barre: colore della classe del valore', s1 && s1.colors[jj], s1 && EAQI_COLORS[cls('NO2', s1.y[jj]) - 1]);
-    // passaggio sulla striscia: giorno e ora, sostanza, valore e classe
-    { const r = R(c0); box.querySelector('svg').dispatchEvent(new PointerEvent('pointermove', { clientX:r.left + r.width / 2,
-        clientY:r.top + r.height / 2, bubbles:true })); await sleep(60);
-      const tip = box.querySelector('.aq-tip');
-      log(vis(tip) && /µg\/m³/.test(tip.textContent) && /(Biossido di azoto|NO₂)/.test(tip.textContent) &&
-          /(Buona|Discreta|Moderata|Scarsa)/.test(tip.textContent), 'al passaggio: ora, sostanza, valore e classe', tip ? tip.textContent : 'manca');
-      if(phone) log(!/Biossido/.test(tip.textContent), 'telefono: sigle anche nel suggerimento', tip.textContent);
-      box.dispatchEvent(new PointerEvent('pointerleave', { pointerType:'mouse' })); await sleep(30);
-      log(!vis(tip), 'il mouse esce: il suggerimento si chiude', ''); }
-    // al tocco il suggerimento resta quando il dito si alza e sta nello schermo; un tocco fuori lo chiude
-    { const a = box._aq, idx = a.s.rows[0].cells, tip = () => box.querySelector('.aq-tip');
-      let k = -1;
-      idx.forEach((c, j) => { if(c && (k < 0 || c.by.length >= idx[k].by.length)) k = j; });
-      const r = R(cell('EAQI', a.s.hours[k]));
-      box.querySelector('svg').dispatchEvent(new PointerEvent('pointerdown', { clientX:r.left + r.width / 2,
-        clientY:r.top + r.height / 2, bubbles:true, pointerType:'touch' }));
-      box.dispatchEvent(new PointerEvent('pointerleave', { pointerType:'touch' })); await sleep(60);
-      const t1 = tip();
-      log(vis(t1), 'tocco: il suggerimento resta quando il dito si alza', '');
-      log(vis(t1) && R(t1).left >= -0.5 && R(t1).right <= innerWidth + 0.5,
-          'tocco: il suggerimento dell\'indice sta nello schermo a ' + innerWidth + ' px',
-          JSON.stringify([R(t1).left, R(t1).right, t1.textContent]));
-      document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles:true, pointerType:'touch' }));
-      await sleep(60);
-      log(!vis(tip()), 'tocco fuori dalla striscia: il suggerimento si chiude', '');
-      _touchAt = 0;
-      box.dispatchEvent(new Event('touchstart', { bubbles:true }));
-      log(chartInUse(), 'tocco sulla striscia: la pagina non si aggiorna sotto il dito', ''); }
-    { const s = chart._m.ss[0], k = s.x.length - 1;
-      log(el('chartsum').textContent.includes('alle ' + fmtDayTime(s.x[k] + H)), 'riassunto: l\'ora in cui finisce la barra',
-          el('chartsum').textContent); }
-    // la striscia si disegna una volta prima del grafico e una sulle sue colonne; lo zoom non rilegge la tabella
-    { const rnd = aqStripRender, hrs = aqHours, dys = aqDays;
-      let n = 0, reads = 0;
-      try {
-        window.aqStripRender = function(){ n++; return rnd.apply(this, arguments); };
-        renderChart(currentVar); await sleep(300);
-        log(n <= 2, 'apertura: la striscia si disegna al massimo due volte', n);
-        window.aqHours = function(){ reads++; return hrs.apply(this, arguments); };
-        window.aqDays = function(){ reads++; return dys.apply(this, arguments); };
-        const a = chart.scales.x.min, b = chart.scales.x.max;
-        chart.setScale('x', { min:a + 3 * H, max:b - 3 * H }); await sleep(200);
-        eq('zoom: la striscia non rilegge la tabella', reads, 0);
-      } finally { window.aqStripRender = rnd; window.aqHours = hrs; window.aqDays = dys; }
-      renderChart(currentVar); await sleep(300); }
     // 24 h e Oggi: le barre partono dall'ora in cui comincia il periodo, non da quella prima
     { const realNow = Date.now, md0 = chartMode, lo = Math.min(...xs.filter(x => x != null)), end = tableEnd(t, ['NO2']);
       const iN = xs.map((x, i) => i).filter(i => xs[i] != null && t.cols.NO2[i] != null).pop();
@@ -325,19 +274,19 @@
         }
       } finally { Date.now = realNow; }
       await pickMode(md0); await sleep(300); }
-    // clic su una riga: sceglie la sostanza
-    rowsOf().find(r => r.dataset.v === 'PM10').dispatchEvent(new MouseEvent('click', { bubbles:true }));
-    await until(() => currentVar === 'PM10' && chart && chart._m && chart._m.ss[0].src === 'PM10', 8000); await sleep(300);
-    eq('clic sulla riga del PM10: scelto, contornato', [currentVar, el('aqStrip').querySelector('g.on') && el('aqStrip').querySelector('g.on').dataset.v],
-       ['PM10', 'PM10']);
+    await pick('PM10');
     { const s = chart._m.ss[0], ok = s.kind === 'aqbars' && s.rs.slot === 86400 && s.x.length > 0 && s.x.every(x => (x + H) % 86400 === 0);
       log(ok, 'PM10: una barra per giorno, dalla mezzanotte', JSON.stringify(s.x.slice(0, 3)));
       log(chart._m.limit === 50 && chart.scales[s.scale || 'y'].max >= 50, 'PM10: linea del limite a 50 e scala che la contiene',
           JSON.stringify([chart._m.limit, chart.scales.y.max]));
-      log(/limite/.test(el('aqStrip').textContent), 'PM10: il limite nella chiave', '');
+      log(keyTxt().includes('limite') && !!el('chart').querySelector('.ck i.lim'), 'PM10: il tratteggio del limite nella chiave',
+          JSON.stringify(keyTxt()));
       const d = new Date(dayOf(s.x[s.x.length - 1]) * 86400 * 1000);
       const day = GIORNI[d.getUTCDay()] + ' ' + pad(d.getUTCDate()) + '/' + pad(d.getUTCMonth() + 1);
       log(el('chartsum').textContent.includes(day), 'riassunto del PM10: il giorno della media', el('chartsum').textContent); }
+    // PNG: la stessa chiave nella legenda
+    { const key = pngKeyItems(chart._m, chart.series).map(k => k.label);
+      eq('PNG del PM10: classi e limite nella legenda', key, keyTxt()); }
     // zoom su un pomeriggio: la barra del giorno lo copre tutto
     { const s = chart._m.ss[0], k = s.y.map((y, j) => j).filter(j => s.y[j] >= 8).pop();
       if(k == null) log(false, 'PM10, zoom su un pomeriggio', 'nessun valore');
@@ -350,27 +299,19 @@
             JSON.stringify([[...px].slice(0, 3), want]));
         renderChart(currentVar); await sleep(300);
       } }
-    drawVar('EAQI'); await until(() => currentVar === 'EAQI' && chart && chart._m && chart._m.ss[0].src === 'EAQI', 8000); await sleep(300);
-    { const ya = chart.axes.find(a => a.scale === (chart._m.ss[0].scale || 'y')), vals = ya.values(chart, [1, 2, 3, 4]);
-      eq('indice: barre della classe, nomi delle classi sull\'asse', [chart._m.ss[0].kind, vals], ['aqbars', ['Buona', 'Discreta', 'Moderata', 'Scarsa']]); }
-    // la striscia segue lo zoom
-    drawVar('NO2'); await until(() => currentVar === 'NO2' && chart && chart._m && chart._m.ss[0].src === 'NO2', 8000); await sleep(300);
-    { const a = chart.scales.x.min, b = chart.scales.x.max, mid = (a + b) / 2;
-      chart.setScale('x', { min:mid - 12 * H, max:mid + 12 * H }); await sleep(200);
-      const ts = [...el('aqStrip').querySelectorAll('g[data-v="NO2"] rect[data-t]')].map(r => +r.dataset.t);
-      log(ts.length > 0 && ts.length <= 26 && Math.min(...ts) >= mid - 13 * H, 'zoom: la striscia mostra le stesse ore del grafico', JSON.stringify([ts.length, Math.min(...ts) - mid])); }
-    if(phone) eq('telefono: sigle nelle righe', [...el('aqStrip').querySelectorAll('.aq-rl')].map(e => e.textContent), ['Indice', 'PM10', 'PM2.5', 'NO₂', 'O₃', 'SO₂']);
-    else log([...el('aqStrip').querySelectorAll('.aq-rl')].some(e => e.textContent === 'Biossido di azoto'), 'computer: nomi interi nelle righe', '');
-    noOverflowAria();
-    // con «+» il grafico di sempre e niente striscia; idem in Confronta, Impilate e Storico; niente in una stazione meteo
+    await pick('EAQI');
+    { const s = chart._m.ss[0], ya = chart.axes.find(a => a.scale === (s.scale || 'y')), vals = ya.values(chart, [1, 2, 3, 4]);
+      eq('indice: barre della classe, nomi delle classi sull\'asse', [s.kind, vals], ['aqbars', ['Buona', 'Discreta', 'Moderata', 'Scarsa']]);
+      const k = s.x.indexOf(cellOf(x0));
+      eq('indice di un\'ora: la classe peggiore fra le sostanze', k >= 0 ? s.y[k] : null, want);
+      eq('indice: nessuna chiave, le classi sono sull\'asse', keyTxt(), []);
+      eq('PNG dell\'indice: nessuna voce', pngKeyItems(chart._m, chart.series), []); }
+    // con «+» il grafico di sempre, senza chiave delle classi
+    await pick('NO2');
     extraVars.push('O3'); buildVarRow(); renderChart(currentVar); await sleep(300);
-    log(!vis(el('aqStrip')) && chart._m.ss.every(s => s.kind === 'line'), 'con piu\' variabili: linee e niente striscia', '');
+    log(chart._m.ss.every(s => s.kind === 'line') && !keyTxt().length, 'con piu\' variabili: linee e nessuna chiave', JSON.stringify(keyTxt()));
     extraVars.length = 0; buildVarRow(); renderChart(currentVar); await sleep(300);
-    log(vis(el('aqStrip')), 'tolta la variabile in piu\': di nuovo la striscia', '');
-    // nei dati di prova lo Storico c'e' solo per VEN/79: qui basta la sua classe sulla pagina
-    document.body.classList.add('hist-mode'); await sleep(50);
-    log(!vis(el('aqStrip')), 'Storico: niente striscia', '');
-    document.body.classList.remove('hist-mode');
+    log(chart._m.ss[0].kind === 'aqbars' && keyTxt().length >= 4, 'tolta la variabile in piu\': di nuovo barre e chiave', '');
     // Veneto: la media del giorno delle polveri, ripubblicata piu' volte al giorno, resta una barra per giorno;
     // l'ozono letto alle :59 ha la barra della sua ora
     const V = st('AQ_VEN', '500015821');
@@ -380,24 +321,16 @@
       const tv = V._table, io = tv.x.map((x, i) => i).filter(i => tv.x[i] != null && tv.cols.O3[i] != null).pop();
       const so = chart._m.ss[0];
       eq('Veneto, ozono: l\'ultima barra e\' l\'ora dell\'ultima lettura', so.x[so.x.length - 1], cellOf(tv.x[io]));
-      drawVar('PM10');
-      await until(() => currentVar === 'PM10' && chart && chart._m && chart._m.ss[0].src === 'PM10', 8000); await sleep(300);
+      await pick('PM10');
       const p = chart._m.ss[0], k = p.x.length - 1;
       log(p.rs.slot === 86400 && k >= 0 && p.x.every(x => (x + H) % 86400 === 0), 'Veneto, PM10: una barra per giorno',
           JSON.stringify([p.rs.slot, p.x.length]));
-      const fills = new Set([...el('aqStrip').querySelectorAll('g[data-v="PM10"] rect[data-t]')]
-        .filter(r => dayOf(+r.dataset.t) === dayOf(p.x[k])).map(fillOf));
-      log(k >= 0 && fills.size === 1 && fills.has(p.colors[k].toLowerCase()),
-          'Veneto, PM10: la barra del giorno del colore della striscia', JSON.stringify([[...fills], p.colors[k]]));
+      eq('Veneto, PM10: la barra del giorno del colore della sua classe', k >= 0 && p.colors[k], k >= 0 && EAQI_COLORS[cls('PM10', p.y[k]) - 1]);
     }
     await open(M);
-    log(!vis(el('aqStrip')), 'stazione meteo: niente striscia', '');
+    log(chart._m.ss.every(s => s.kind !== 'aqbars') && !keyTxt().length, 'stazione meteo: niente barre dell\'aria ne\' chiave', '');
     eq('errori JS', window.__errs, []);
     finish();
-    function noOverflowAria(){
-      const de = document.documentElement, b = el('aqStrip');
-      log(de.scrollWidth <= innerWidth && R(b).right <= innerWidth + 0.5, 'la striscia sta nello schermo a ' + innerWidth + ' px', JSON.stringify([de.scrollWidth, R(b).right]));
-    }
   }
 
   // «Includi amatoriali» nel menu ⋯: spento all'inizio (MeteoNetwork non si carica con «Tutte»); acceso aggiunge le
@@ -3644,7 +3577,8 @@
       } else log(true, 'Neve fresca: nessuna stazione con la neve in Veneto (prova saltata)', '');
     }
 
-    // PM10: la striscia dell'anno sotto il grafico e i giorni oltre il limite (file del Pi finto)
+    // PM10: i giorni dell'anno oltre il limite nell'ultima riga della scheda «i» (file del Pi finto); il file che
+    // arriva quando la scheda e' gia' di un'altra stazione non la cambia, anche se ha un codice come il suo
     {
       const A = allFeatures.map(f => f.properties).find(p => p._region === 'AQ_VEN' && (p.variables || []).includes('PM10'));
       log(!!A, 'PM10: stazione dell\'aria trovata', '');
@@ -3653,34 +3587,27 @@
         const today = Math.floor((Date.now() / 1000 - jan1) / DAY_S), from = Math.floor((Date.UTC(y, 6, 8) / 1000 - jan1) / DAY_S);
         const arr = [...Array(today + 1).keys()].map(i => i < from ? null : (i % 7 === 0 && i < from + 23 * 7 ? 60 : 30));
         const n = arr.filter(v => v > 50).length;
-        const realYear = window.loadPm10Year;
-        window.loadPm10Year = async reg => reg === A._region ? { anno:y, soglia:50, ammessi:35, s:{ [A.scode]:arr } } : null;
-        await open(A, 'PM10');
-        await until(() => vis(el('pm10year')), 5000); await sleep(200);
-        const box = el('pm10year'), txt = () => box.querySelector('.py-txt').textContent;
-        log(vis(box), 'PM10: la striscia sotto il grafico', '');
-        eq('PM10: la frase', txt(), n + ' giorni oltre il limite, ammessi 35, dall\'8 luglio');
-        eq('PM10: un trattino pieno per giorno oltre il limite', box.querySelectorAll('rect.over').length, n);
-        eq('PM10: i mesi', [...box.querySelectorAll('.py-m')].map(e => e.textContent), ['gen', 'apr', 'lug', 'ott']);
-        {
-          const sv = box.querySelector('svg'), r = sv.getBoundingClientRect(), days = sv.viewBox.baseVal.width;
-          const i = arr.findIndex(v => v > 50), x = r.left + (i + 0.5) / days * r.width;
-          sv.dispatchEvent(new PointerEvent('pointermove', { clientX:x, clientY:r.top + 4, bubbles:true }));
-          await sleep(50);
-          log(/^\d\d\/\d\d: 60 µg\/m³$/.test(txt()), 'PM10: al passaggio giorno e media', txt());
-          sv.dispatchEvent(new PointerEvent('pointerleave', { bubbles:true }));
-          await sleep(50);
-          log(/oltre il limite/.test(txt()), 'PM10: fuori dalla striscia torna la frase', txt());
-        }
-        noOverflow('PM10');
-        const other = stationVars.find(v => v !== 'PM10' && isMainVar(v, stationVars));
-        if(other){ drawVar(other); await sleep(300); log(!vis(box), 'PM10: con un\'altra misura la striscia sparisce', other); }
-        // nella scheda Confronto la striscia non resta sotto il grafico delle schede
-        openCompareTab();
-        await until(() => document.body.classList.contains('view-compare'), 5000); await sleep(400);
-        log(!vis(box), 'PM10: niente striscia nel Confronto schede', '');
-        closeCompare(); await sleep(200);
-        window.loadPm10Year = realYear;
+        const W = allFeatures.map(f => f.properties).find(p => p._region === 'VEN');
+        const realYear = window.loadPm10Year, file = { anno:y, soglia:50, ammessi:35, s:{ [A.scode]:arr, [W.scode]:arr } };
+        window.loadPm10Year = async reg => reg === A._region ? file : null;
+        try {
+          await open(A, 'PM10');
+          log(!el('pm10year'), 'PM10: niente fascia dell\'anno sotto il grafico', '');
+          const card = el('stCard'), last = () => [...card.querySelectorAll('dt')].pop();
+          const pmRow = () => [...card.querySelectorAll('dt')].some(d => /^PM10/.test(d.textContent));
+          cardOpen();
+          await until(() => !!last() && /^PM10/.test(last().textContent), 3000);
+          eq('PM10: l\'ultima riga della scheda «i»', last() && [last().textContent, last().nextElementSibling.textContent],
+             ['PM10 ' + y, n + ' giorni oltre il limite, ammessi 35, dall\'8 luglio']);
+          cardClose();
+          let release = () => {};
+          window.loadPm10Year = () => new Promise(res => { release = () => res(file); });
+          cardOpen(); cardClose();
+          await open(W);
+          cardOpen(); release(); await sleep(50);
+          log(!pmRow(), 'PM10: il file in ritardo non cambia la scheda di un\'altra stazione', card.textContent);
+          cardClose();
+        } finally { window.loadPm10Year = realYear; }
       }
     }
 
