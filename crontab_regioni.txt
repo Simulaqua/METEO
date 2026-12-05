@@ -26,8 +26,11 @@ PYTHON=/usr/bin/python3
 6,36 * * * * mkdir -p $BASE/VEN/logs && flock -n $BASE/VEN/.lock $PYTHON $BASE/dati_veneto.py -date t >> $BASE/VEN/logs/download-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
 5 6  * * *   mkdir -p $BASE/VEN/logs && flock -n $BASE/VEN/.lock $PYTHON $BASE/dati_veneto.py -date y >> $BASE/VEN/logs/download-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
 
-# --- FRIULI VENEZIA GIULIA: ogni 60 minuti, 24h (flock -n come il Trentino)
+# --- FRIULI VENEZIA GIULIA: ogni 60 minuti, 24h (flock -n come il Trentino). La fonte ha solo l'ultima
+# ora: quella delle 00 UTC esce fino a :45 ed e' gia' sostituita alle 01:03 UTC, e verso l'01:05 la rete
+# del Pi manca. I giri a :50 fra mezzanotte e le tre (anche con l'ora legale) prendono le ore della notte.
 8 * * * * mkdir -p $BASE/FVG/logs && flock -n $BASE/FVG/.lock $PYTHON $BASE/dati_fvg.py >> $BASE/FVG/logs/download-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
+50 0-2 * * * mkdir -p $BASE/FVG/logs && flock -n $BASE/FVG/.lock $PYTHON $BASE/dati_fvg.py >> $BASE/FVG/logs/download-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
 
 # --- LOMBARDIA (ARPA Lombardia): ogni 30 minuti, 24h. Dato a 10 min, finestra 3h: ogni run riscarica
 # le ultime 3 ore, quindi anche 5 run falliti di fila non lasciano buchi. Il portale Socrata limita le
