@@ -934,7 +934,9 @@ function rainWindows(xs, ys, n, from, to){
   X.reverse();
   Y.reverse();
   X.forEach((e, i) => { if(Y[i] == null) addGap(gaps, Math.max(e - n, from), Math.min(e, to)); });
-  if(!k) addGap(gaps, from, to);
+  // dopo l'ultima lettura la tabella puo' andare avanti con le altre colonne: niente dati, non zero pioggia
+  const tail = k ? Math.max(p.x[k - 1], from) : from;
+  if(!k || to - tail > Math.max(1.5 * step, HOUR)) addGap(gaps, tail, to);
   return { x: X, y: Y, align: -1, slot: n, hourly: false, step, gaps, slotTxt: 'window', clip: true };
 }
 // Valori del giorno (ET0, gradi giorno: segnati alle 12:00): una barra sul giorno civile, per i giorni che

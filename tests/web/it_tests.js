@@ -4968,6 +4968,16 @@
       const lab = labs().find(l => l.includes(' mm')) || '';
       log(lab.endsWith(fmtDayTime(xk[i] - 3 * H) + '–' + (civDay(xk[i] - 3 * H) === civDay(xk[i] - 1) ? hhmm(civT(xk[i])) : fmtDayTime(xk[i]))),
           'Pioggia 3 h con la temperatura: al passaggio anche l\'intervallo della finestra', JSON.stringify(labs()));
+      // dopo l'ultima lettura (le altre colonne vanno avanti) e in un periodo senza letture: tratteggio, non zero
+      {
+        const T0 = Math.floor(Date.now() / 1000 / H) * H - 100 * H, xs = [...Array(30).keys()].map(k => T0 + k * H);
+        const ys = xs.map(() => 0.2), tail = rainWindows(xs, ys, 3 * H, T0 + 6 * H, T0 + 33 * H);
+        eq('Pioggia 3 h: tratteggio dall\'ultima lettura alla fine della tabella', tail.gaps.slice(-1), [[T0 + 29 * H, T0 + 33 * H]]);
+        const none = rainWindows(xs, ys, 3 * H, T0 + 40 * H, T0 + 64 * H);
+        eq('Pioggia 3 h: periodo dopo l\'ultima lettura tutto tratteggiato', [none.x.length, none.gaps], [0, [[T0 + 40 * H, T0 + 64 * H]]]);
+        eq('Pioggia 3 h: tabella finita pochi minuti dopo, nessun tratteggio',
+           rainWindows(xs, ys, 3 * H, T0 + 6 * H, T0 + 29 * H + 600).gaps, []);
+      }
     });
 
     // 5 · suolo e neve: una voce per gruppo, una serie per profondita'
