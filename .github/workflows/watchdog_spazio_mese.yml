@@ -1,0 +1,62 @@
+# AVVISO 'Info - spazio' (GitHub Actions): il primo del mese, mail con i GB liberi del Pi e della chiavetta
+# anche quando va tutto bene: il giro fallisce apposta, perche' GitHub manda la mail solo per i giri falliti.
+# Sotto i 2 GB avvisa gia' 'Warning - spazio off' (watchdog_spazio.yml), ogni lunedi'.
+# Schema comune: come watchdog_spazio.yml, ma qui l'esito e' sempre titolo 'spazio' e testo
+#   'Pi 14,6 GB liberi su 30 | chiavetta 46,8 GB liberi su 58'.
+# Su gh-pages in .github/workflows/watchdog_spazio_mese.yml: lo rimette publish.sh a ogni push pagina.
+name: 'Info - spazio'
+on:
+  schedule:
+    - cron: '50 7 1 * *'
+  workflow_dispatch:
+    inputs:
+      prova:
+        description: 'Fallisci apposta per provare la mail'
+        type: boolean
+        default: false
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: check
+        env:
+          PROVA: ${{ inputs.prova }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, time, datetime, urllib.request, zoneinfo
+          AREA = 'spazio'
+
+          # --- comune a tutti gli avvisi ---
+          def fine(motivi, stato):
+              if motivi:
+                  print('::error title=%s off::%s' % (AREA, ' | '.join(motivi).replace('%', '%25')))
+                  sys.exit(1)
+              print('::notice title=%s ok::%s' % (AREA, stato.replace('%', '%25')))
+              sys.exit(0)
+
+          if os.environ.get('PROVA') == 'true':
+              fine(['prova'], '')
+          try:
+              url = ('https://raw.githubusercontent.com/Simulaqua/METEO/data/STATUS/status.json'
+                     '?cb=%d' % time.time())
+              j = json.load(urllib.request.urlopen(url, timeout=30))
+          except Exception as e:
+              print(e)
+              fine(['status illeggibile'], '')
+          adesso = datetime.datetime.now(zoneinfo.ZoneInfo('Europe/Rome')).replace(tzinfo=None)
+
+          # --- specifico: resoconto sempre, col giro fallito apposta perche' arrivi la mail ---
+          dischi = j.get('space') or {}
+          righe = []
+          for chiave, nome in (('sd', 'Pi'), ('usb', 'chiavetta')):
+              disco = dischi.get(chiave)
+              if not disco:
+                  righe.append(nome + ' assente')
+                  continue
+              righe.append('%s %s GB liberi su %.0f' % (nome, ('%.1f' % disco['free']).replace('.', ','),
+                                                         disco['size']))
+          print('::error title=%s::%s' % (AREA, ' | '.join(righe).replace('%', '%25')))
+          sys.exit(1)
+          PY
