@@ -103,8 +103,10 @@ Note sulle fonti marino-costiere:
             CODSEQST, PARAMETRO->sigla, MEDIA=valore, DATA locale -> ora solare. Orario (~1h30 ritardo).
   MAR_FVG : OGS Trieste ERDDAP (nodc.ogs.it), 6 dataset '<ID>_TS' (boa meteo-oceanografica MAMBO1,
             3 ondametri DWRG1/2/3, sensore di portata alla foce Isonzo CURRISO, piezometro/livello
-            alla foce Tagliamento PIEZTAG). Coordinate fisse hardcoded (confermate dal .das). QC
-            SeaDataNet L20, accettati 0/1/2. time UTC 'Z' -> ora solare. RVFL (portata) a CURRISO
+            alla foce Tagliamento PIEZTAG). Solo MAMBO1 e' di OGS (Copernicus); le altre 5 sono della
+            Protezione Civile FVG, CC BY 4.0 (attributi institution e license dei dataset): il sito le
+            cita cosi' (STATION_SOURCES in site/comune.js). Coordinate fisse hardcoded (confermate dal
+            .das). QC SeaDataNet L20, accettati 0/1/2. time UTC 'Z' -> ora solare. RVFL (portata) a CURRISO
             puo' essere negativa (risalita di marea alla foce): valore reale, non filtrato.
 
 

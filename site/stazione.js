@@ -762,7 +762,7 @@ function stationCard(pm){
   const town = p.comune ? prettyName(p.comune) + prov : p.prov ? 'provincia di ' + p.prov : '';
   const where = [town, p.quota != null ? p.quota + ' m' : ''].filter(Boolean).join(', ');
   if(where) rows.push(['Dove', where]);
-  rows.push(['Rete', (SOURCES[p._region] || {}).name || p._region]);
+  rows.push(['Rete', (stationSource(p) || {}).name || p._region]);
   if(p._lat != null) rows.push(['Coordinate', p._lat.toFixed(3) + ' N, ' + p._lon.toFixed(3) + ' E']);
   rows.push(['Codice', p.scode]);
   const main = stationVars.filter(v => isMainVar(v, stationVars)).sort(byVarOrder)

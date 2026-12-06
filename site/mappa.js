@@ -1384,7 +1384,7 @@ function cardModel(p){
   }
   // dati giornalieri (aria, indici del giorno, falde): gli ultimi 7 giorni invece delle 24 ore
   const days = !cardFrame() && !!main && (/^AQ_/.test(p._region) || DAILY_CARD.has(main.v));
-  const src = SOURCES[p._region];
+  const src = stationSource(p);
   return { name: prettyName(p.name || p.scode), where: src ? src.name : regionLabel(p._region),
            time, days, axis: days ? ['−7 g', 'ieri'] : ['−24 h', end], main, delta,
            keys: keys || keyValues(p, main && main.v) };

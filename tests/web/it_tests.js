@@ -2846,8 +2846,15 @@
       log(!/staz\. indietro|dati mancanti/.test(tx), 'Fonti: niente conteggi di stazioni indietro', tx.slice(-120));
       const rows = [...el('srcpanel').querySelectorAll('.src-row')];
       const lic = reg => { const r = rows.find(x => x.textContent.includes(SOURCES[reg].name)); return r && (r.querySelector('.src-lic') || {}).textContent; };
-      eq('Fonti: la licenza accanto al nome', ['VEN', 'LOM', 'FVG', 'LIG', 'PC_FVG'].map(lic),
-         ['· CC BY 4.0', '· CC0', '· CC BY-SA 3.0 IT', '· CC BY-NC-SA 2.5 IT', undefined]);
+      eq('Fonti: la licenza accanto al nome', ['VEN', 'LOM', 'ER', 'LIG', 'PC_FVG'].map(lic),
+         ['· CC BY 4.0', '· CC0', '· CC BY-NC-SA 4.0', '· CC BY-NC-SA 2.5 IT', undefined]);
+      const gulf = rows.find(x => x.textContent.includes(SOURCES.MAR_FVG.name));
+      log(!!gulf && /\)Protezione Civile FVG via OGS · CC BY 4\.0/.test(gulf.textContent),
+          'Fonti: Golfo di Trieste, sotto anche la Protezione Civile con la sua licenza', gulf && gulf.textContent);
+      eq('Golfo di Trieste: ogni stazione col suo ente',
+         ['DWRG1', 'MAMBO1'].map(s => creditLine([{ _region:'MAR_FVG', scode:s }])),
+         ['Fonte: Protezione Civile FVG via OGS (CC BY 4.0)',
+          'Fonte: OGS Trieste – Copernicus Marine (Golfo di Trieste)']);
       log(/Radar-DPC.*OpenStreetMap.*SRTM/.test(tx), 'Fonti: anche radar, località e quote', tx.slice(-200));
       const keep = _lastStatus; _lastStatus = null; renderSrcPanel();
       const bare = el('srcpanel');
@@ -2869,7 +2876,7 @@
     await open(T);
     const src = el('source').textContent.trim();
     log(!/Ora italiana/.test(src) && /Dati non validati\.$/.test(src), 'fondo: la fonte e "Dati non validati."', src);
-    const sl = SOURCES[currentStation._region].lic;
+    const sl = stationSource(currentStation).lic;
     log(!sl || src.includes('(' + sl + ')'), 'fondo: la licenza della fonte', src);
     eq('Confronta: 7 giorni, 30 giorni, Schede, Vicine', [...el('cmpMenu').querySelectorAll('[data-mode]')].map(b => b.textContent.trim()),
        ['7 giorni', '30 giorni', 'Schede', 'Vicine']);

@@ -90,11 +90,14 @@ function renderSrcPanel(){
       ? '<a href="' + durl + '" target="_blank" rel="noopener" title="Apri i dati della fonte">' +
         name + '</a>'
       : name;
-    const lic = src.lic ? ' <span class="src-lic">· ' + licHtml(src.lic) + '</span>' : '';
+    const licOf = s => s.lic ? ' <span class="src-lic">· ' + licHtml(s.lic) + '</span>' : '';
+    // stazioni di un altro ente: sotto, col suo nome e la sua licenza
+    const owners = [...new Set(Object.values(STATION_SOURCES[reg] || {}))]
+      .map(o => '<br>' + linkHtml(o.data || o.url, o.name) + licOf(o)).join('');
     const age = info ? _ageTxt((nowIt - isoCivil(info.latest)) / 60000) : '';
     html += '<div class="src-row">'
           + (info ? '<span class="tl tl-' + srcState(reg, info, nowIt) + '"></span>' : '')
-          + '<span class="src-name">' + label + lic + '</span>'
+          + '<span class="src-name">' + label + licOf(src) + owners + '</span>'
           + (info ? '<span class="src-age">' + age + '</span>' : '')
           + '</div>';
   });

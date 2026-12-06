@@ -347,7 +347,7 @@ const SOURCES = {
             data:'https://www.comune.venezia.it/it/content/centro-previsioni-e-segnalazioni-maree' },
   MAR_ER: { name:'ARPAE Emilia-Romagna – Meteo-marino', lic:'CC BY 4.0',
             url:'https://allertameteo.regione.emilia-romagna.it' },
-  // le boe sono dati Copernicus, distribuiti da OGS
+  // OGS distribuisce boe e foci del Golfo, ma solo MAMBO1 e' sua (Copernicus): le altre in STATION_SOURCES
   MAR_FVG:{ name:'OGS Trieste – Copernicus Marine (Golfo di Trieste)', url:'https://www.ogs.it',
             data:'https://nodc.ogs.it/erddap/index.html' },
   ACQ_VEN:{ name:'ARPA Veneto – Acque marino-costiere', lic:'CC BY 4.0',
@@ -369,6 +369,14 @@ const SOURCES = {
   AERO:   { name:'Aeroporti – METAR (NOAA aviationweather.gov)', url:'https://aviationweather.gov',
             lic:'dominio pubblico', data:'https://aviationweather.gov/data/api/' },
 };
+// Stazioni di un ente diverso da quello che le distribuisce: si citano col nome e la licenza dell'ente
+// (Golfo di Trieste: metadati dei dataset ERDDAP di OGS)
+const PC_FVG_OGS = { name:'Protezione Civile FVG via OGS', url:'https://www.protezionecivile.fvg.it',
+                     lic:'CC BY 4.0', data:'https://nodc.ogs.it/erddap/index.html' };
+const STATION_SOURCES = {
+  MAR_FVG: { DWRG1:PC_FVG_OGS, DWRG2:PC_FVG_OGS, DWRG3:PC_FVG_OGS, CURRISO:PC_FVG_OGS, PIEZTAG:PC_FVG_OGS },
+};
+const stationSource = p => (STATION_SOURCES[p._region] || {})[p.scode] || SOURCES[p._region];
 // Testo ufficiale di ogni licenza delle fonti
 const LICENSES = {
   'CC BY 4.0':          'https://creativecommons.org/licenses/by/4.0/deed.it',
@@ -413,7 +421,7 @@ function srcCredit(src, html){
 }
 // "Fonte: …" o "Fonti: …, …" delle stazioni, ogni fonte una volta; '' se nessuna ha una fonte nota
 function creditLine(stations, html){
-  const srcs = [...new Set(stations.map(p => p && SOURCES[p._region]).filter(Boolean))];
+  const srcs = [...new Set(stations.map(p => p && stationSource(p)).filter(Boolean))];
   if(!srcs.length) return '';
   return (srcs.length > 1 ? 'Fonti: ' : 'Fonte: ') + srcs.map(s => srcCredit(s, html)).join(', ');
 }
