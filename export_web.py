@@ -20,6 +20,7 @@ import hashlib
 import json
 import math
 import os
+import shutil
 import sys
 import time
 
@@ -94,12 +95,15 @@ def main():
     marks = comune.load_json(MARKS_PATH)
     regions = REGIONS if args.region == 'all' else [args.region]
     for region in regions:
+        out_dir = os.path.join(args.site_dir, region)
+        if region in comune.HIDDEN_SOURCES:
+            hide_region(region, out_dir)
+            continue
         folder = comune.region_dir(region)
         parse_dir = os.path.join(folder, 'data-parsed')
         if not os.path.isdir(parse_dir):
             print('SKIP ' + region + ': parsed dir not found (' + parse_dir + ')')
             continue
-        out_dir = os.path.join(args.site_dir, region)
         key = '|'.join((os.path.abspath(out_dir), args.series_dir))
         mark = inputs_mark(parse_dir, args.days, args.series_dir, args.series_only)
         if (not args.tutte and marks.get(key) == mark
@@ -113,6 +117,37 @@ def main():
         export_region(region, parse_dir, out_dir, args.days, coords, args.series_dir, args.series_only)
         marks[key] = mark
         comune.save_json(marks, MARKS_PATH)
+
+
+# Di una fonte nascosta (comune.HIDDEN_SOURCES) restano una mappa e delle unità vuote: la pagina non trova
+# stazioni e non le cerca nella copia di riserva (jsDelivr), che avrebbe ancora quelle vecchie.
+HIDDEN_FILES = {'stations.geojson': {'type': 'FeatureCollection', 'features': []}, 'units.json': {}}
+
+
+def hide_region(region, out_dir):
+    os.makedirs(out_dir, exist_ok=True)
+    for name in os.listdir(out_dir):
+        path = os.path.join(out_dir, name)
+        if os.path.isdir(path):
+            shutil.rmtree(path)
+        elif name not in HIDDEN_FILES and not name.endswith('.tmp'):     # i .tmp: forse dell'altro export
+            os.remove(path)
+    for name, content in HIDDEN_FILES.items():
+        comune.save_json(content, os.path.join(out_dir, name), sync=False)
+    print('\n' + region + ': fonte nascosta, sul sito niente dati')
+
+
+def keep_own_readings(region, data):
+    """Le stazioni di region che sono anche di una fonte nascosta tengono solo livelli, portate e maree."""
+    copies = comune.hidden_copies(region) & set(data)
+    for scode in copies:
+        own = {var: series for var, series in data[scode].items() if var in comune.COPY_KEEPS}
+        if own:
+            data[scode] = own
+        else:
+            del data[scode]
+    if copies:
+        print('Stazioni in comune con una fonte nascosta: ' + str(len(copies)) + ', restano solo le acque')
 
 
 # Una regione che ha gli stessi file della volta prima, nella stessa ora, si salta: il suo sito è ancora
@@ -178,6 +213,7 @@ def export_region(region, parse_dir, out_dir, days, coords, series_subdir, serie
 
     data, units, station_meta = read_window(parse_dir, region, cutoff, prec_cutoff)
     print('Stations with data in window: ' + str(len(data)))
+    keep_own_readings(region, data)
 
     # Letture "azzerate" del datalogger (UMID=0 e TEMP=0 insieme): via prima delle derivate. Le serie
     # e le stazioni rimaste vuote escono: la mappa cerca l'ultimo istante di ogni serie.

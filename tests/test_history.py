@@ -476,5 +476,47 @@ class ArpavDailyTest(HistoryBase):
                              {'270': ['DVENTO', 'PREC', 'RADSOL', 'UMID', 'VVENTO', 'VVENTOMAX']})
 
 
+class HiddenSourcesTest(HistoryBase):
+    """OSMER (FVG) nascosta: lo Storico la tiene in cache ma non la pubblica; della Protezione Civile FVG, sulle
+    stesse stazioni, restano le acque. Riaccesa, torna tutto dalla cache."""
+
+    def setUp(self):
+        super().setUp()
+        d = '20200101'
+        write_day(self.parse('FVG'), 'TEMP', d, {'A1': (ts_list(d, [0, 1]), [4.0, 8.0])}, 'VALORE')
+        write_day(self.parse('PC_FVG'), 'TEMP', d, {'P1': (ts_list(d, [0, 1]), [4.0, 8.0]),
+                                                    'P2': (ts_list(d, [0, 1]), [3.0, 5.0])}, 'VALORE')
+        write_day(self.parse('PC_FVG'), 'LIVIDRO', d, {'P1': (ts_list(d, [0, 1]), [1.0, 1.2])}, 'VALORE',
+                  unit='m')
+        comune.save_json({'P1': {'NOME': 'Uno', 'LAT': 46.1, 'LON': 13.0},
+                          'P2': {'NOME': 'Due', 'LAT': 46.5, 'LON': 13.0}},
+                         os.path.join(self.parse('PC_FVG'), 'stazioni.json'))
+        with open(os.path.join(self.base, 'FVG', 'stazioni_coords.csv'), 'w', encoding='utf-8') as f:
+            f.write('scode,lat,lon,nome,match\nA1,46.1,13.0,Uno,sigla\n')
+
+    def main(self):
+        argv = ['history.py', '--out', self.out, '--cache', self.cache]
+        with mock.patch.object(sys, 'argv', argv), contextlib.redirect_stdout(io.StringIO()):
+            history.main()
+
+    def test_osmer_in_cache_ma_non_pubblicata(self):
+        os.makedirs(os.path.join(self.out, 'FVG', 'A1'))           # pubblicata prima di nasconderla
+        self.main()
+        self.assertFalse(os.path.exists(os.path.join(self.out, 'FVG')))
+        self.assertTrue(os.path.exists(os.path.join(self.cache, 'FVG.json')))
+        with open(os.path.join(self.out, 'index.json'), encoding='utf-8') as f:
+            self.assertEqual(sorted(json.load(f)['regions']), ['PC_FVG'])
+        self.assertEqual(os.listdir(os.path.join(self.out, 'PC_FVG', 'P1')), ['LIVIDRO.json'])
+        self.assertFalse(self.has_v1('PC_FVG', 'P1'))                # niente temperatura per la Climatologia
+        self.assertEqual(self.v2('PC_FVG', 'P2', 'TEMP')['d0'], '20200101')
+
+    def test_riaccesa_torna_tutto(self):
+        self.main()
+        with mock.patch.object(comune, 'HIDDEN_SOURCES', set()):
+            self.main()
+        self.assertEqual(self.v2('FVG', 'A1', 'TEMP')['d0'], '20200101')
+        self.assertEqual(self.v2('PC_FVG', 'P1', 'TEMP')['d0'], '20200101')
+
+
 if __name__ == '__main__':
     unittest.main()

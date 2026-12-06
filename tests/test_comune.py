@@ -363,6 +363,45 @@ class TestCartelleGrezze(unittest.TestCase):
         self.assertTrue(os.path.exists(fresco))
 
 
+class TestFontiNascoste(unittest.TestCase):
+    """Le stazioni della Protezione Civile FVG che sono anche OSMER: stesso posto, o stesso nome poco lontano."""
+
+    def setUp(self):
+        self.base = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.base, True)
+        save_json({'P1': {'NOME': 'Grado mare', 'LAT': 45.6714, 'LON': 13.3966},       # 5 m
+                   'P2': {'NOME': 'Grado Boa Meteo', 'LAT': 45.5945, 'LON': 13.3438},  # stesso nome, 2 km
+                   'P3': {'NOME': 'Altro', 'LAT': 45.68, 'LON': 13.3966},              # 960 m, altro nome
+                   'P4': {'NOME': 'Grado Boa Meteo'},                                 # senza coordinate
+                   'P5': {'NOME': 'Lontano', 'LAT': 46.5, 'LON': 12.5}},
+                  os.path.join(self.base, 'PC_FVG', 'data-parsed', 'stazioni.json'))
+
+    def write_osmer(self):
+        path = os.path.join(self.base, 'FVG', 'stazioni_coords.csv')
+        os.makedirs(os.path.dirname(path))
+        with open(path, 'w', encoding='utf-8') as fp:
+            fp.write('# prova\nscode,lat,lon,nome,match\nGRM,45.671362,13.396556,Grado-mare,sigla\n'
+                     '435000,45.609232,13.360072,Grado Boa Meteo,sigla\n')
+
+    def test_stesso_posto_o_stesso_nome(self):
+        self.write_osmer()
+        self.assertEqual(comune.hidden_copies('PC_FVG', self.base), {'P1', 'P2', 'P4'})
+
+    def test_senza_elenco_di_osmer_tutte(self):
+        # meglio una stazione in meno che i dati nascosti in pubblico
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(comune.hidden_copies('PC_FVG', self.base), {'P1', 'P2', 'P3', 'P4', 'P5'})
+
+    def test_osmer_riaccesa_nessuna(self):
+        self.write_osmer()
+        with mock.patch.object(comune, 'HIDDEN_SOURCES', set()):
+            self.assertEqual(comune.hidden_copies('PC_FVG', self.base), set())
+
+    def test_reti_senza_copie(self):
+        self.write_osmer()
+        self.assertEqual(comune.hidden_copies('PC_TN', self.base), set())
+
+
 def script_python():
     return sorted(glob.glob(os.path.join(RADICE, '*.py')))
 

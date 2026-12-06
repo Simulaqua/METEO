@@ -5,7 +5,7 @@
 #   25/10 alle 01:00 UTC = 02:00 solari: le 03:00 CEST tornano 02:00 CET (l'ora 02:00-03:00 si ripete)
 # Le altre prove lanciano l'export vero (export) su un archivio scritto apposta, con l'orologio fermo di tests/rete.py.
 #   /usr/bin/python3 -m unittest tests.test_export -v
-import calendar, datetime, gzip, json, math, os, sys, tempfile, time, unittest
+import calendar, datetime, gzip, json, math, os, re, sys, tempfile, time, unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -28,11 +28,18 @@ def station(lat, lon):
     return {'NOME': 'Prova', 'LAT': lat, 'LON': lon}
 
 
-def export(folder, archive, epoch=rete.EPOCH, args=()):
+def export(folder, archive, epoch=rete.EPOCH, args=(), hidden=None):
     """L'export di tutte le regioni in folder, con l'orologio fermo a epoch, sull'archivio
     {regione: {scode: (record di stazioni.json, {variabile: [(istante, valore)]})}}; le letture di una variabile vanno
-    nel file del loro giorno. args = opzioni in piu' di export_web.py. Ritorna il processo."""
+    nel file del loro giorno. args = opzioni in piu' di export_web.py; hidden = le fonti nascoste
+    al posto di quelle di comune.py (set() le riaccende tutte). Le stazioni OSMER sono quelle vere,
+    se la prova non scrive le sue in FVG/stazioni_coords.csv. Ritorna il processo."""
     rete.copy_programs(folder)
+    if hidden is not None:
+        set_hidden(folder, hidden)
+    coords = os.path.join(folder, 'FVG', 'stazioni_coords.csv')
+    if not os.path.exists(coords):
+        rete.copy(os.path.join(rete.PROJECT, 'FVG', 'stazioni_coords.csv'), coords)
     for region, stations in archive.items():
         parsed = os.path.join(folder, region, 'data-parsed')
         write_json(os.path.join(parsed, 'stazioni.json'), {scode: meta for scode, (meta, _) in stations.items()})
@@ -50,6 +57,18 @@ def export(folder, archive, epoch=rete.EPOCH, args=()):
             write_json(path, records)
     return rete.run([sys.executable, 'export_web.py', '-r', 'all', '--site-dir', 'site'] + list(args), folder,
                     epoch=epoch)
+
+
+def set_hidden(folder, hidden):
+    """Nel comune.py copiato in folder le fonti nascoste diventano hidden: è la riga che le riaccende."""
+    path = os.path.join(folder, 'comune.py')
+    with open(path, encoding='utf-8') as fp:
+        text, n = re.subn(r'^HIDDEN_SOURCES = .*$', 'HIDDEN_SOURCES = ' + repr(set(hidden)), fp.read(),
+                          flags=re.M)
+    if n != 1:
+        raise AssertionError('HIDDEN_SOURCES non trovata in comune.py')
+    with open(path, 'w', encoding='utf-8') as fp:
+        fp.write(text)
 
 
 def stations_on_map(folder, region):
@@ -124,7 +143,7 @@ class TestSerie30(unittest.TestCase):
 
     def test_et0_trentino_e_friuli(self):
         # la latitudine di TN sta in 'latitudine', quella di FVG in stazioni_coords.csv: senza, niente ET0 e
-        # quindi niente bilancio idrico nella scheda
+        # quindi niente bilancio idrico nella scheda. FVG riaccesa: com'era prima di nasconderla
         temp = {'TEMP': every('202611030000', '202611042300', 60, lambda i: 10.0 + (i % 24) / 2.0)}
         trento = {'nome': 'Prova', 'latitudine': '46.0', 'longitudine': '11.1', 'quota': '500'}
         archive = {'TN': {'T1': (trento, temp)},
@@ -134,7 +153,7 @@ class TestSerie30(unittest.TestCase):
                 os.makedirs(os.path.join(folder, 'FVG'))
                 with open(os.path.join(folder, 'FVG', 'stazioni_coords.csv'), 'w', encoding='utf-8') as fp:
                     fp.write('scode,lat,lon,nome,match\n101,45.97707,13.59432,Prova,sigla\n')
-                rete.check(export(folder, archive, args=args))
+                rete.check(export(folder, archive, args=args, hidden=set()))
                 for region, scode in (('TN', 'T1'), ('FVG', '101')):
                     path = os.path.join(folder, 'site', region, args[3] if args else 'series', scode + '.csv')
                     with open(path, encoding='utf-8') as fp:
@@ -795,6 +814,78 @@ class TestRegioniSenzaNovita(unittest.TestCase):
             os.utime(path, ns=(info.st_atime_ns, info.st_mtime_ns + 10 ** 9))
             self.assertNotIn(skipped, again(folder, later).stdout)
             self.assertNotIn(skipped, again(folder, later, '--tutte').stdout)
+
+
+class TestFontiNascoste(unittest.TestCase):
+    """OSMER (FVG) si scarica ma non si pubblica: niente dati sul sito, nemmeno dalla Protezione Civile
+    FVG, che mostra le stesse stazioni; delle sue restano livelli, portate e maree."""
+    TEMP = every('202611050000', '202611051200', 60, 10.0)
+    LEVEL = every('202611050000', '202611051200', 60, 1.5)
+    THIRTY = ('--days', '30', '--series-dir', 'series30', '--series-only')
+
+    def export_friuli(self, folder, args=(), hidden=None):
+        """OSMER A1 e quattro stazioni della Protezione Civile: FVG1 a 45 m da A1, con temperatura e
+        livello; FVG2 a 1 km con un altro nome; FVG3 col nome di A1 a 2 km, solo temperatura; FVG4
+        lontana."""
+        def pc(name, lat):
+            return {'NOME': name, 'LAT': lat, 'LON': 13.0}
+        coords = os.path.join(folder, 'FVG', 'stazioni_coords.csv')
+        os.makedirs(os.path.dirname(coords), exist_ok=True)
+        with open(coords, 'w', encoding='utf-8') as fp:
+            fp.write('scode,lat,lon,nome,match\nA1,46.1,13.0,Uno,sigla\n')
+        archive = {'FVG': {'A1': ({'station_name': 'Uno', 'station_altitude': '100'}, {'TEMP': self.TEMP})},
+                   'PC_FVG': {'FVG1': (pc('Uno', 46.1004), {'TEMP': self.TEMP, 'LIVIDRO': self.LEVEL}),
+                              'FVG2': (pc('Due', 46.109), {'TEMP': self.TEMP}),
+                              'FVG3': (pc('Uno', 46.118), {'TEMP': self.TEMP}),
+                              'FVG4': (pc('Quattro', 46.5), {'TEMP': self.TEMP})}}
+        rete.check(export(folder, archive, args=args, hidden=hidden))
+
+    def series_header(self, folder, region, scode, subdir='series'):
+        path = os.path.join(folder, 'site', region, subdir, scode + '.csv')
+        if not os.path.exists(path):
+            return None
+        with open(path, encoding='utf-8') as fp:
+            return fp.readline().rstrip('\n').split(',')[1:]
+
+    def test_osmer_niente_sul_sito(self):
+        # i file di prima spariscono (anche le serie a 30 giorni); restano una mappa e delle unità
+        # vuote, cosi' la pagina non va a cercarli nella copia di riserva
+        with tempfile.TemporaryDirectory() as folder:
+            for path in ('series/A1.csv', 'series30/A1.csv', 'snap/TEMP.json', 'vecchio.json'):
+                rete.write(os.path.join(folder, 'site', 'FVG', path), b'x')
+            self.export_friuli(folder)
+            self.export_friuli(folder, self.THIRTY)
+            self.assertEqual(sorted(os.listdir(os.path.join(folder, 'site', 'FVG'))),
+                             ['stations.geojson', 'units.json'])
+            self.assertEqual(stations_on_map(folder, 'FVG'), {})
+            with open(os.path.join(folder, 'site', 'FVG', 'units.json'), encoding='utf-8') as fp:
+                self.assertEqual(json.load(fp), {})
+
+    def test_protezione_civile_sulle_stazioni_osmer_solo_acque(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.export_friuli(folder)
+            self.export_friuli(folder, self.THIRTY)
+            on_map = stations_on_map(folder, 'PC_FVG')
+            self.assertEqual(sorted(on_map), ['FVG1', 'FVG2', 'FVG4'])
+            self.assertEqual(on_map['FVG1']['variables'], ['LIVIDRO'])
+            self.assertIn('TEMP', on_map['FVG2']['variables'])
+            for subdir in ('series', 'series30'):
+                self.assertEqual(self.series_header(folder, 'PC_FVG', 'FVG1', subdir), ['LIVIDRO'])
+                self.assertIsNone(self.series_header(folder, 'PC_FVG', 'FVG3', subdir))
+                self.assertIn('TEMP', self.series_header(folder, 'PC_FVG', 'FVG4', subdir))
+            with open(os.path.join(folder, 'site', 'PC_FVG', 'snap', 'TEMP.json'), encoding='utf-8') as fp:
+                self.assertEqual(sorted(json.load(fp)['s']), ['FVG2', 'FVG4'])
+
+    def test_riaccesa_torna_tutto(self):
+        # la riga di comune.py senza FVG: OSMER e le stazioni in comune tornano intere, dallo stesso archivio
+        with tempfile.TemporaryDirectory() as folder:
+            self.export_friuli(folder)
+            self.export_friuli(folder, hidden=set())
+            self.assertEqual(sorted(stations_on_map(folder, 'FVG')), ['A1'])
+            self.assertIn('TEMP', self.series_header(folder, 'FVG', 'A1'))
+            on_map = stations_on_map(folder, 'PC_FVG')
+            self.assertEqual(sorted(on_map), ['FVG1', 'FVG2', 'FVG3', 'FVG4'])
+            self.assertIn('TEMP', on_map['FVG1']['variables'])
 
 
 if __name__ == '__main__':

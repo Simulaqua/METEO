@@ -1,4 +1,5 @@
 """Attrezzi condivisi dai programmi del Pi (Python 3.7, requests vecchia: niente API recenti)."""
+import csv
 import datetime
 import gzip
 import json
@@ -16,6 +17,76 @@ USER_AGENT = 'Mozilla/5.0 (compatible; meteo.simulaqua.it)'
 
 def region_dir(code):
     return os.path.join(BASE, code)
+
+
+# --- Fonti nascoste: si scaricano e restano nell'archivio, ma non vanno sul sito né nei file pubblici.
+# FVG (OSMER): le note legali vietano di ripubblicare i dati in tempo reale prima di 24 ore senza permesso.
+# Per riaccenderla basta toglierla da qui e installare: al giro dopo tornano mappa e serie, nella notte lo
+# Storico, compresi i giorni rimasti spenti.
+HIDDEN_SOURCES = {'FVG'}
+# Reti che mostrano anche le stazioni di un'altra fonte: finché quella è nascosta, delle stazioni in comune
+# restano solo livelli, portate e maree, che misura la rete stessa.
+COPIES_OF = {'PC_FVG': 'FVG'}
+COPY_KEEPS = {'LIVIDRO', 'LIVLAGO', 'MAREA', 'PORTATA', 'PORTATAINF', 'PORTATASUP', 'VELACQUA',
+              'VELACQUAINF', 'VELACQUASUP', 'TORBIDITA'}
+SAME_PLACE_M = 300                 # la stessa stazione: entro 300 m, o con lo stesso nome entro 3 km
+SAME_NAME_M = 3000
+
+
+def hidden_copies(region, base=None):
+    """I codici delle stazioni di region (dal suo stazioni.json: NOME, LAT, LON) che sono anche di una fonte
+    nascosta (COPIES_OF; le sue da stazioni_coords.csv: scode,lat,lon,nome). Senza coordinate basta il nome.
+    Senza l'elenco della fonte valgono come copie tutte: meglio una stazione in meno che i dati nascosti in
+    pubblico."""
+    source = COPIES_OF.get(region)
+    if source not in HIDDEN_SOURCES:
+        return set()
+    base = base or BASE
+    mine = load_json(os.path.join(base, region, 'data-parsed', 'stazioni.json'))
+    theirs = source_places(os.path.join(base, source, 'stazioni_coords.csv'))
+    if not theirs:
+        print('WARN: stazioni di ' + source + ' illeggibili: di ' + region + ' restano solo le acque')
+        return set(mine)
+    copies = set()
+    for scode, meta in mine.items():
+        name = plain_name(meta.get('NOME'))
+        lat, lon = to_float(meta.get('LAT')), to_float(meta.get('LON'))
+        for their_name, their_lat, their_lon in theirs:
+            if lat is None or lon is None:
+                same = name == their_name
+            else:
+                far = distance_m(lat, lon, their_lat, their_lon)
+                same = far <= SAME_PLACE_M or (name == their_name and far <= SAME_NAME_M)
+            if same:
+                copies.add(scode)
+                break
+    return copies
+
+
+def source_places(path):
+    """[(nome semplificato, lat, lon)] da un CSV scode,lat,lon,nome (righe con # e intestazione escluse)."""
+    places = []
+    if not os.path.exists(path):
+        return places
+    with open(path, encoding='utf-8') as fp:
+        for row in csv.reader(line for line in fp if not line.startswith('#')):
+            if len(row) < 4 or row[0] == 'scode':
+                continue
+            lat, lon = to_float(row[1]), to_float(row[2])
+            if lat is not None and lon is not None:
+                places.append((plain_name(row[3]), lat, lon))
+    return places
+
+
+def plain_name(name):
+    """Il nome solo in lettere e cifre minuscole: «Grado-mare» e «Grado mare» sono lo stesso."""
+    return ''.join(c for c in str(name or '').lower() if c.isalnum())
+
+
+def distance_m(lat1, lon1, lat2, lon2):
+    """Distanza in metri, piana: basta per qualche chilometro."""
+    dx = (lon2 - lon1) * 111320 * math.cos(math.radians((lat1 + lat2) / 2))
+    return math.hypot(dx, (lat2 - lat1) * 110540)
 
 
 # --- File JSON

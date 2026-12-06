@@ -429,8 +429,10 @@ def write_region(region, days, out_dir, daily=None, meta=None):
             st_days.setdefault(scode, []).append(day)
     os.makedirs(rdir, exist_ok=True)
     index, firsts, keep = {}, [], {'vars.json'}
+    copies = comune.hidden_copies(region, BASE)        # in comune con una fonte nascosta: solo le acque
     for scode, dl in st_days.items():
-        ser = {var: s for var, s in station_series(scode, dl, days, meta, daily).items() if s[2]}
+        ser = {var: s for var, s in station_series(scode, dl, days, meta, daily).items()
+               if s[2] and (scode not in copies or var in comune.COPY_KEEPS)}
         if not ser:
             continue
         name = safe_name(scode)
@@ -489,6 +491,10 @@ def main():
             print('%-8s nessun dato' % region)
             continue
         days, n_new, meta = res
+        if region in comune.HIDDEN_SOURCES:                    # la cache si aggiorna, per quando si riaccende
+            shutil.rmtree(os.path.join(a.out, region), ignore_errors=True)
+            print('%-8s fonte nascosta: non si pubblica (%d giorni elaborati ora)' % (region, n_new))
+            continue
         daily = daily_series(region, a.cache, a.full)
         ns, d_first, d_last = write_region(region, days, a.out, daily, meta)
         print('%-8s %4d stazioni, giorni %s..%s (%d elaborati ora)' % (region, ns, d_first, d_last, n_new))
