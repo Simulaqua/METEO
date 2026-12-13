@@ -5,7 +5,7 @@ import os, sys, tarfile, tempfile, unittest
 
 PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, PROJECT)
-import copia_fuori_casa as copia
+from meteo.archivio import copia_fuori_casa as copia
 
 
 def write(path, text, mtime=1764600000):
@@ -32,12 +32,12 @@ class TestCopiaFuoriCasa(unittest.TestCase):
         self.root = tempfile.TemporaryDirectory()
         self.addCleanup(self.root.cleanup)
         self.mirror, self.dest, self.scratch = (os.path.join(self.root.name, name)
-                                                for name in ('METEO', 'icloud', 'lavoro'))
+                                                for name in ('METEO-dati', 'icloud', 'lavoro'))
         os.makedirs(self.scratch)
         self.files = {'ER/data-parsed/TEMP/TEMP-20261201.json.gz': 'a',
                       'ER/data-parsed/TEMP/TEMP-20261130.json.gz': 'b',
                       'ER/data-parsed/stazioni.json': 'c', 'VEN/data-parsed/PREC/PREC-20221006.json': 'd',
-                      'VEN/zero_idrometrici.json': 'e', 'comune.py': 'f'}
+                      'VEN/zero_idrometrici.json': 'e', 'tracking.log': 'f'}
         # altri dieci giorni di dicembre: togliere un mese di un solo file resta sopra il 90% dell'archivio
         self.files.update({'ER/data-parsed/UMID/UMID-202612%02d.json.gz' % day: str(day) for day in range(1, 11)})
         for relpath, text in self.files.items():
@@ -47,7 +47,7 @@ class TestCopiaFuoriCasa(unittest.TestCase):
     def test_nomi_dei_pacchi(self):
         self.assertEqual(copia.pack_name('ER/data-parsed/TEMP/TEMP-20261201.json.gz'), 'ER/ER-2026-12.tar.gz')
         self.assertEqual(copia.pack_name('ER/data-parsed/stazioni.json'), 'ER/ER-altro.tar.gz')
-        self.assertEqual(copia.pack_name('comune.py'), '_radice.tar.gz')
+        self.assertEqual(copia.pack_name('tracking.log'), '_radice.tar.gz')
         # un numero che non e' una data resta nel pacco del resto; old/ resta fuori
         self.assertEqual(copia.pack_name('LOM/data-parsed/S20261399.json'), 'LOM/LOM-altro.tar.gz')
         self.assertIsNone(copia.pack_name('old/download_data.py'))

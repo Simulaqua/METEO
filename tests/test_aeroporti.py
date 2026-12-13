@@ -2,7 +2,7 @@ import calendar
 import datetime
 import unittest
 
-import dati_aeroporti as aero
+from meteo.fonti import aeroporti as aero
 
 
 def metar(icao, raw, **fields):

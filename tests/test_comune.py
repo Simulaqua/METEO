@@ -5,6 +5,8 @@ import http.server
 import io
 import os
 import shutil
+import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -15,10 +17,10 @@ from unittest import mock
 
 import requests
 
-import comune
-from comune import (USER_AGENT, aware_to_solar, civil_to_solar, day_files, delete_downloaded, get, get_json, get_text,
-                    is_dst_civil, is_dst_solar, load_json, merge_readings, save_json, save_url, slug, to_float,
-                    utc_to_solar, value_key, write_parsed)
+from meteo import comune
+from meteo.comune import (USER_AGENT, aware_to_solar, civil_to_solar, day_files, delete_downloaded, get, get_json,
+                          get_text, is_dst_civil, is_dst_solar, load_json, merge_readings, save_json, save_url, slug,
+                          to_float, utc_to_solar, value_key, write_parsed)
 
 RADICE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -85,7 +87,25 @@ class TestPiccoli(unittest.TestCase):
                          [1.5, 2.0, None, None, None, None])
 
     def test_region_dir(self):
-        self.assertEqual(comune.region_dir('VEN'), os.path.join(comune.BASE, 'VEN'))
+        self.assertEqual(comune.region_dir('VEN'), os.path.join(comune.DATA, 'VEN'))
+
+    def test_aux_path(self):
+        # il file scritto da un programma fra i dati, se c'è, se no quello fisso di config/
+        data = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, data)
+        fixed = os.path.join(comune.CODE, 'config', 'VEN', 'zero_idrometrici.json')
+        self.assertEqual(comune.aux_path('VEN', 'zero_idrometrici.json', data), fixed)
+        self.assertTrue(os.path.isfile(fixed))
+        written = os.path.join(data, 'VEN', 'zero_idrometrici.json')
+        save_json({}, written)
+        self.assertEqual(comune.aux_path('VEN', 'zero_idrometrici.json', data), written)
+
+    def test_dati_accanto_al_codice(self):
+        # senza METEO_DATI i dati stanno nella cartella sorella METEO-dati
+        code = 'from meteo import comune; print(comune.CODE); print(comune.DATA)'
+        env = {k: v for k, v in os.environ.items() if k != 'METEO_DATI'}
+        out = subprocess.run([sys.executable, '-c', code], cwd=RADICE, env=env, capture_output=True, text=True)
+        self.assertEqual(out.stdout.split(), [RADICE, os.path.join(os.path.dirname(RADICE), 'METEO-dati')])
 
 
 class TestJson(unittest.TestCase):
@@ -131,7 +151,7 @@ class TestRete(unittest.TestCase):
     def test_get_manda_lo_user_agent_e_riprova(self):
         s = ServerLocale(cadi_la_prima=True)
         self.addCleanup(s.close)
-        with mock.patch('comune.time.sleep') as dorme:
+        with mock.patch('meteo.comune.time.sleep') as dorme:
             self.assertEqual(get_json(s.url), {'x': 1})
         dorme.assert_called_once_with(5)
         self.assertEqual(s.user_agents, [USER_AGENT])
@@ -155,15 +175,15 @@ class TestRete(unittest.TestCase):
     def test_get_non_riprova_dopo_un_timeout(self):
         s = ServerLocale(muto=True)
         self.addCleanup(s.close)
-        with mock.patch('comune.time.sleep') as dorme:
+        with mock.patch('meteo.comune.time.sleep') as dorme:
             with self.assertRaises(requests.Timeout):
                 get(s.url, timeout=0.5)
         self.assertEqual(s.connessioni, 1)
         dorme.assert_not_called()
 
     def test_get_solleva_dopo_due_tentativi(self):
-        with mock.patch('comune.time.sleep'), \
-                mock.patch('comune.requests.get', side_effect=requests.ConnectionError) as g:
+        with mock.patch('meteo.comune.time.sleep'), \
+                mock.patch('meteo.comune.requests.get', side_effect=requests.ConnectionError) as g:
             with self.assertRaises(requests.ConnectionError):
                 get('http://x.invalid/')
         self.assertEqual(g.call_count, 2)
@@ -186,7 +206,7 @@ class TestSaveUrl(unittest.TestCase):
         self.assertEqual(save_url(s.url, path), b'non trovato')
         with open(path, 'rb') as fp:
             self.assertEqual(fp.read(), b'non trovato')
-        with mock.patch('comune.time.sleep'):
+        with mock.patch('meteo.comune.time.sleep'):
             with self.assertRaises(SystemExit) as uscita:
                 save_url('http://127.0.0.1:1/', os.path.join(self.dir, 'no.html'))
         self.assertIn('Error downloading', str(uscita.exception))
@@ -196,8 +216,8 @@ class TestWriteParsed(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.dir)
-        for patcher in (mock.patch('comune.BASE', self.dir),
-                        mock.patch('comune.now_solar', return_value=datetime(2026, 1, 10, 12, 0))):
+        for patcher in (mock.patch('meteo.comune.DATA', self.dir),
+                        mock.patch('meteo.comune.now_solar', return_value=datetime(2026, 1, 10, 12, 0))):
             patcher.start()
             self.addCleanup(patcher.stop)
         self.stations = {'S1': {'NOME': 'Uno', 'LAT': 45.0, 'LON': 11.0}}
@@ -367,8 +387,11 @@ class TestFontiNascoste(unittest.TestCase):
     """Le stazioni della Protezione Civile FVG che sono anche OSMER: stesso posto, o stesso nome poco lontano."""
 
     def setUp(self):
-        self.base = tempfile.mkdtemp()
+        self.base = tempfile.mkdtemp()                  # codice e dati: l'elenco di OSMER è in config/
         self.addCleanup(shutil.rmtree, self.base, True)
+        patcher = mock.patch.object(comune, 'CODE', self.base)
+        patcher.start()
+        self.addCleanup(patcher.stop)
         save_json({'P1': {'NOME': 'Grado mare', 'LAT': 45.6714, 'LON': 13.3966},       # 5 m
                    'P2': {'NOME': 'Grado Boa Meteo', 'LAT': 45.5945, 'LON': 13.3438},  # stesso nome, 2 km
                    'P3': {'NOME': 'Altro', 'LAT': 45.68, 'LON': 13.3966},              # 960 m, altro nome
@@ -377,7 +400,7 @@ class TestFontiNascoste(unittest.TestCase):
                   os.path.join(self.base, 'PC_FVG', 'data-parsed', 'stazioni.json'))
 
     def write_osmer(self):
-        path = os.path.join(self.base, 'FVG', 'stazioni_coords.csv')
+        path = os.path.join(self.base, 'config', 'FVG', 'stazioni_coords.csv')
         os.makedirs(os.path.dirname(path))
         with open(path, 'w', encoding='utf-8') as fp:
             fp.write('# prova\nscode,lat,lon,nome,match\nGRM,45.671362,13.396556,Grado-mare,sigla\n'
@@ -403,7 +426,9 @@ class TestFontiNascoste(unittest.TestCase):
 
 
 def script_python():
-    return sorted(glob.glob(os.path.join(RADICE, '*.py')))
+    found = sorted(glob.glob(os.path.join(RADICE, 'meteo', '**', '*.py'), recursive=True))
+    assert len(found) > 20, found
+    return found
 
 
 class TestPython37(unittest.TestCase):

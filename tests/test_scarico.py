@@ -13,7 +13,7 @@ from tests import registratore
 
 FIXTURES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures', 'scarico')
 # i nomi che recover.py e check_updates.py leggono negli script regionali, per regione (per i livelli AQ_* e PC_* di
-# check_updates.py in dati_aria.py e dati_pc.py).
+# check_updates.py in fonti/aria.py e fonti/pc.py).
 # recover.py li legge direttamente: un nome sparito ferma la sua regione con ERRORE
 READ_BY_RECOVER = {'VEN': ['PARSE_DIR', 'VARIABLES'],
                    'BZ': ['PARSE_DIR', 'SENSORS_URL', 'VARIABLES', 'solar_moment'],
@@ -73,7 +73,7 @@ ER_QUARTER = 15 * 60 * 1000
 
 
 class Answer:
-    """Risposta finta di dati_emilia_romagna.call: il corpo JSON di data."""
+    """Risposta finta di emilia_romagna.call: il corpo JSON di data."""
 
     def __init__(self, data):
         self.content = json.dumps(data).encode('utf-8')
@@ -116,7 +116,7 @@ class TestScarico(unittest.TestCase):
         """Gli attesi di emilia_romagna/giro (uguali ai file prodotti, li confronta check_source): ogni variabile ha i
         valori all'istante dell'intestazione {'time': ...} della sua risposta registrata, e solo delle stazioni che
         hanno misurato a quell'istante, non delle voci 'precedente' S (un valore di prima ripetuto)."""
-        er = load_file(os.path.join(registratore.PROJECT, 'dati_emilia_romagna.py'))
+        er = load_file(os.path.join(registratore.PROJECT, 'meteo', 'fonti', 'emilia_romagna.py'))
         variables = {descriptor: var for var, (descriptor, _) in er.VARIABLES.items()}
         run_dir = os.path.join(FIXTURES, 'emilia_romagna', giro)
         checked = set()
@@ -139,64 +139,64 @@ class TestScarico(unittest.TestCase):
         self.assertEqual(checked, set(er.VARIABLES))
 
     def test_invasi(self):
-        self.check_source('invasi', 'normale', 'dati_invasi.py', ['-r', 'all'])
+        self.check_source('invasi', 'normale', 'meteo.fonti.invasi', ['-r', 'all'])
 
     def test_aria(self):
-        self.check_source('aria', 'normale', 'dati_aria.py', ['-r', 'all'])
+        self.check_source('aria', 'normale', 'meteo.fonti.aria', ['-r', 'all'])
 
     def test_aria_bz_errore(self):
         # come normale, ma la serie della stazione BZ4 risponde 500: BZ4 salta (niente valori di BZ, la stazione
         # prima), con un avviso nel log; le altre stazioni e le altre reti restano uguali
-        runs = self.check_source('aria', 'bz_errore', 'dati_aria.py', ['-r', 'all'])
+        runs = self.check_source('aria', 'bz_errore', 'meteo.fonti.aria', ['-r', 'all'])
         self.assert_warnings(runs, [r'^WARN: \[BZ\] stazione BZ4 saltata \(.+\)$'])
 
     def test_aria_tn_senza_coordinate(self):
         # come normale, ma il bollettino TN ha una stazione senza coordinate in testa: salta, con un avviso nel log, e
         # il resto di TN si scrive
-        runs = self.check_source('aria', 'tn_senza_coordinate', 'dati_aria.py', ['-r', 'all'])
+        runs = self.check_source('aria', 'tn_senza_coordinate', 'meteo.fonti.aria', ['-r', 'all'])
         self.assert_warnings(runs, [r'^WARN: \[TN\] stazione senza coordinate: Stazione Inventata$'])
 
     def test_laghi(self):
-        self.check_source('laghi', 'normale', 'dati_laghi.py', [])
+        self.check_source('laghi', 'normale', 'meteo.fonti.laghi', [])
 
     def test_aeroporti(self):
-        self.check_source('aeroporti', 'normale', 'dati_aeroporti.py', [])
+        self.check_source('aeroporti', 'normale', 'meteo.fonti.aeroporti', [])
 
     def test_meteonetwork(self):
         # nell'anagrafica di partenza tre stazioni non hanno nome: il primo giro le cerca su OpenStreetMap, il
         # secondo non fa altre richieste
-        self.check_source('meteonetwork', 'normale', 'dati_meteonetwork.py', [])
+        self.check_source('meteonetwork', 'normale', 'meteo.fonti.meteonetwork', [])
 
     def test_mare_reti(self):
-        self.check_source('mare', 'reti', 'dati_mare.py', ['-r', 'VEN,ER,FVG'])
+        self.check_source('mare', 'reti', 'meteo.fonti.mare', ['-r', 'VEN,ER,FVG'])
 
     def test_mare_ven_file_mancanti(self):
         # derivata da mare/reti: le risposte dei file CPSM 'livello' e 'temparia' sono sostituite dalla pagina di blocco
         # Incapsula registrata il 2026-11-04, perché CPSM a volte blocca i client automatici. Prova che la rete VEN
         # salta i file mancanti, con un avviso nel log per ognuno, e scrive il resto (senza le loro variabili e le
         # stazioni che avevano solo loro), e che ER e FVG restano uguali
-        runs = self.check_source('mare', 'ven_file_mancanti', 'dati_mare.py', ['-r', 'VEN,ER,FVG'])
+        runs = self.check_source('mare', 'ven_file_mancanti', 'meteo.fonti.mare', ['-r', 'VEN,ER,FVG'])
         self.assert_warnings(runs, [r'^WARN: \[VEN\] file livello saltato \(.+\)$',
                                     r'^WARN: \[VEN\] file temparia saltato \(.+\)$'])
 
     def test_mare_acqven(self):
-        self.check_source('mare', 'acqven', 'dati_mare.py', ['-r', 'ACQVEN'])
+        self.check_source('mare', 'acqven', 'meteo.fonti.mare', ['-r', 'ACQVEN'])
 
     def test_mare_terra_er(self):
         # le risposte di mare/reti con l'anagrafica dell'allerta in iniziali/: le sue stazioni prendono dal file
         # di ARPAE solo le grandezze che l'API non dà, le altre entrano tutte con la sigla A_
-        self.check_source('mare', 'terra_er', 'dati_mare.py', ['-r', 'ER'])
+        self.check_source('mare', 'terra_er', 'meteo.fonti.mare', ['-r', 'ER'])
 
     def test_liguria(self):
-        self.check_source('liguria', 'normale', 'dati_liguria.py', [])
+        self.check_source('liguria', 'normale', 'meteo.fonti.liguria', [])
 
     def test_liguria_full(self):
-        self.check_source('liguria', 'full', 'dati_liguria.py', ['--full'])
+        self.check_source('liguria', 'full', 'meteo.fonti.liguria', ['--full'])
 
     def test_liguria_pioggia_ora_in_corso(self):
         # la serie oraria di OMIRL ha anche l'ora in corso, segnata con la sua fine e ancora parziale: il giro
         # la salta, e un'ora già salvata prende il valore della serie, che intanto si è completato
-        lig = load_file(os.path.join(registratore.PROJECT, 'dati_liguria.py'))
+        lig = load_file(os.path.join(registratore.PROJECT, 'meteo', 'fonti', 'liguria.py'))
         pluvio = [('LIG1', '1', 'Uno', 44.4, 8.9, None, None)]
         snapshot = lambda cls: pluvio if cls == 'Pluvio' else []
         csv = '19/11/2026 11:00;17.5;\n19/11/2026 12:00;0.4;\n19/11/2026 13:00;0.2;\n'      # UTC
@@ -205,8 +205,8 @@ class TestScarico(unittest.TestCase):
                 mock.patch.object(lig, 'snapshot', side_effect=snapshot), \
                 mock.patch.object(lig.comune, 'get_text', return_value=csv), \
                 mock.patch.object(lig.comune, 'now_solar', return_value=now), \
-                mock.patch.object(lig.comune, 'BASE', folder), \
-                mock.patch.object(sys, 'argv', ['dati_liguria.py']), \
+                mock.patch.object(lig.comune, 'DATA', folder), \
+                mock.patch.object(sys, 'argv', ['liguria.py']), \
                 contextlib.redirect_stdout(io.StringIO()):
             day = os.path.join(folder, 'LIG', 'data-parsed', 'PREC', 'PREC-20261119.json')
             os.makedirs(os.path.dirname(day))
@@ -218,29 +218,29 @@ class TestScarico(unittest.TestCase):
         self.assertEqual(measures, {'ISTANTE': ['202611191200', '202611191300'], 'VALORE': [17.5, 0.4]})
 
     def test_pc_tutte(self):
-        self.check_source('pc', 'tutte', 'dati_pc.py', ['-r', 'all'])
+        self.check_source('pc', 'tutte', 'meteo.fonti.pc', ['-r', 'all'])
 
     def test_pc_tutte_500(self):
         # come tutte, ma measures/latest della rete FVG risponde 500 con un corpo JSON (senza il controllo dello
         # stato si leggerebbe come zero misure): FVG salta, le altre reti si scrivono, stesso codice di uscita
-        self.check_source('pc', 'tutte_500', 'dati_pc.py', ['-r', 'all'])
+        self.check_source('pc', 'tutte_500', 'meteo.fonti.pc', ['-r', 'all'])
 
     def test_pc_pie_full(self):
-        self.check_source('pc', 'pie_full', 'dati_pc.py', ['-r', 'PIE', '--full'])
+        self.check_source('pc', 'pie_full', 'meteo.fonti.pc', ['-r', 'PIE', '--full'])
 
     # lo script di prima scriveva gli accenti come \u00e0, comune.save_json li scrive in UTF-8: stesso contenuto,
     # byte diversi: con json_equal i JSON prodotti si riscrivono come li scriveva lui, poi si confrontano byte per byte
     def test_veneto_oggi(self):
-        self.check_source('veneto', 'oggi', 'dati_veneto.py', ['-date', 't'], json_equal=True)
+        self.check_source('veneto', 'oggi', 'meteo.fonti.veneto', ['-date', 't'], json_equal=True)
 
     def test_veneto_ieri(self):
-        self.check_source('veneto', 'ieri', 'dati_veneto.py', ['-date', 'y'], json_equal=True)
+        self.check_source('veneto', 'ieri', 'meteo.fonti.veneto', ['-date', 'y'], json_equal=True)
 
     def test_veneto_valore_arrivato_dopo(self):
         # ARPAV a volte pubblica '>>' al posto di un valore e lo mette poco dopo: il giro con un aggiornamento
         # della stazione scrive il valore al posto di '>>' e le misure che mancano, anche prima dell'ultima
         # salvata; un numero già salvato resta
-        ven = load_file(os.path.join(registratore.PROJECT, 'dati_veneto.py'))
+        ven = load_file(os.path.join(registratore.PROJECT, 'meteo', 'fonti', 'veneto.py'))
         station = ''.join('<%s>%s</%s>' % (field, value, field) for field, value in [
             ('IDSTAZ', '610'), ('NOME', 'Fener'), ('X', '11.9'), ('Y', '45.9'), ('QUOTA', '175'),
             ('TIPOSTAZ', 'METEO'), ('COMUNE', 'SETTEVILLE'), ('PROVINCIA', 'BL'),
@@ -273,12 +273,12 @@ class TestScarico(unittest.TestCase):
         self.assertEqual(measures['ORALEGALE'], [7, dst, dst, 7, dst])
 
     def test_fvg(self):
-        self.check_source('fvg', 'normale', 'dati_fvg.py', [])
+        self.check_source('fvg', 'normale', 'meteo.fonti.fvg', [])
 
     def fvg_home(self, answers):
-        """dati_fvg.home_page con comune.get che dà, una chiamata dopo l'altra, answers (un'eccezione si
+        """fvg.home_page con comune.get che dà, una chiamata dopo l'altra, answers (un'eccezione si
         solleva): il contenuto salvato (None se il giro si ferma), le attese e l'uscita."""
-        fvg = load_file(os.path.join(registratore.PROJECT, 'dati_fvg.py'))
+        fvg = load_file(os.path.join(registratore.PROJECT, 'meteo', 'fonti', 'fvg.py'))
         waits = []
         fvg.time = mock.Mock(sleep=waits.append)
         with tempfile.TemporaryDirectory() as folder, \
@@ -305,18 +305,18 @@ class TestScarico(unittest.TestCase):
         self.assertEqual(error, 'Error downloading https://dev.meteo.fvg.it: rete assente')
 
     def test_trentino(self):
-        self.check_source('trentino', 'normale', 'dati_trentino.py', [])
+        self.check_source('trentino', 'normale', 'meteo.fonti.trentino', [])
 
     def test_altoadige(self):
-        self.check_source('altoadige', 'normale', 'dati_altoadige.py', [])
+        self.check_source('altoadige', 'normale', 'meteo.fonti.altoadige', [])
 
     def test_lombardia(self):
-        self.check_source('lombardia', 'normale', 'dati_lombardia.py', [])
+        self.check_source('lombardia', 'normale', 'meteo.fonti.lombardia', [])
 
     def test_lombardia_429(self):
         # come normale, ma la prima chiamata ai dati risponde sempre 429 (il portale limita le chiamate anonime): dopo
         # i tentativi lo script esce con l'errore, senza file scaricati né dati scritti
-        runs = self.check_source('lombardia', '429', 'dati_lombardia.py', [])
+        runs = self.check_source('lombardia', '429', 'meteo.fonti.lombardia', [])
         # file e codici di uscita non dicono quanti tentativi fa né se esce con il messaggio o con un crash: in ogni
         # giro quattro chiamate, con le pause di 5, 15 e 30 secondi, poi il messaggio dell'errore
         for proc in runs:
@@ -325,20 +325,20 @@ class TestScarico(unittest.TestCase):
                              'Error downloading https://www.dati.lombardia.it/resource/647i-nhxk.json: HTTP 429')
 
     def test_emilia_romagna(self):
-        self.check_source('emilia_romagna', 'normale', 'dati_emilia_romagna.py', [])
+        self.check_source('emilia_romagna', 'normale', 'meteo.fonti.emilia_romagna', [])
         self.check_er_instants('normale')
 
     def test_emilia_romagna_quarto_dispari(self):
         # registrato dal vivo a un quarto :15/:45: la pioggia (totali di 30 minuti, alle :00 e alle :30) non ha valori a
         # quell'istante, solo qualche valore di prima ripetuto ('precedente' S), che non si scrive: derive.py lo
         # conterebbe due volte nelle PREC1..48
-        self.check_source('emilia_romagna', 'quarto_dispari', 'dati_emilia_romagna.py', [])
+        self.check_source('emilia_romagna', 'quarto_dispari', 'meteo.fonti.emilia_romagna', [])
         self.check_er_instants('quarto_dispari')
 
     def test_emilia_romagna_risposta_senza_istante(self):
         # una risposta senza l'intestazione {'time': ...} non dice a che istante sono i valori: la variabile salta, con
         # un avviso nel log, le altre si scrivono
-        er = load_file(os.path.join(registratore.PROJECT, 'dati_emilia_romagna.py'))
+        er = load_file(os.path.join(registratore.PROJECT, 'meteo', 'fonti', 'emilia_romagna.py'))
         station = {'idstazione': '7', 'nomestaz': 'S. Pietro Capofiume', 'lat': '4465378', 'lon': '1162264',
                    'precedente': 'N'}
         answers = {'TEMP': [{'time': '1793863800000'}, dict(station, value=281.55)],     # 07:30 UTC
@@ -362,7 +362,7 @@ class TestScarico(unittest.TestCase):
     def test_emilia_romagna_quarto_d_ora(self):
         # l'istante del giro è il campione di riferimento arrotondato per difetto al quarto d'ora: quasi tutte le
         # stazioni misurano ogni 15 minuti e a un istante di 5 minuti ne rispondono pochissime
-        er = load_file(os.path.join(registratore.PROJECT, 'dati_emilia_romagna.py'))
+        er = load_file(os.path.join(registratore.PROJECT, 'meteo', 'fonti', 'emilia_romagna.py'))
         base = 1762335000000          # 2025-11-05 09:30:00 UTC, su un quarto d'ora
         minute = 60 * 1000
         for offset, expected in [(0, 0), (5 * minute, 0), (14 * minute + 59999, 0), (15 * minute, 15 * minute),
@@ -370,12 +370,12 @@ class TestScarico(unittest.TestCase):
             self.assertEqual(er.quarter_hour(base + offset), base + expected, offset)
 
     def er_run(self, saved, backfill_error=False):
-        """Un giro di dati_emilia_romagna (download e parse) in una cartella temporanea, con la stazione 7
+        """Un giro di emilia_romagna (download e parse) in una cartella temporanea, con la stazione 7
         nell'archivio di TEMP agli istanti saved (ora solare, valore 0.0). L'API finta ha il campione di
         riferimento alle 09:00 UTC del 2026-11-05 e a ogni time risponde con i valori di un'ora prima
         (283.15 K, cioè 10.0 °C); con backfill_error le richieste prima del time del giro sono un errore di
         rete. Restituisce i time chiesti, l'uscita del giro e le MISURE di TEMP della stazione 7."""
-        er = load_file(os.path.join(registratore.PROJECT, 'dati_emilia_romagna.py'))
+        er = load_file(os.path.join(registratore.PROJECT, 'meteo', 'fonti', 'emilia_romagna.py'))
         station = {'idstazione': '7', 'nomestaz': 'S. Pietro Capofiume', 'lat': '4465378', 'lon': '1162264',
                    'precedente': 'N'}
         asked = []
@@ -426,19 +426,19 @@ class TestScarico(unittest.TestCase):
     def test_recover_er(self):
         # registrato dal vivo; file di partenza: ER/data-parsed/stazioni.json con le prime 3 stazioni di
         # emilia_romagna/normale (la fonte storica di ER non ha un elenco: recover.py chiede le stazioni dell'archivio)
-        self.check_source('recover', 'er', 'recover.py', ['-r', 'ER', '--force', '--days', '1'])
+        self.check_source('recover', 'er', 'meteo.archivio.recover', ['-r', 'ER', '--force', '--days', '1'])
 
     def test_recover_bz(self):
         # registrato dal vivo, poi ridotto: nella risposta dei sensori restano i primi 10 SCODE (nell'ordine della
         # risposta), le risposte /timeseries delle altre stazioni sono tolte e quelle della prima coppia rimasta
         # (66500MS/SD, chiesta due volte: il sensore compare due volte nella risposta) rispondono 500 con il loro
         # corpo: la coppia salta (niente SOLEGG di 66500MS), le altre si scrivono
-        self.check_source('recover', 'bz', 'recover.py', ['-r', 'BZ', '--force', '--days', '1'])
+        self.check_source('recover', 'bz', 'meteo.archivio.recover', ['-r', 'BZ', '--force', '--days', '1'])
 
     def test_recover_lom(self):
         # registrato dal vivo, poi ridotto: nell'anagrafica le righe dei primi 5 idstazione (nell'ordine delle righe),
         # nelle 6 risposte con $where le righe dei loro sensori; l'ultimo istante del dataset ($limit=1) com'era
-        self.check_source('recover', 'lom', 'recover.py', ['-r', 'LOM', '--force', '--days', '1'])
+        self.check_source('recover', 'lom', 'meteo.archivio.recover', ['-r', 'LOM', '--force', '--days', '1'])
 
     def test_recover_tutte(self):
         # senza rete, con l'orologio fermo al 2026-11-05 13:00 UTC (14:00 solari), su un archivio di partenza scritto
@@ -453,7 +453,7 @@ class TestScarico(unittest.TestCase):
         # Scattano solo VEN (buco interno, nei 2 giorni che la fonte ha ancora: rilancia ieri e l'altro ieri) e
         # AQ_LOM (buco in coda di 35 ore, oltre le 30): i loro recuperi sono sottoprocessi, annotati in
         # sottoprocessi.txt e mai lanciati; le altre regioni saltano. Il recupero di VEN prende VEN/.lock
-        runs = self.check_source('recover', 'tutte', 'recover.py', ['-r', 'all'])
+        runs = self.check_source('recover', 'tutte', 'meteo.archivio.recover', ['-r', 'all'])
         for proc in runs:
             lines = proc.stdout.splitlines()
             for line in ['[VEN] gate (2gg): buco massimo 210 min (> 90)', '[BZ] gate (7gg): continuo (buco max 10 min)',
@@ -468,8 +468,8 @@ class TestScarico(unittest.TestCase):
         # risposte, senza gli ultimi 2 codici di VEN, BZ e LOM e senza quello di PC_TN; poi la risposta di AQ_TN è
         # diventata 404 (con il suo corpo). Nel primo giro 6 stazioni nuove e lo stato di PC_TN fatto da capo, nel
         # secondo nessuna novità. Lo stato si confronta decodificato: conta il contenuto, non il formato
-        runs = self.check_source('check_updates', 'campione', 'check_updates.py', ['-r', 'all', '--sample', '3'],
-                                 decoded=('.tracking/',))
+        runs = self.check_source('check_updates', 'campione', 'meteo.archivio.check_updates',
+                                 ['-r', 'all', '--sample', '3'], decoded=('.tracking/',))
         self.assertEqual([proc.stdout.count('NUOVA STAZIONE') for proc in runs], [6, 0])
         # la 404 non cambia i file (lo stato di AQ_TN resta quello di partenza, anche leggendo il corpo): si vede qui
         for proc in runs:
@@ -479,8 +479,8 @@ class TestScarico(unittest.TestCase):
         # i due programmi leggono le impostazioni degli script regionali (recover.py li importa come moduli,
         # check_updates.py pure); recover.py si muove solo dopo un buco nei dati, quindi un nome
         # sparito non si vedrebbe subito
-        recover = load_file(os.path.join(registratore.PROJECT, 'recover.py'))
-        check_updates = load_file(os.path.join(registratore.PROJECT, 'check_updates.py'))
+        recover = load_file(os.path.join(registratore.PROJECT, 'meteo', 'archivio', 'recover.py'))
+        check_updates = load_file(os.path.join(registratore.PROJECT, 'meteo', 'archivio', 'check_updates.py'))
         loaded = [(importlib.import_module(recover.REGION_MODULE[region]), names)
                   for region, names in READ_BY_RECOVER.items()]
         loaded += [(importlib.import_module(check_updates.REGIONS[region]), names)

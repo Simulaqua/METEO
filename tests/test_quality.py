@@ -1,6 +1,6 @@
 import unittest
 
-import quality
+from meteo import quality
 
 
 class TestPlausibilita(unittest.TestCase):

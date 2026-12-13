@@ -25,9 +25,9 @@ def moments(day):
 class TestArchivio(unittest.TestCase):
 
     def setUp(self):
-        self.folder = os.path.realpath(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, self.folder, True)
-        rete.copy_programs(self.folder)
+        root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, root, True)
+        self.folder = rete.make_project(root)
         parsed = os.path.join(self.folder, 'LOM', 'data-parsed')
         write_json(os.path.join(parsed, 'stazioni.json'), {'A': {'NOME': 'Prova', 'LAT': 45.5, 'LON': 9.5}})
         self.paths = []
@@ -40,7 +40,7 @@ class TestArchivio(unittest.TestCase):
                 self.paths.append(path)
 
     def run_program(self, *args):
-        done = rete.run([sys.executable] + list(args), self.folder)
+        done = rete.python(args, self.folder)
         self.assertEqual(done.returncode, 0, done.stderr)
         return done.stdout + done.stderr
 
@@ -50,14 +50,14 @@ class TestArchivio(unittest.TestCase):
             self.assertEqual(len([line for line in lines if line.endswith(': ' + path)]), 1, path + '\n' + text)
 
     def test_export(self):
-        text = self.run_program('export_web.py', '-r', 'LOM', '--site-dir', 'site')
+        text = self.run_program('-m', 'meteo.sito.export_web', '-r', 'LOM', '--site-dir', 'site')
         self.assert_warns(text)
         with open(os.path.join(self.folder, 'site', 'LOM', 'series', 'A.csv'), encoding='utf-8') as fp:
             rows = list(csv.DictReader(fp))
         self.assertEqual([row['PREC'] for row in rows if row['PREC']], ['0.2'] * 8)      # le otto letture del giorno buono
 
     def test_storico(self):
-        text = self.run_program('history.py', '--out', 'history_out', '--cache', 'history_cache')
+        text = self.run_program('-m', 'meteo.archivio.history', '--out', 'history_out', '--cache', 'history_cache')
         self.assert_warns(text)
         with open(os.path.join(self.folder, 'history_out', 'LOM', 'A.json'), encoding='utf-8') as fp:
             station = json.load(fp)

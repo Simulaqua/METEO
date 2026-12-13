@@ -1,34 +1,8 @@
-# --- dati grezzi e archivio (script dati_*.py) ---
-*/data-downloaded/
-*/data-parsed/
-
-# --- dati web generati da export_web.py (pubblicati da publish.sh) ---
-site/*/
-*/sensors_map.json
-*/elements_map.json
-
-# --- radar DPC: fotogrammi generati sul Pi (branch 'radar') ---
-radar_out/
-.radar.lock
-
-# --- storico lungo: generato sul Pi (branch 'history') ---
-history_out/
-history_cache/
-.history.lock
+# I dati non stanno qui ma nella cartella accanto, METEO-dati (vedi README)
 
 # --- appunti di lavoro e worktree ---
 .superpowers/
 .worktrees/
-
-# --- stato di check_updates.py (le fixture dei test lo contengono) ---
-.tracking/
-tracking.log
-!tests/fixtures/**/.tracking/
-!tests/fixtures/**/tracking.log
-
-# --- log ---
-logs/
-*/logs/
 
 # --- python ---
 __pycache__/

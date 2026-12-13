@@ -6,12 +6,12 @@ import tempfile
 import unittest
 from unittest import mock
 
-import comune
-import dati_mare
-import er_storico
-import history
+from meteo import comune
+from meteo.fonti import mare
+from meteo.archivio import er_storico
+from meteo.archivio import history
 
-UNITS = {'ER': dati_mare.ER_LAND_UNITS, 'MAR_ER': dati_mare.UNITS}
+UNITS = {'ER': mare.ER_LAND_UNITS, 'MAR_ER': mare.UNITS}
 
 
 def record(net, utc, name, lon, lat, blocks):
@@ -130,7 +130,7 @@ class ErStoricoTest(unittest.TestCase):
 
     def test_allerta_code_in_both_archives(self):
         # la stazione dell'allerta si riconosce dalle coordinate dell'anagrafica di ER (solo codici numerici):
-        # stesso codice nello scarico in tempo reale (dati_mare) e nei giornalieri ARPAE
+        # stesso codice nello scarico in tempo reale (fonti/mare.py) e nei giornalieri ARPAE
         er_dir = os.path.join(self.tmp, 'ER', 'data-parsed')
         os.makedirs(er_dir)
         with open(os.path.join(er_dir, 'stazioni.json'), 'w', encoding='utf-8') as f:
@@ -146,7 +146,7 @@ class ErStoricoTest(unittest.TestCase):
                 mock.patch('sys.argv', ['er_storico.py', '--da', '2020-01', '--a', '2020-01']), \
                 mock.patch('sys.stdout'):
             er_storico.main()
-            stations = dati_mare.er_land(rows)[0]
+            stations = mare.er_land(rows)[0]
         with gzip.open(os.path.join(out, 'ER', 'UMID', 'UMID-2020-01.json.gz'), 'rt', encoding='utf-8') as f:
             self.assertEqual(sorted(json.load(f)), ['123', 'A_Altra'])
         self.assertEqual(sorted(stations), ['A_Altra'])          # le stazioni dell'allerta hanno gia' la loro

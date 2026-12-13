@@ -1,26 +1,25 @@
-# Registratore delle risposte delle fonti: la rete di sicurezza della pulizia degli script di scarico.
-# Lo script di scarico gira in una copia del progetto in una cartella temporanea (i suoi dati non toccano il progetto)
-# e ogni sua richiesta HTTP passa di qui:
-#   registra  lo script gira dal vivo: l'ora di partenza va in CARTELLA_GIRO/ora.json, ogni risposta in
+# Registratore delle risposte delle fonti: la rete di sicurezza della pulizia dei programmi di scarico.
+# Il programma gira in una copia del progetto in una cartella temporanea, come sul Pi: il codice in METEO/, i dati
+# in METEO-dati/ (i suoi dati non toccano il progetto), e ogni sua richiesta HTTP passa di qui:
+#   registra  il programma gira dal vivo: l'ora di partenza va in CARTELLA_GIRO/ora.json, ogni risposta in
 #             CARTELLA_GIRO/risposte/; i file che scrive si buttano
-#   attesi    lo script gira due volte di fila sulle risposte registrate, senza rete, in una copia nuova; i file che
-#             scrive o cambia vanno in CARTELLA_GIRO/attesi/, i codici di uscita dei due giri in codici.json e le
-#             cartelle che lasciano in cartelle.json (git non tiene le cartelle vuote)
+#   attesi    il programma gira due volte di fila sulle risposte registrate, senza rete, in una copia nuova; i file
+#             che scrive o cambia fra i dati vanno in CARTELLA_GIRO/attesi/, i codici di uscita dei due giri in
+#             codici.json e le cartelle che lasciano in cartelle.json (git non tiene le cartelle vuote)
 # In ogni giro l'orologio parte da ora.json e avanza solo con time.sleep, che aspetta davvero solo dal vivo.
-# I file di CARTELLA_GIRO/iniziali/, se ci sono, si copiano nel progetto prima del giro (un archivio o uno stato di
+# I file di CARTELLA_GIRO/iniziali/, se ci sono, si copiano fra i dati prima del giro (un archivio o uno stato di
 # partenza: non sono file prodotti, se il giro non li cambia). Nessun sottoprocesso parte davvero: subprocess.run
-# annota il comando in sottoprocessi.txt del progetto e "riesce", subprocess.Popen solleva.
-#   python3 tests/registratore.py registra tests/fixtures/scarico/laghi/normale -- dati_laghi.py
-#   python3 tests/registratore.py attesi tests/fixtures/scarico/laghi/normale -- dati_laghi.py
-# Gira solo sul Mac. Per le prove: record(), replay(), replay_twice() (quello che fa "attesi"), copy_project(),
-# copy_seeds(), tree(), read_response() (anche per ridurre una registrazione, poi save_response()).
-import base64, glob, gzip, hashlib, itertools, json, os, shutil, subprocess, sys, tempfile, time, urllib.parse
+# annota il comando in sottoprocessi.txt dei dati e "riesce", subprocess.Popen solleva.
+#   python3 tests/registratore.py registra tests/fixtures/scarico/laghi/normale -- meteo.fonti.laghi
+#   python3 tests/registratore.py attesi tests/fixtures/scarico/laghi/normale -- meteo.fonti.laghi
+# Gira solo sul Mac. Per le prove: record(), replay(), replay_twice() (quello che fa "attesi"), sandbox(),
+# copy_project(), copy_seeds(), tree(), read_response() (anche per ridurre una registrazione, poi save_response()).
+import base64, contextlib, glob, gzip, hashlib, itertools, json, os, shutil, subprocess, sys, tempfile, time
+import urllib.parse
 
 PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-# ciò che serve a uno script di scarico per girare: gli script e la configurazione dei dati, niente dati; recover.py e
-# check_updates.py caricano gli script di scarico dai loro percorsi
-PROJECT_FILES = ['comune.py', 'dati_*.py', 'recover.py', 'check_updates.py', '*/zero_idrometrici.json',
-                 'FVG/stazioni_coords.csv']
+# ciò che serve a un programma di scarico per girare: il codice e la configurazione fissa, niente dati
+PROJECT_FILES = ['meteo/*.py', 'meteo/*/*.py', 'config/*/*']
 MISSING = 'risposta non registrata'
 MISSING_EXIT = 3        # codice di uscita di un giro in cui è mancata una risposta
 
@@ -29,7 +28,7 @@ MISSING_EXIT = 3        # codice di uscita di un giro in cui è mancata una risp
 # Nel processo che lancia i giri
 
 def copy_project(dest):
-    """Copia in dest gli script di scarico e la configurazione dei dati (quelli che ci sono)."""
+    """Copia in dest il codice e la configurazione (quelli che ci sono)."""
     for pattern in PROJECT_FILES:
         for source in glob.glob(os.path.join(PROJECT, pattern)):
             target = os.path.join(dest, os.path.relpath(source, PROJECT))
@@ -37,15 +36,26 @@ def copy_project(dest):
             shutil.copyfile(source, target)
 
 
-def copy_seeds(run_dir, project):
-    """Copia in project i file di partenza del giro, run_dir/iniziali/ (se c'è)."""
+def copy_seeds(run_dir, data):
+    """Copia in data i file di partenza del giro, run_dir/iniziali/ (se c'è)."""
     seeds = os.path.join(run_dir, 'iniziali')
     for root, _, names in os.walk(seeds):
         for name in names:
             source = os.path.join(root, name)
-            target = os.path.join(project, os.path.relpath(source, seeds))
+            target = os.path.join(data, os.path.relpath(source, seeds))
             os.makedirs(os.path.dirname(target), exist_ok=True)
             shutil.copyfile(source, target)
+
+
+@contextlib.contextmanager
+def sandbox(run_dir):
+    """(codice, dati): una copia del progetto in una cartella temporanea, con i file di partenza del giro."""
+    with tempfile.TemporaryDirectory() as root:
+        code, data = os.path.join(root, 'METEO'), os.path.join(root, 'METEO-dati')
+        copy_project(code)
+        os.makedirs(data)
+        copy_seeds(run_dir, data)
+        yield code, data
 
 
 def tree(folder):
@@ -60,42 +70,40 @@ def tree(folder):
     return files
 
 
-def record(run_dir, script, args, project):
-    """Un giro dal vivo nella cartella project; l'uscita dello script si vede mentre gira."""
+def record(run_dir, script, args, data, code=None):
+    """Un giro dal vivo con i dati in data; l'uscita del programma si vede mentre gira."""
     answers = os.path.join(run_dir, 'risposte')
     if os.path.isdir(answers):                 # una registrazione nuova non si mescola con la vecchia
         shutil.rmtree(answers)
     os.makedirs(answers)
     with open(os.path.join(run_dir, 'ora.json'), 'w', encoding='utf-8') as fp:
         json.dump({'epoch': time.time()}, fp)
-    return run('registra', run_dir, script, args, project, capture=False)
+    return run('registra', run_dir, script, args, data, code, capture=False)
 
 
-def replay(run_dir, script, args, project):
-    """Un giro in riproduzione nella cartella project, senza rete; stdout e stderr nel risultato."""
-    return run('riproduci', run_dir, script, args, project, capture=True)
+def replay(run_dir, script, args, data, code=None):
+    """Un giro in riproduzione con i dati in data, senza rete; stdout e stderr nel risultato."""
+    return run('riproduci', run_dir, script, args, data, code, capture=True)
 
 
 def replay_twice(run_dir, script, args):
     """Due giri di fila in riproduzione in una copia nuova del progetto, con i file di partenza del giro: i file
-    scritti o cambiati, i due giri e le cartelle lasciate dai giri."""
-    with tempfile.TemporaryDirectory() as project:
-        copy_project(project)
-        copy_seeds(run_dir, project)
-        before = tree(project)
-        runs = [replay(run_dir, script, args, project) for _ in range(2)]
-        after = tree(project)
+    scritti o cambiati fra i dati, i due giri e le cartelle lasciate dai giri."""
+    with sandbox(run_dir) as (code, data):
+        before = tree(data)
+        runs = [replay(run_dir, script, args, data, code) for _ in range(2)]
+        after = tree(data)
         files = {name: content for name, content in after.items() if before.get(name) != content}
-        return files, runs, folders(project, files)
+        return files, runs, folders(data, files)
 
 
-def folders(project, files):
+def folders(data, files):
     """Le cartelle dei file scritti o cambiati e quelle vuote, con le cartelle che le contengono, in ordine.
     Non quelle che hanno solo i file copiati dal progetto: dipendono dalla copia, non dallo script."""
     found = {os.path.dirname(name) for name in files}
-    for root, dirs, names in os.walk(project):
-        if root != project and not dirs and not names:
-            found.add(os.path.relpath(root, project))
+    for root, dirs, names in os.walk(data):
+        if root != data and not dirs and not names:
+            found.add(os.path.relpath(root, data))
     result = set()
     for folder in found:
         while folder:
@@ -104,14 +112,20 @@ def folders(project, files):
     return sorted(result)
 
 
-def run(mode, run_dir, script, args, project, capture):
+def run(mode, run_dir, script, args, data, code, capture):
+    """script è un modulo del pacchetto (meteo.fonti.laghi), lanciato come sul Pi con PYTHONPATH=code, o un file
+    .py di code (o della cartella data, senza code). Il giro lavora nella cartella data, che è anche METEO_DATI."""
     # ogni giro è un processo nuovo: ordine degli insiemi fisso, il fuso del Pi, niente __pycache__ nella copia
-    # del progetto (finirebbe tra i file prodotti)
-    env = dict(os.environ, PYTHONHASHSEED='0', TZ='Europe/Rome', PYTHONDONTWRITEBYTECODE='1')
+    # del codice
+    env = dict(os.environ, PYTHONHASHSEED='0', TZ='Europe/Rome', PYTHONDONTWRITEBYTECODE='1', METEO_DATI=data)
+    if code:
+        env['PYTHONPATH'] = code
+        if script.endswith('.py'):
+            script = os.path.join(code, script)
     command = [sys.executable, os.path.abspath(__file__), 'giro', mode, os.path.abspath(run_dir), script] + list(args)
     if capture:
-        return subprocess.run(command, cwd=project, env=env, capture_output=True, encoding='utf-8', errors='replace')
-    return subprocess.run(command, cwd=project, env=env)
+        return subprocess.run(command, cwd=data, env=env, capture_output=True, encoding='utf-8', errors='replace')
+    return subprocess.run(command, cwd=data, env=env)
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -125,19 +139,24 @@ def run_script(mode, run_dir, script, args):
     warnings.filterwarnings('ignore', message='urllib3 v2 only supports OpenSSL')     # avviso del Python del Mac
     with open(os.path.join(run_dir, 'ora.json'), encoding='utf-8') as fp:
         freeze_clock(json.load(fp)['epoch'], really_sleep=(mode == 'registra'))
-    # dati_pc.py manda un uuid4 nel corpo di una richiesta: deve essere lo stesso in ogni giro
+    # fonti/pc.py manda un uuid4 nel corpo di una richiesta: deve essere lo stesso in ogni giro
     numbers = itertools.count(1)
     uuid.uuid4 = lambda: uuid.UUID(int=next(numbers), version=4)
     responses = Responses(mode, os.path.join(run_dir, 'risposte'))
     intercept_requests(responses)
     intercept_urllib(responses)
-    intercept_subprocess(os.getcwd())          # run() lancia il giro nella cartella del progetto
+    intercept_subprocess(os.getcwd())          # run() lancia il giro nella cartella dei dati
 
-    path = os.path.abspath(script)
-    sys.argv = [path] + args
-    sys.path[0] = os.path.dirname(path)
     try:
-        runpy.run_path(path, run_name='__main__')
+        if script.endswith('.py'):             # come python3 file.py
+            path = os.path.abspath(script)
+            sys.argv = [path] + args
+            sys.path[0] = os.path.dirname(path)
+            runpy.run_path(path, run_name='__main__')
+        else:                                  # come python3 -m modulo
+            sys.argv = [script] + args
+            sys.path[0] = os.getcwd()
+            runpy.run_module(script, run_name='__main__', alter_sys=True)
         code = 0
     except SystemExit as stop:
         code = stop.code
@@ -299,12 +318,12 @@ def intercept_urllib(responses):
     urllib.request.OpenerDirector.open = open_url
 
 
-def intercept_subprocess(project):
-    """subprocess.run annota il comando in project/sottoprocessi.txt (python3 al posto di sys.executable, i percorsi
-    dentro project relativi) e restituisce il codice 0 senza lanciarlo; subprocess.Popen, che sta dietro a tutti gli
+def intercept_subprocess(folder):
+    """subprocess.run annota il comando in folder/sottoprocessi.txt (python3 al posto di sys.executable, i percorsi
+    dentro folder relativi) e restituisce il codice 0 senza lanciarlo; subprocess.Popen, che sta dietro a tutti gli
     altri modi di lanciare un comando, solleva."""
-    root = os.path.realpath(project)       # la cartella di lavoro è /private/var/..., un percorso dal padre /var/...
-    log = os.path.join(project, 'sottoprocessi.txt')
+    root = os.path.realpath(folder)       # la cartella di lavoro è /private/var/..., un percorso dal padre /var/...
+    log = os.path.join(folder, 'sottoprocessi.txt')
 
     def word(arg):
         if arg == sys.executable:
@@ -330,14 +349,12 @@ def main(argv):
     if argv[1:2] == ['giro']:                  # dentro un giro lanciato da run()
         sys.exit(run_script(argv[2], argv[3], argv[4], argv[5:]))
     if len(argv) < 5 or argv[1] not in ('registra', 'attesi') or argv[3] != '--':
-        sys.exit('uso: python3 tests/registratore.py registra|attesi CARTELLA_GIRO -- SCRIPT [ARGOMENTI...]')
+        sys.exit('uso: python3 tests/registratore.py registra|attesi CARTELLA_GIRO -- MODULO [ARGOMENTI...]')
     command, run_dir, script, args = argv[1], argv[2], argv[4], argv[5:]
 
     if command == 'registra':
-        with tempfile.TemporaryDirectory() as project:
-            copy_project(project)
-            copy_seeds(run_dir, project)
-            proc = record(run_dir, script, args, project)
+        with sandbox(run_dir) as (code, data):
+            proc = record(run_dir, script, args, data, code)
         answers = os.path.join(run_dir, 'risposte')
         print('%d risposte in %s, codice di uscita %d' % (len(os.listdir(answers)), answers, proc.returncode))
         sys.exit(proc.returncode)

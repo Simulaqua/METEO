@@ -50,7 +50,7 @@ with open('dati/a/x.txt', 'w', encoding='utf-8') as fp:
 sys.exit(2)
 '''
 
-# lancia figlio.py (nella cartella passata dal padre) con il proprio Python, come recover.py lancia dati_veneto.py,
+# lancia figlio.py (nella cartella passata dal padre) con il proprio Python, come recover.py lancia fonti/veneto.py,
 # poi prova a lanciarlo per un'altra via
 LAUNCH_SCRIPT = '''
 import os, subprocess, sys

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Esegue una pagina di site/_radar_test/ in Chrome headless (server sulla 8772) e stampa l'esito ("RISULTATO: n/n").
+# Esegue una pagina di _radar_test/ in Chrome headless (anteprima.py sulla 8772) e stampa l'esito ("RISULTATO: n/n").
 # BUDGET = tempo virtuale in ms (predefinito 120000) per le suite lunghe.
 #   tests/web/run.sh test.html     tests/web/run.sh "it_live.html?suite=radar"
 #   tests/web/run.sh "w.html?w=375&h=812&src=it_live.html%3Fsuite%3Dlayout"

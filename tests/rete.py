@@ -3,7 +3,8 @@
 # stanno in tests/fixtures/rete/impronte.txt e tests/test_rete.py le confronta.
 # Il campione sono gli attesi delle prove di scarico, un giro per fonte, più cinque file costruiti: tre .json.gz, uno
 # vuoto, uno rotto.
-# I bash (publish.sh, publish_history.sh, backup_usb.sh) girano in cartelle temporanee: GitHub è un repository nudo
+# Ogni prova ha il suo progetto in una cartella temporanea, come sul Pi: i programmi in METEO/, i dati in METEO-dati/.
+# I bash (publish.sh, publish_history.sh, backup_usb.sh) girano lì: GitHub è un repository nudo
 # locale, gli strumenti del Pi che il Mac non ha sono i sostituti di tests/shims/ (dove curl rifiuta di partire: niente
 # rete); i loro effetti stanno in tests/fixtures/rete/bash.json, con i file che deploy.sh copierebbe da un albero di
 # prova.
@@ -13,7 +14,7 @@
 #                                                       con --da i programmi sono quelli del commit
 #   python3 tests/rete.py tempo                         secondi dell'export a 7 giorni, il migliore di 3 giri
 # Gira solo sul Mac, con /usr/bin/python3.
-import datetime, fnmatch, glob, gzip, hashlib, json, os, re, shutil, site, subprocess, sys, tempfile, time
+import contextlib, datetime, fnmatch, glob, gzip, hashlib, json, os, re, shutil, site, subprocess, sys, tempfile, time
 
 PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FIXTURES = os.path.join(PROJECT, 'tests', 'fixtures', 'scarico')
@@ -25,20 +26,17 @@ EPOCH = 1793883600          # 2026-11-05 13:00 UTC, dopo l'ultimo dato del campi
 RUNS = ['laghi/normale', 'invasi/normale', 'liguria/full', 'mare/reti', 'mare/acqven', 'aria/normale', 'pc/tutte',
         'veneto/ieri', 'veneto/oggi', 'fvg/normale', 'trentino/normale', 'altoadige/normale', 'lombardia/normale',
         'emilia_romagna/normale']
-# configurazione dei dati che sta nel progetto e non nell'archivio
-PROJECT_DATA = ['*/zero_idrometrici.json', 'FVG/stazioni_coords.csv']
 # il primo dentro la finestra di 7 giorni; gli altri fuori: li leggono l'export a 30 giorni e lo Storico.
 GZIPPED = ['PC_PO/data-parsed/LIVIDRO/LIVIDRO-20261030.json', 'LIG/data-parsed/TEMP/TEMP-20261027.json',
            'LIG/data-parsed/TEMP/TEMP-20261028.json']
 BROKEN = {'LAGHI/data-parsed/LIVLAGO/LIVLAGO-20261101.json': b'',
           'INV_ER/data-parsed/LIVLAGO/LIVLAGO-20261102.json': b'{rotto'}
-PROGRAMS = ['*.py', '*.sh', 'site/index.html', 'site/radar.js', 'watchdog*.yml', 'favicon_site.ico',
-            'crontab_regioni.txt']
-# ingressi e non uscite: l'impronta proverebbe solo la copia, e il lavoro sull'interfaccia le cambia
-PAGES = ['site/index.html', 'site/radar.js', 'site/stile.css', 'site/comune.js']
+PROGRAMS = ['meteo/*.py', 'meteo/*/*.py', 'config/*/*', 'gestione/*', 'gestione/avvisi/*', 'web/*']
+CODE, DATA = 'METEO', 'METEO-dati'                         # le due cartelle di un progetto di prova
+PAGES = ['index.html', 'radar.js', 'stile.css', 'comune.js']
 OUTPUTS = ['site', 'history_out', 'history_cache']
-EXPORT = ['export_web.py', '-r', 'all', '--site-dir', 'site']
-HISTORY = ['history.py', '--out', 'history_out', '--cache', 'history_cache']
+EXPORT = ['-m', 'meteo.sito.export_web', '-r', 'all', '--site-dir', 'site']
+HISTORY = ['-m', 'meteo.archivio.history', '--out', 'history_out', '--cache', 'history_cache']
 COMMANDS = [EXPORT,
             EXPORT + ['--days', '30', '--series-dir', 'series30', '--series-only'],
             HISTORY]
@@ -66,15 +64,12 @@ BACKUP_ARCHIVE = ['VEN/data-parsed/TEMP/TEMP-2026110%d.json' % day for day in ra
 BACKUP_OTHERS = ['site/index.html', 'logs/x.log', 'VEN/data-downloaded/x.csv', 'radar_out/x.png',
                  'history_out/VEN/x.json', 'history_cache/VEN.json', '.tracking/last_data_hash', '.history.lock',
                  '.tracking/stato.json.tmp']
-DEPLOY_TREE = ['dati_veneto.py', 'comune.py', 'publish.sh', 'crontab_regioni.txt', 'site/index.html', 'site/radar.js',
-               'site/stile.css', 'site/comune.js',
-               'site/VEN/stations.geojson', 'site/.git/HEAD', 'VEN/zero_idrometrici.json', 'LOM/zero_idrometrici.json',
-               'PC_PO/zero_idrometrici.json', 'PIE/zero_idrometrici.json', 'PC_PIE/zero_idrometrici.json',
-               'VEN/data-parsed/TEMP/x.json', 'VEN/data-downloaded/x', 'VEN/logs/x.log', 'logs/x.log',
-               'PC_PO/elements_map.json', 'PC_FVG/sensors_map.json', 'FVG/stazioni_coords.csv',
-               'tests/fixtures/pc/PIE/zero_idrometrici.json', '.tracking/last_data_hash', 'tracking.log',
-               'radar_out/x.png', 'history_out/index.json', 'history_cache/VEN.json', '.superpowers/x', '.claude/x',
-               '.DS_Store', '__pycache__/x.pyc', '.git/HEAD', 'docs/x.md', 'old/x.py']
+BACKUP_CODE = ['meteo/comune.py', '.git/HEAD', 'meteo/__pycache__/comune.cpython-37.pyc']
+DEPLOY_TREE = ['meteo/fonti/veneto.py', 'meteo/comune.py', 'gestione/publish.sh', 'gestione/crontab_regioni.txt',
+               'gestione/avvisi/watchdog.yml', 'web/index.html', 'web/radar.js', 'config/VEN/zero_idrometrici.json',
+               'config/FVG/stazioni_coords.csv', 'README.md', 'tests/fixtures/pc/PIE/zero_idrometrici.json',
+               'tests/rete.py', 'docs/x.md', 'old/x.py', '.git/HEAD', 'meteo/__pycache__/comune.cpython-37.pyc',
+               '.DS_Store', 'web/.DS_Store', '.superpowers/x', '.claude/x', '.worktrees/x/meteo/comune.py']
 
 
 def build_archive(dest, regions=None):
@@ -87,11 +82,6 @@ def build_archive(dest, regions=None):
         for path in files_in(expected):
             if wanted(path):
                 copy(os.path.join(expected, path), os.path.join(dest, path))
-    for pattern in PROJECT_DATA:
-        for source in glob.glob(os.path.join(PROJECT, pattern)):
-            path = os.path.relpath(source, PROJECT)
-            if wanted(path) and not os.path.exists(os.path.join(dest, path)):
-                copy(source, os.path.join(dest, path))
     for path in GZIPPED:
         if wanted(path):
             compress(os.path.join(dest, path))
@@ -100,12 +90,35 @@ def build_archive(dest, regions=None):
             write(os.path.join(dest, path), content)
 
 
+def make_project(root, commit=None):
+    """Un progetto di prova in root, come sul Pi: i programmi in METEO/ e accanto METEO-dati/, vuota, che i
+    programmi trovano da soli. Ritorna la cartella dei dati."""
+    root = os.path.realpath(root)
+    copy_programs(os.path.join(root, CODE), commit)
+    data = os.path.join(root, DATA)
+    os.makedirs(data)
+    return data
+
+
+@contextlib.contextmanager
+def project(commit=None):
+    """make_project in una cartella temporanea, tolta alla fine."""
+    with tempfile.TemporaryDirectory() as root:
+        yield make_project(root, commit)
+
+
+def code_of(data):
+    """La cartella dei programmi accanto a quella dei dati data."""
+    return os.path.join(os.path.dirname(data), CODE)
+
+
 def copy_programs(dest, commit=None):
     """I programmi del progetto in dest; con commit quelli del commit."""
     if commit is None:
         for pattern in PROGRAMS:
             for source in glob.glob(os.path.join(PROJECT, pattern)):
-                copy(source, os.path.join(dest, os.path.relpath(source, PROJECT)))
+                if os.path.isfile(source):
+                    copy(source, os.path.join(dest, os.path.relpath(source, PROJECT)))
         return
     for entry in git('ls-tree', '-r', '-z', commit).decode('utf-8').split('\0'):
         if not entry:
@@ -122,8 +135,8 @@ def run(args, cwd, epoch=EPOCH, env=None):
     """Lancia args in cwd con l'orologio fermo a epoch e la rete vietata, più le variabili di env; stdout e stderr
     nel risultato, in testo."""
     # niente GIT_* del processo di prova: dentro un hook di git (GIT_DIR, GIT_INDEX_FILE) i git dei bash
-    # lavorerebbero sul repository del progetto
-    full = {key: value for key, value in os.environ.items() if not key.startswith('GIT_')}
+    # lavorerebbero sul repository del progetto; niente METEO_DATI: i programmi devono usare i dati di prova
+    full = {key: value for key, value in os.environ.items() if not key.startswith('GIT_') and key != 'METEO_DATI'}
     # ordine degli insiemi fisso, il fuso e la locale del cron del Pi, niente __pycache__ fra i file prodotti
     full.update(PYTHONPATH=CLOCK, OROLOGIO_FERMO=str(epoch), RETE_VIETATA='1', DISCHI_FISSI='1', TZ='Europe/Rome',
                 PYTHONHASHSEED='0', PYTHONDONTWRITEBYTECODE='1', LC_ALL='C')
@@ -134,31 +147,34 @@ def run(args, cwd, epoch=EPOCH, env=None):
     return subprocess.run(args, cwd=cwd, env=full, capture_output=True, encoding='utf-8', errors='replace')
 
 
+def python(args, data, epoch=EPOCH):
+    """Come run, python3 args nella cartella dei dati data con i programmi della cartella accanto."""
+    return run([sys.executable] + list(args), data, epoch, {'PYTHONPATH': CLOCK + os.pathsep + code_of(data)})
+
+
 def fingerprints(folder, subdirs):
-    """{percorso relativo a folder: sha1} dei file nelle sottocartelle subdirs, senza i file della pagina."""
+    """{percorso relativo a folder: sha1} dei file nelle sottocartelle subdirs."""
     found = {}
     for subdir in subdirs:
         for path in files_in(os.path.join(folder, subdir)):
             path = os.path.join(subdir, path)
-            if path not in PAGES:
-                with open(os.path.join(folder, path), 'rb') as fp:
-                    found[path] = hashlib.sha1(fp.read()).hexdigest()
+            with open(os.path.join(folder, path), 'rb') as fp:
+                found[path] = hashlib.sha1(fp.read()).hexdigest()
     return found
 
 
-def export_outputs(dest, commit=None):
-    """Campione e programmi in dest, poi export a 7 giorni, export a 30 giorni (solo serie) e Storico due volte:
-    il secondo, dalla cache, deve lasciare history_out/ com'era. Le impronte di site/, history_out/ e
-    history_cache/."""
-    build_archive(dest)
-    copy_programs(dest, commit)
+def export_outputs(data):
+    """Il campione nella cartella dei dati di un progetto di prova, poi export a 7 giorni, export a 30 giorni (solo
+    serie) e Storico due volte: il secondo, dalla cache, deve lasciare history_out/ com'era. Le impronte di site/,
+    history_out/ e history_cache/."""
+    build_archive(data)
     for command in COMMANDS:
-        check(run([sys.executable] + command, dest))
-    first = fingerprints(dest, ['history_out'])
-    check(run([sys.executable] + HISTORY, dest))
-    if fingerprints(dest, ['history_out']) != first:
+        check(python(command, data))
+    first = fingerprints(data, ['history_out'])
+    check(python(HISTORY, data))
+    if fingerprints(data, ['history_out']) != first:
         raise RuntimeError('il secondo Storico, dalla cache, ha cambiato history_out/')
-    return fingerprints(dest, OUTPUTS)
+    return fingerprints(data, OUTPUTS)
 
 
 def check(proc):
@@ -177,8 +193,8 @@ def files_in(folder):
 
 def matches(path, pattern):
     """path è uno dei file di pattern, come per glob: * non passa da una cartella all'altra."""
-    return (os.path.dirname(path) == os.path.dirname(pattern)
-            and fnmatch.fnmatchcase(os.path.basename(path), os.path.basename(pattern)))
+    parts, wanted = path.split('/'), pattern.split('/')
+    return len(parts) == len(wanted) and all(map(fnmatch.fnmatchcase, parts, wanted))
 
 
 def copy(source, target):
@@ -210,7 +226,7 @@ def git(*args):
 
 def bash_env(root, **extra):
     """Le variabili dei bash nella cartella di prova root, più extra: i sostituti davanti nel PATH (assoluto: gli
-    script fanno cd "$BASE"), la HOME di root con il .gitconfig che manda REMOTE al repository nudo (run aggiunge il
+    script fanno cd "$DATA"), la HOME di root con il .gitconfig che manda REMOTE al repository nudo (run aggiunge il
     sito utente di Python, dove sta requests), git solo verso file locali: se il rimando mancasse, ssh e https sono
     rifiutati. Anche XDG_CONFIG_HOME punta nella HOME di prova: ereditata, farebbe leggere a git la configurazione
     vera di chi lancia le prove."""
@@ -237,23 +253,21 @@ def move_remote(root, back=False):
 
 
 def bash_project(root):
-    """Il progetto di publish.sh e publish_history.sh in root/progetto: i programmi, il campione delle regioni di
-    BASH_REGIONS, le pagine sostitute (le vere cambiano con il lavoro sull'interfaccia), un log del backup con un
+    """Il progetto di publish.sh e publish_history.sh in root: i programmi con le pagine sostitute (le vere
+    cambiano con il lavoro sull'interfaccia), il campione delle regioni di BASH_REGIONS, un log del backup con un
     errore; e il remoto."""
-    project = os.path.join(root, 'progetto')
-    copy_programs(project)
-    build_archive(project, BASH_REGIONS)
+    data = make_project(root)
     for page in PAGES:
-        copy(os.path.join(BASH_FIXTURES, os.path.basename(page)), os.path.join(project, page))
-    write(os.path.join(project, BACKUP_LOG), b'ERRORE: x -- y\n')
+        copy(os.path.join(BASH_FIXTURES, page), os.path.join(root, CODE, 'web', page))
+    build_archive(data, BASH_REGIONS)
+    write(os.path.join(data, BACKUP_LOG), b'ERRORE: x -- y\n')
     make_remote(root)
-    return project
 
 
-def add_reading(project, path, station, minutes):
-    """Una lettura in più nel file d'archivio path: alla stazione station, minutes minuti dopo la sua ultima, con lo
-    stesso valore."""
-    full = os.path.join(project, path)
+def add_reading(root, path, station, minutes):
+    """Una lettura in più nel file d'archivio path del progetto di root: alla stazione station, minutes minuti dopo
+    la sua ultima, con lo stesso valore."""
+    full = os.path.join(root, DATA, path)
     with open(full, encoding='utf-8') as fp:
         data = json.load(fp)
     measures = data[station]['MISURE']
@@ -379,9 +393,9 @@ def script_lines(proc, root):
             for line in proc.stdout.splitlines() + proc.stderr.splitlines() if line.startswith(SCRIPT_LINES)]
 
 
-def delta_names(project):
+def delta_names(site_dir):
     """{percorso: nome in .delta/} dalla mappa di publish.sh (site/.git/delta-map), None se non c'è."""
-    text = read_text(os.path.join(project, 'site', '.git', 'delta-map'))
+    text = read_text(os.path.join(site_dir, '.git', 'delta-map'))
     if text is None:
         return None
     return dict(line.split('\t', 1) for line in text.split('\n') if line)
@@ -401,16 +415,16 @@ def inc_state(root, before):
 
 def publish_run(root, name, **extra):
     """Un giro di publish.sh nel progetto di root, con le variabili extra, e i suoi effetti."""
-    project = os.path.join(root, 'progetto')
-    site_dir = os.path.join(project, 'site')
-    tracking = os.path.join(project, '.tracking')
+    site_dir = os.path.join(root, DATA, 'site')
+    tracking = os.path.join(root, DATA, '.tracking')
     before = {ref: commit_of(root, 'refs/heads/' + ref) for ref in ('data', 'data-inc')}
-    proc = run([os.path.join(project, 'publish.sh')], project, env=bash_env(root, **extra))
+    proc = run([os.path.join(root, CODE, 'gestione', 'publish.sh')], os.path.join(root, DATA),
+               env=bash_env(root, **extra))
     data = tree_of(root, 'data')
     pages = tree_of(root, 'gh-pages')
     saved = read_text(os.path.join(tracking, 'last_data_hash'))
     effects = {'giro': name, 'codice': proc.returncode, 'righe': script_lines(proc, root), 'data': None,
-               'delta': delta_names(project), 'uguale_al_sito': None, 'data_inc': inc_state(root, before),
+               'delta': delta_names(site_dir), 'uguale_al_sito': None, 'data_inc': inc_state(root, before),
                'pagina': None if pages is None else ['%s %s %s\t%s' % entry for entry in pages],
                'tracking': {'last_page_hash': read_text(os.path.join(tracking, 'last_page_hash')),
                             'last_data_hash': None if saved is None else saved == data_tree(site_dir),
@@ -433,29 +447,30 @@ def publish_scenarios():
     il remoto che non risponde (al terzo si rifà il repository dei dati); remoto di nuovo al suo posto (push
     completo); status.py che si ferma."""
     with tempfile.TemporaryDirectory() as root:
-        project = bash_project(root)
+        bash_project(root)
+        web = os.path.join(root, CODE, 'web')
         runs = [publish_run(root, 'primo giro'), publish_run(root, 'invariato')]
-        add_reading(project, *NEW_DATA)
+        add_reading(root, *NEW_DATA)
         runs.append(publish_run(root, 'dato nuovo'))
-        with open(os.path.join(project, 'site', 'index.html'), 'a', encoding='utf-8') as fp:
+        with open(os.path.join(web, 'index.html'), 'a', encoding='utf-8') as fp:
             fp.write('<!-- pagina cambiata -->\n')
         runs.append(publish_run(root, 'pagina cambiata'))
-        with open(os.path.join(project, 'site', 'stile.css'), 'a', encoding='utf-8') as fp:
+        with open(os.path.join(web, 'stile.css'), 'a', encoding='utf-8') as fp:
             fp.write('/* stile cambiato */\n')
         runs.append(publish_run(root, 'stile cambiato'))
         # senza un file che index.html carica publish.sh si ferma prima della pagina e gh-pages resta com'era; il
         # file torna, uguale, prima del giro dopo
-        missing = os.path.join(project, 'site', 'comune.js')
+        missing = os.path.join(web, 'comune.js')
         os.remove(missing)
         runs.append(publish_run(root, 'file della pagina mancante'))
         copy(os.path.join(BASH_FIXTURES, 'comune.js'), missing)
         # l'ultima riga di stile.css passa in testa a radar.js, il file che la pagina carica dopo: i due file di
         # seguito sono gli stessi byte, ma sono cambiati tutti e due e la pagina si ripubblica
-        move_last_line(os.path.join(project, 'site', 'stile.css'), os.path.join(project, 'site', 'radar.js'))
+        move_last_line(os.path.join(web, 'stile.css'), os.path.join(web, 'radar.js'))
         runs.append(publish_run(root, 'testo spostato fra due file'))
-        # un file citato in un'altra forma (./extra.js) publish.sh non lo pubblica, anche se c'è in site/: si ferma
+        # un file citato in un'altra forma (./extra.js) publish.sh non lo pubblica, anche se c'è in web/: si ferma
         # prima del push, gh-pages e last_page_hash restano com'erano; poi la pagina torna com'era
-        index, extra = os.path.join(project, 'site', 'index.html'), os.path.join(project, 'site', 'extra.js')
+        index, extra = os.path.join(web, 'index.html'), os.path.join(web, 'extra.js')
         with open(index, 'rb') as fp:
             page = fp.read()
         write(extra, b'// extra.js, citato come ./extra.js\n')
@@ -463,19 +478,19 @@ def publish_scenarios():
         runs.append(publish_run(root, 'riferimento locale non pubblicato'))
         write(index, page)
         os.remove(extra)
-        add_reading(project, *NEW_DATA)
+        add_reading(root, *NEW_DATA)
         runs.append(publish_run(root, 'lock occupato', FLOCK_EXIT='1'))
         move_remote(root)
         for n in (1, 2, 3):
-            add_reading(project, *NEW_DATA)
+            add_reading(root, *NEW_DATA)
             runs.append(publish_run(root, 'remoto spostato %d' % n))
         move_remote(root, back=True)
         runs.append(publish_run(root, 'remoto rimesso'))
         # con status.py fermo publish.sh lo dice e pubblica lo stesso dati e pagina, cambiati tutti e due; status.json
         # resta quello di prima: LAGHI senza la lettura nuova
-        write(os.path.join(project, BAD_STATIONS[0]), BAD_STATIONS[1])
-        add_reading(project, *NEW_DATA)
-        with open(os.path.join(project, 'site', 'index.html'), 'a', encoding='utf-8') as fp:
+        write(os.path.join(root, DATA, BAD_STATIONS[0]), BAD_STATIONS[1])
+        add_reading(root, *NEW_DATA)
+        with open(os.path.join(web, 'index.html'), 'a', encoding='utf-8') as fp:
             fp.write('<!-- pagina cambiata ancora -->\n')
         runs.append(publish_run(root, 'status.py fermo'))
         return runs
@@ -483,12 +498,12 @@ def publish_scenarios():
 
 def history_run(root, name):
     """Un giro di publish_history.sh nel progetto di root e i suoi effetti."""
-    project = os.path.join(root, 'progetto')
-    out = os.path.join(project, 'history_out')
-    saved = os.path.join(project, '.tracking', 'last_history_hash')
+    data = os.path.join(root, DATA)
+    out = os.path.join(data, 'history_out')
+    saved = os.path.join(data, '.tracking', 'last_history_hash')
     if os.path.exists(saved):
         os.utime(saved, (OLD_MTIME, OLD_MTIME))
-    proc = run([os.path.join(project, 'publish_history.sh')], project, env=bash_env(root))
+    proc = run([os.path.join(root, CODE, 'gestione', 'publish_history.sh')], data, env=bash_env(root))
     tree = tree_of(root, 'history')
     return {'giro': name, 'codice': proc.returncode, 'righe': script_lines(proc, root),
             'history': None if tree is None else [entry[3] for entry in tree],
@@ -502,9 +517,9 @@ def publish_history_scenarios():
     """I giri di publish_history.sh, in fila sullo stesso progetto: primo; invariato; dato nuovo con il remoto che non
     risponde; remoto di nuovo al suo posto."""
     with tempfile.TemporaryDirectory() as root:
-        project = bash_project(root)
+        bash_project(root)
         runs = [history_run(root, 'primo giro'), history_run(root, 'invariato')]
-        add_reading(project, *NEW_HISTORY_DATA)
+        add_reading(root, *NEW_HISTORY_DATA)
         move_remote(root)
         runs.append(history_run(root, 'dato nuovo, remoto spostato'))
         move_remote(root, back=True)
@@ -525,54 +540,54 @@ def backup_lines(proc, root):
 
 def backup_versions(dest):
     """{versione: {'file': [...], 'condivisi': [...]}} delle versioni in dest: i file e quelli che sono lo stesso
-    file (stesso inode) della versione prima."""
+    file (stesso inode) di un file della versione prima, anche con un altro percorso."""
     versions = {}
-    previous = None
+    previous = set()
     for name in sorted(os.listdir(dest)):
         if not re.fullmatch(r'\d{4}-\d\d-\d\d', name):
             continue
         folder = os.path.join(dest, name)
-        files = files_in(folder)
-        shared = [path for path in files if previous and os.path.isfile(os.path.join(previous, path))
-                  and os.path.samefile(os.path.join(previous, path), os.path.join(folder, path))]
-        versions[name] = {'file': files, 'condivisi': shared}
-        previous = folder
+        inodes = {path: os.stat(os.path.join(folder, path)).st_ino for path in files_in(folder)}
+        versions[name] = {'file': sorted(inodes), 'condivisi': sorted(p for p, i in inodes.items() if i in previous)}
+        previous = set(inodes.values())
     return versions
 
 
 def backup_run(root, name, **extra):
-    """Un giro di backup_usb.sh con chiavetta, sorgenti e versioni in root, più le variabili extra, e i suoi
-    effetti."""
-    project = os.path.join(root, 'progetto')
+    """Un giro di backup_usb.sh con chiavetta, sorgenti (codice e dati del Pi) e versioni in root, più le variabili
+    extra, e i suoi effetti."""
     dest = os.path.join(root, 'usb', 'backup')
-    env = bash_env(root, BACKUP_MNT=os.path.join(root, 'usb'), BACKUP_DEST=dest,
-                   BACKUP_METEO=os.path.join(root, 'meteo'), BACKUP_KEEP='30')
+    env = bash_env(root, BACKUP_MNT=os.path.join(root, 'usb'), BACKUP_DEST=dest, BACKUP_KEEP='30',
+                   BACKUP_METEO=os.path.join(root, 'pi', CODE), BACKUP_DATI=os.path.join(root, 'pi', DATA))
     env.update(extra)
-    proc = run([os.path.join(project, 'backup_usb.sh')], project, env=env)
+    proc = run([os.path.join(root, CODE, 'gestione', 'backup_usb.sh')], root, env=env)
     stop = read_text(os.path.join(dest, '.rotazione-ferma'))
     return {'giro': name, 'codice': proc.returncode, 'righe': backup_lines(proc, root),
             'versioni': backup_versions(dest), 'stop': None if stop is None else stop.split('\n')}
 
 
 def backup_scenarios():
-    """I giri di backup_usb.sh, in fila: versione nuova (l'archivio collegato alla versione precedente); di nuovo lo
-    stesso giorno; con KEEP=2 il giorno dopo (rotazione); due file d'archivio in meno (rotazione ferma); chiavetta
-    assente; data non valida. C'è sempre una versione precedente: con set -u la bash 3.2 del Mac non regge l'array
-    vuoto del primo backup in assoluto."""
+    """I giri di backup_usb.sh, in fila: versione nuova (l'archivio collegato alla versione precedente, che ha
+    ancora codice e dati insieme in METEO/); di nuovo lo stesso giorno; con KEEP=2 il giorno dopo (rotazione); due
+    file d'archivio in meno (rotazione ferma); chiavetta assente; data non valida. C'è sempre una versione
+    precedente: con set -u la bash 3.2 del Mac non regge l'array vuoto del primo backup in assoluto."""
     with tempfile.TemporaryDirectory() as root:
-        copy_programs(os.path.join(root, 'progetto'))
+        copy_programs(os.path.join(root, CODE))
+        code, data = os.path.join(root, 'pi', CODE), os.path.join(root, 'pi', DATA)
+        for path in BACKUP_CODE:
+            write(os.path.join(code, path), path.encode('utf-8'))
         for path in BACKUP_ARCHIVE + BACKUP_OTHERS:
-            write(os.path.join(root, 'meteo', path), path.encode('utf-8'))
+            write(os.path.join(data, path), path.encode('utf-8'))
         # nella versione precedente l'archivio ha la stessa ora di modifica: rsync lo collega
         for path in BACKUP_ARCHIVE:
             target = os.path.join(root, 'usb', 'backup', '2026-11-01', 'METEO', path)
             os.makedirs(os.path.dirname(target), exist_ok=True)
-            shutil.copy2(os.path.join(root, 'meteo', path), target)
+            shutil.copy2(os.path.join(data, path), target)
         runs = [backup_run(root, 'versione nuova', BACKUP_DAY='2026-11-02'),
                 backup_run(root, 'stesso giorno', BACKUP_DAY='2026-11-02'),
                 backup_run(root, 'rotazione', BACKUP_DAY='2026-11-03', BACKUP_KEEP='2')]
         for path in BACKUP_ARCHIVE[:2]:
-            os.remove(os.path.join(root, 'meteo', path))
+            os.remove(os.path.join(data, path))
         runs += [backup_run(root, 'archivio sceso', BACKUP_DAY='2026-11-04', BACKUP_KEEP='2'),
                  backup_run(root, 'chiavetta assente', BACKUP_DAY='2026-11-05', MOUNTPOINT_EXIT='1'),
                  backup_run(root, 'data non valida', BACKUP_DAY='1970-01-01')]
@@ -581,19 +596,14 @@ def backup_scenarios():
 
 def deploy_list():
     """I file che deploy.sh copierebbe sul Pi da un albero di prova (DEPLOY_TREE): rsync -an in locale, verso una
-    cartella vuota, con le esclusioni di deploy_exclude.txt se c'è, altrimenti con quelle scritte in deploy.sh."""
-    listed = os.path.join(PROJECT, 'deploy_exclude.txt')
-    if os.path.exists(listed):
-        excludes = ['--exclude-from=' + listed]
-    else:
-        with open(os.path.join(PROJECT, 'deploy.sh'), encoding='utf-8') as fp:
-            excludes = ['--exclude=' + pattern for pattern in re.findall(r"--exclude '([^']*)'", fp.read())]
+    cartella vuota, con le esclusioni di deploy_exclude.txt."""
+    excludes = os.path.join(PROJECT, 'gestione', 'deploy_exclude.txt')
     with tempfile.TemporaryDirectory() as root:
         tree, target = os.path.join(root, 'albero'), os.path.join(root, 'pi')
         for path in DEPLOY_TREE:
             write(os.path.join(tree, path), b'x\n')
         os.makedirs(target)
-        proc = run(['rsync', '-an', '--out-format=%n'] + excludes + [tree + '/', target + '/'], root,
+        proc = run(['rsync', '-an', '--out-format=%n', '--exclude-from=' + excludes, tree + '/', target + '/'], root,
                    env={'PATH': BASH_PATH})
         check(proc)
     return sorted(line for line in proc.stdout.splitlines() if not line.endswith('/'))
@@ -602,8 +612,8 @@ def deploy_list():
 # ---------------------------------------------------------------------------------------------------------------
 
 def save_fingerprints():
-    with tempfile.TemporaryDirectory() as dest:
-        found = export_outputs(dest)
+    with project() as data:
+        found = export_outputs(data)
     os.makedirs(os.path.dirname(FINGERPRINTS), exist_ok=True)
     with open(FINGERPRINTS, 'w', encoding='utf-8') as fp:
         fp.writelines('%s  %s\n' % (found[path], path) for path in sorted(found))
@@ -622,21 +632,20 @@ def save_bash():
 def save_output(target, commit=None):
     if os.path.isdir(target) and os.listdir(target):
         sys.exit('uscita non salvata: %s non è vuota' % target)
-    with tempfile.TemporaryDirectory() as dest:
-        found = export_outputs(dest, commit)
+    with project(commit) as data:
+        found = export_outputs(data)
         for path in found:
-            copy(os.path.join(dest, path), os.path.join(target, path))
+            copy(os.path.join(data, path), os.path.join(target, path))
     print('%d file in %s' % (len(found), target))
 
 
 def print_time():
     seconds = []
     for _ in range(3):
-        with tempfile.TemporaryDirectory() as dest:
-            build_archive(dest)
-            copy_programs(dest)
+        with project() as data:
+            build_archive(data)
             start = time.perf_counter()
-            check(run([sys.executable] + EXPORT, dest))
+            check(python(EXPORT, data))
             seconds.append(time.perf_counter() - start)
     print('export a 7 giorni: %.1f s (giri: %s)' % (min(seconds), ', '.join('%.1f' % s for s in seconds)))
 

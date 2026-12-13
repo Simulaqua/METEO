@@ -1,27 +1,28 @@
 #!/usr/bin/env python3
-# Prepara (o toglie con --clean) le prove nel browser del radar in site/_radar_test/ (NON pubblicata: deploy.sh
-# esclude site/*/ e publish.sh copia solo index.html e i file che carica):
-#   test.html       prove di site/radar.js con dati locali (73 fotogrammi finti dal GeoTIFF di tests/fixtures)
-#   it_local.html   la pagina vera con i dati locali di site/<REG>/   (?suite=cursor|hash)
+# Prepara (o toglie con --clean) le prove nel browser in METEO-dati/site/_radar_test/, accanto ai dati locali (solo
+# sul Mac, mai pubblicata):
+#   test.html       prove di web/radar.js con dati locali (73 fotogrammi finti dal GeoTIFF di tests/fixtures)
+#   it_local.html   la pagina vera con i dati locali di METEO-dati/site/<REG>/   (?suite=cursor|hash)
 #   it_live.html    la pagina vera con i dati e il radar veri da GitHub (?suite=radar|layout[&dark=1][&noradar=1])
 #   it_noradar.html la pagina senza radar.js                           (?suite=resilience)
 #   it_prod.html    la pagina vera con radar locale a piu' prodotti   (?suite=prodotti)
 #   it_valori.html  la pagina vera coi dati di site/_valori/, l'export di prova sull'archivio copiato dal Pi
-#                   (python3 export_web.py -r all --site-dir site/_valori)          (?suite=valori)
+#                   (python3 -m meteo.sito.export_web -r all --site-dir ../METEO-dati/site/_valori)   (?suite=valori)
 #   w.html          contenitore largo come un telefono (?w=375&h=812&src=<pagina codificata>)
-# Uso: python3 tests/web/setup.py; servire site/ sulla 8772 (launch.json "site"); tests/web/run.sh <pagina>;
-#      alla fine python3 tests/web/setup.py --clean
+# Uso: python3 tests/web/setup.py; python3 tests/web/anteprima.py (8772, launch.json "site");
+#      tests/web/run.sh <pagina>; alla fine python3 tests/web/setup.py --clean
 import os, re, shutil, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-DST = os.path.join(ROOT, 'site', '_radar_test')
+sys.path.insert(0, ROOT)
+from meteo import comune
+from meteo.fonti import radar as dr
+DST = os.path.join(comune.DATA, 'site', '_radar_test')
 if '--clean' in sys.argv:
     shutil.rmtree(DST, ignore_errors=True); print('tolto', DST); sys.exit(0)
 shutil.rmtree(os.path.join(DST, '_HIST'), ignore_errors=True)
 os.makedirs(os.path.join(DST, 'data', 'SRI'), exist_ok=True)
 for f in ('test.html', 'it_tests.js', 'w.html'):
     shutil.copy(os.path.join(ROOT, 'tests', 'web', f), DST)
-sys.path.insert(0, ROOT)
-import dati_radar as dr
 g = dr.merc_grid()
 def render(fx, src, prod):                           # GeoTIFF dei fixture -> PNG, come nel giro
     tif = open(os.path.join(ROOT, 'tests', 'fixtures', fx), 'rb').read()
@@ -45,7 +46,7 @@ dr.write_manifest(os.path.join(DST, 'data'), {'SRI': [T - i * 300 for i in range
 # Storico: campione vero di history.py (tests/web/storico/) in _radar_test/_HIST; le pagine locali lo leggono da li'
 # (HIST_BASE riscritto), cosi' non serve site/_HIST e non si tocca quello vero
 shutil.copytree(os.path.join(ROOT, 'tests', 'web', 'storico'), os.path.join(DST, '_HIST'))
-src = open(os.path.join(ROOT, 'site', 'index.html'), encoding='utf-8').read()
+src = open(os.path.join(ROOT, 'web', 'index.html'), encoding='utf-8').read()
 head = ('<head>\n<base href="../">\n<script>window.__errs=[];addEventListener("error",e=>__errs.push(String(e.message)));'
         'addEventListener("unhandledrejection",e=>__errs.push("promise: "+String(e.reason)));</script>')
 for name, base in (('it_local', None), ('it_live', 'https://raw.githubusercontent.com/Simulaqua/METEO/data'),

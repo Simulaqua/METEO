@@ -2,7 +2,7 @@ import datetime
 import unittest
 from unittest import mock
 
-import dati_meteonetwork as mnw
+from meteo.fonti import meteonetwork as mnw
 
 
 def station(code, prods, lat=45.4, lon=11.9):

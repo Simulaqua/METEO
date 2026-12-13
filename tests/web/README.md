@@ -1,7 +1,7 @@
-# Prove nel browser del radar (site/radar.js e agganci in mappa.js)
+# Prove nel browser del radar (web/radar.js e agganci in mappa.js)
 
-    python3 tests/web/setup.py            # crea site/_radar_test/ (pagine di prova + fotogrammi finti)
-    # servire site/ sulla porta 8772 (configurazione "site" di .claude/launch.json)
+    python3 tests/web/setup.py            # crea METEO-dati/site/_radar_test/ (pagine di prova + fotogrammi finti)
+    python3 tests/web/anteprima.py        # serve web/ e METEO-dati/site/ sulla porta 8772 (launch.json "site")
     tests/web/run.sh test.html            # radar.js da solo
     tests/web/run.sh "it_live.html?suite=radar"      # pagina vera con dati e radar veri
     tests/web/run.sh "it_local.html?suite=cursor"    # Cursore delle stazioni (riga JSON da confrontare)
@@ -26,13 +26,14 @@
     tests/web/run.sh "w.html?w=375&h=812&src=it_local.html%3Fsuite%3Dstorico"   # lo stesso a 375 px (anche 320x640, 430x932, 1024x768)
     tests/web/run.sh "w.html?w=1024&h=768&src=it_live.html%3Fsuite%3Dschede"    # scheda: grafico entro 75 px, Confronta, Storico, Confronto schede
     tests/web/run.sh "w.html?w=375&h=812&src=it_live.html%3Fsuite%3Dschede"     # telefono (anche 320x640, 430x932): tutto a capo, niente fuori pagina
-    python3 tests/web/setup.py --clean    # toglie site/_radar_test/
+    python3 tests/web/setup.py --clean    # toglie METEO-dati/site/_radar_test/
 
 Serve Chrome (headless). Le suite sono in it_tests.js; ogni pagina stampa "RISULTATO: n/n".
-Le pagine caricano stile.css e i .js di site/: il server deve servire pagina e dati dalla stessa radice.
-setup.py importa dati_radar (numpy + Pillow): sul Mac usare /usr/bin/python3.
+Le pagine caricano stile.css e i .js di web/ e i dati di METEO-dati/site/: anteprima.py li serve dalla stessa radice.
+setup.py importa meteo.fonti.radar (numpy + Pillow): sul Mac usare /usr/bin/python3.
 
 Storico: i file di tests/web/storico/ sono VERI, usciti da history.py sull'archivio vero il 2026-11-05 (index.json ridotto
 alla sola regione VEN, cosi' una stazione di un'altra regione prova "regione non elencata"; VEN/79.json = Valdagno, pioggia e
 temperatura dal 2024-10-23). setup.py li copia in site/_radar_test/_HIST e riscrive HIST_BASE delle pagine locali verso
-quella cartella: site/_HIST (se c'e') non viene letta ne' toccata. Le stazioni vengono dai dati locali di site/<REG>/.
+quella cartella: site/_HIST (se c'e') non viene letta ne' toccata. Le stazioni vengono dai dati locali di
+METEO-dati/site/<REG>/.

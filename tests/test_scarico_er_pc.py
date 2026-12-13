@@ -1,4 +1,4 @@
-# Prove di dati_pc.py, dati_emilia_romagna.py e recover.py su risposte finte, senza rete: i casi che le
+# Prove di fonti/pc.py, fonti/emilia_romagna.py e recover.py su risposte finte, senza rete: i casi che le
 # risposte registrate di test_scarico.py non hanno.
 #   /usr/bin/python3 -m unittest tests.test_scarico_er_pc -v
 import contextlib
@@ -16,20 +16,20 @@ from unittest import mock
 
 import requests
 
-import comune
-import dati_emilia_romagna as er
-import dati_pc
-import dati_veneto
-import recover
+from meteo import comune
+from meteo.fonti import emilia_romagna as er
+from meteo.fonti import pc
+from meteo.fonti import veneto
+from meteo.archivio import recover
 
 
 class ProtezioneCivileFvg(unittest.TestCase):
-    """dati_pc.py, rete FVG: una stazione (Udine, id 558) con un sensore di temperatura."""
+    """fonti/pc.py, rete FVG: una stazione (Udine, id 558) con un sensore di temperatura."""
 
     def setUp(self):
         self.folder = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.folder)
-        patcher = mock.patch.object(comune, 'BASE', self.folder)
+        patcher = mock.patch.object(comune, 'DATA', self.folder)
         patcher.start()
         self.addCleanup(patcher.stop)
         self.asked = []
@@ -43,7 +43,7 @@ class ProtezioneCivileFvg(unittest.TestCase):
                    '/measures/latest': {'measures': measures}}
 
         def get_json(url, *args, **kwargs):
-            path = url[len(dati_pc.FVG_API):]
+            path = url[len(pc.FVG_API):]
             self.asked.append(path)
             if path in broken:
                 raise requests.ConnectionError(path)
@@ -60,7 +60,7 @@ class ProtezioneCivileFvg(unittest.TestCase):
         # solari. In ora solare è dt + 1 h, d'estate come d'inverno
         measures = [self.measure('2026-11-18 07:00:00', 9.4), self.measure('2026-07-12 18:15:00', 25.1)]
         with self.api(measures):
-            _, readings, _ = dati_pc.download_fvg()['PC_FVG']
+            _, readings, _ = pc.download_fvg()['PC_FVG']
         self.assertEqual(readings['TEMP']['FVG558'], [('202611180800', 9.4), ('202607121915', 25.1)])
 
     def test_quota_dalle_stazioni(self):
@@ -68,7 +68,7 @@ class ProtezioneCivileFvg(unittest.TestCase):
         # cache con la mappa dei sensori: il giro dopo chiede solo le misure
         for _ in range(2):
             with self.api([self.measure('2026-11-18 07:00:00', 9.4)]):
-                stations, _, _ = dati_pc.download_fvg()['PC_FVG']
+                stations, _, _ = pc.download_fvg()['PC_FVG']
             self.assertEqual(stations['FVG558']['QUOTA'], 91.0)
         self.assertEqual(self.asked,
                          ['/stations', '/stations/558/sensors', '/measures/latest', '/measures/latest'])
@@ -77,14 +77,14 @@ class ProtezioneCivileFvg(unittest.TestCase):
         # la fonte dà quota 0.0 alle stazioni di cui non la sa, anche al Passo della Mauria (1298 m): con
         # quota 0 la pressione al mare sarebbe quella della stazione
         with self.api([self.measure('2026-11-18 07:00:00', 9.4)], alt=0.0):
-            stations, _, _ = dati_pc.download_fvg()['PC_FVG']
+            stations, _, _ = pc.download_fvg()['PC_FVG']
         self.assertNotIn('QUOTA', stations['FVG558'])
 
     def test_quota_con_la_cache_dei_soli_sensori(self):
         # una cache con i soli sensori si completa con le quote, senza richiedere i sensori di ogni stazione
         comune.save_json({'7': 'T'}, os.path.join(self.folder, 'PC_FVG', 'sensors_map.json'))
         with self.api([self.measure('2026-11-18 07:00:00', 9.4)]):
-            stations, readings, _ = dati_pc.download_fvg()['PC_FVG']
+            stations, readings, _ = pc.download_fvg()['PC_FVG']
         self.assertEqual(self.asked, ['/stations', '/measures/latest'])
         self.assertEqual(stations['FVG558']['QUOTA'], 91.0)
         self.assertEqual(readings['TEMP']['FVG558'], [('202611180800', 9.4)])
@@ -96,12 +96,12 @@ class ProtezioneCivileFvg(unittest.TestCase):
         latest = [self.measure('2026-11-18 07:00:00', 9.4)]
         with self.api(latest, broken={'/stations/558/sensors'}), \
                 contextlib.redirect_stdout(io.StringIO()) as output:
-            _, readings, _ = dati_pc.download_fvg()['PC_FVG']
+            _, readings, _ = pc.download_fvg()['PC_FVG']
         self.assertEqual(readings, {})
         self.assertIn('[PC_FVG] ERRORE: ', output.getvalue())
         self.assertFalse(os.path.exists(cache))
         with self.api(latest):
-            _, readings, _ = dati_pc.download_fvg()['PC_FVG']
+            _, readings, _ = pc.download_fvg()['PC_FVG']
         self.assertEqual(readings['TEMP']['FVG558'], [('202611180800', 9.4)])
 
     def test_stazioni_vuote_non_salvate(self):
@@ -111,23 +111,23 @@ class ProtezioneCivileFvg(unittest.TestCase):
         comune.save_json({'7': 'T'}, cache)
         latest = [self.measure('2026-11-18 07:00:00', 9.4)]
         with self.api(latest, stations=[]), contextlib.redirect_stdout(io.StringIO()) as output:
-            stations, readings, _ = dati_pc.download_fvg()['PC_FVG']
+            stations, readings, _ = pc.download_fvg()['PC_FVG']
         self.assertNotIn('QUOTA', stations['FVG558'])
         self.assertEqual(readings['TEMP']['FVG558'], [('202611180800', 9.4)])
         self.assertIn('[PC_FVG] ERRORE: ', output.getvalue())
         self.assertEqual(comune.load_json(cache), {'7': 'T'})
         with self.api(latest):
-            stations, _, _ = dati_pc.download_fvg()['PC_FVG']
+            stations, _, _ = pc.download_fvg()['PC_FVG']
         self.assertEqual(stations['FVG558']['QUOTA'], 91.0)
 
 
 class Piemonte(unittest.TestCase):
-    """dati_pc.py, rete PIE: anagrafica e misure finte, uno scarico scrive PIE e PC_PIE."""
+    """fonti/pc.py, rete PIE: anagrafica e misure finte, uno scarico scrive PIE e PC_PIE."""
 
     def setUp(self):
         self.folder = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.folder)
-        patcher = mock.patch.object(comune, 'BASE', self.folder)
+        patcher = mock.patch.object(comune, 'DATA', self.folder)
         patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -140,10 +140,10 @@ class Piemonte(unittest.TestCase):
         """Un giro di download_pie e scrittura; restituisce gli zeri idrometrici scritti in PIE e PC_PIE e le
         stazioni di PC_PIE."""
         answers = {'/pie_anag': registry, '/data_pie': {'data': records, 'total_pages': 1}}
-        get_json = lambda url, *args, **kwargs: answers[url[len(dati_pc.PIE_BASE):]]
+        get_json = lambda url, *args, **kwargs: answers[url[len(pc.PIE_BASE):]]
         with mock.patch.object(comune, 'get_json', side_effect=get_json), \
                 contextlib.redirect_stdout(io.StringIO()):
-            regions = dati_pc.download_pie()
+            regions = pc.download_pie()
             for code, (stations, readings, units) in regions.items():
                 comune.write_parsed(code, stations, readings, units, days=None)
         zeros = [comune.load_json(os.path.join(self.folder, region, 'zero_idrometrici.json'))
@@ -176,12 +176,12 @@ class Piemonte(unittest.TestCase):
 
 
 class Aipo(unittest.TestCase):
-    """dati_pc.py, rete PO: la stazione 1 ha un livello, la 2 solo la pioggia."""
+    """fonti/pc.py, rete PO: la stazione 1 ha un livello, la 2 solo la pioggia."""
 
     def setUp(self):
         self.folder = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.folder)
-        patcher = mock.patch.object(comune, 'BASE', self.folder)
+        patcher = mock.patch.object(comune, 'DATA', self.folder)
         patcher.start()
         self.addCleanup(patcher.stop)
         self.elements = {'1': [{'measUnit': 'm', 'elementName': 'Water Level', 'elementId': 101}],
@@ -198,13 +198,13 @@ class Aipo(unittest.TestCase):
                    '/v3/data/202': [['2026-11-05T01:00:00+01:00', 0.7]]}
 
         def get_json(url, *args, **kwargs):
-            path, _, query = url[len(dati_pc.PO_BASE):].partition('?')
+            path, _, query = url[len(pc.PO_BASE):].partition('?')
             asked.append(path)
             return self.elements[query.split('=')[1]] if path == '/v3/elements' else answers[path]
-        with mock.patch.object(dati_pc.requests, 'post', return_value=token), \
+        with mock.patch.object(pc.requests, 'post', return_value=token), \
                 mock.patch.object(comune, 'get_json', side_effect=get_json), \
                 mock.patch.object(comune, 'now_solar', return_value=now):
-            readings = dati_pc.download_po()['PC_PO'][1]
+            readings = pc.download_po()['PC_PO'][1]
         return asked, readings
 
     def test_stazioni_senza_livello_ricordate(self):
@@ -262,14 +262,14 @@ def hours(start, end):
 
 
 class Answer:
-    """Risposta finta di dati_emilia_romagna.call: il corpo JSON di data."""
+    """Risposta finta di emilia_romagna.call: il corpo JSON di data."""
 
     def __init__(self, data):
         self.content = json.dumps(data).encode('utf-8')
 
 
 class EmiliaRomagna(unittest.TestCase):
-    """dati_emilia_romagna.py con l'API finta: il campione di riferimento è alle 09:07 UTC del 2026-11-05 e
+    """fonti/emilia_romagna.py con l'API finta: il campione di riferimento è alle 09:07 UTC del 2026-11-05 e
     a ogni time l'API risponde con il valore della stazione 7 di un'ora prima (283.15 K, 10.0 °C)."""
 
     def er_run(self, archive, now_ms):
@@ -302,7 +302,7 @@ class EmiliaRomagna(unittest.TestCase):
         return asked, output.getvalue(), comune.load_json(day)
 
     def test_quarti_mancanti_solo_delle_stazioni_api(self):
-        # le stazioni 'A_' che dati_mare.py scrive negli stessi file misurano ogni 5 minuti: il quarto delle
+        # le stazioni 'A_' che fonti/mare.py scrive negli stessi file misurano ogni 5 minuti: il quarto delle
         # 08:30 che manca alla 7 (e alle altre stazioni dell'API) si chiede lo stesso
         archive = {'7': ['202611050745', '202611050800', '202611050815', '202611050845'],
                    'A_Bertinoro': every('202611050700', '202611050955', 5)}
@@ -332,14 +332,14 @@ class EmiliaRomagna(unittest.TestCase):
 
 class Recover(unittest.TestCase):
     """recover.py in una cartella temporanea, con l'orologio fermo alle 14:00 solari del 2026-11-05; in ER una
-    stazione dell'API (7) e una 'A_' di dati_mare.py."""
+    stazione dell'API (7) e una 'A_' di fonti/mare.py."""
 
     def setUp(self):
         self.folder = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.folder)
         self.parse_dir = os.path.join(self.folder, 'ER', 'data-parsed')
         now = datetime.datetime(2026, 11, 5, 14, 0)
-        for patcher in (mock.patch.object(comune, 'BASE', self.folder),
+        for patcher in (mock.patch.object(comune, 'DATA', self.folder),
                         mock.patch.object(comune, 'now_solar', return_value=now),
                         mock.patch.object(er, 'PARSE_DIR', self.parse_dir)):
             patcher.start()
@@ -401,13 +401,13 @@ class Recover(unittest.TestCase):
         self.assertFalse(self.locked('ER'))
 
     def test_veneto_sotto_il_blocco(self):
-        # anche i dati_veneto.py -date che il recupero rilancia giorno per giorno
+        # anche i meteo.fonti.veneto -date che il recupero rilancia giorno per giorno
         os.makedirs(os.path.join(self.folder, 'VEN'))
         held = []
 
         def run(*args, **kwargs):
             held.append(self.locked('VEN'))
-        with mock.patch.object(dati_veneto, 'PARSE_DIR', os.path.join(self.folder, 'VEN', 'data-parsed')), \
+        with mock.patch.object(veneto, 'PARSE_DIR', os.path.join(self.folder, 'VEN', 'data-parsed')), \
                 mock.patch.object(recover.subprocess, 'run', run), contextlib.redirect_stdout(io.StringIO()):
             recover.recover_ven(2, True)
         self.assertEqual(held, [True, True])
@@ -428,7 +428,7 @@ class Recover(unittest.TestCase):
         started, others = [], []
         other_region = lambda code, *args: others.append(code)
         with mock.patch.object(recover, 'LOCK_WAIT', 0.2), mock.patch.object(recover, 'LOCK_POLL', 0.05), \
-                mock.patch.object(dati_veneto, 'PARSE_DIR', os.path.join(ven, 'data-parsed')), \
+                mock.patch.object(veneto, 'PARSE_DIR', os.path.join(ven, 'data-parsed')), \
                 mock.patch.object(recover.subprocess, 'run', lambda *args, **kwargs: started.append(args)), \
                 mock.patch.object(recover, 'recover_snapshot_region', other_region), \
                 mock.patch.object(recover, 'recover_windowed', other_region), \

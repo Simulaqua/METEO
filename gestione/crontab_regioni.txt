@@ -1,0 +1,156 @@
+# >>> METEO (blocco gestito da deploy.sh: aggiorna SOLO fra questi due marcatori) >>>
+# Crontab dei download e parse dei dati idro-meteo regionali (Raspberry).
+# CODE e' la cartella del codice, DATA quella dei dati (archivio, log, sito): i programmi trovano da
+# soli la cartella dei dati, sorella di quella del codice. Le cartelle 'logs' si creano da sole.
+# Ogni script scarica, elabora e, a elaborazione riuscita, cancella i file grezzi.
+# Nel crontab il carattere '%' va sempre escapato come '\%'.
+#
+# Cadenze, con i minuti sfalsati per non sovrapporre i run:
+#   Bolzano ogni 10 min (fonte a snapshot), Trentino ogni 15, Veneto ogni 30 (+ run 'ieri'
+#   giornaliero), Friuli ogni 60.
+
+CODE=/home/manuel/METEO
+DATA=/home/manuel/METEO-dati
+PYTHONPATH=/home/manuel/METEO
+PYTHON=/usr/bin/python3
+
+# --- ALTO ADIGE / BOLZANO: ogni 10 minuti, 24h
+# flock -w 300: se recover.py sta fondendo lo storico nello stesso archivio, il run aspetta (al massimo 5
+# minuti) invece di saltare: la fonte da' solo l'ultima lettura, un run saltato la perderebbe.
+2,12,22,32,42,52 * * * * mkdir -p $DATA/BZ/logs && flock -w 300 $DATA/BZ/.lock $PYTHON -m meteo.fonti.altoadige >> $DATA/BZ/logs/download-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
+
+# --- TRENTINO: ogni 15 minuti, 24h (flock -n: con un server lento il run salta, mai due insieme)
+4,19,34,49 * * * * mkdir -p $DATA/TN/logs && flock -n $DATA/TN/.lock $PYTHON -m meteo.fonti.trentino >> $DATA/TN/logs/download-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
+
+# --- VENETO (ARPAV): ogni 30 minuti, 24h + run 'ieri' una volta (dati arrivati in ritardo)
+# flock -n salta il run se il precedente non ha finito: VEN scarica centinaia di stazioni una a una
+# e puo' sforare i 30 minuti; un run ucciso a meta' lascerebbe grezzi orfani.
+6,36 * * * * mkdir -p $DATA/VEN/logs && flock -n $DATA/VEN/.lock $PYTHON -m meteo.fonti.veneto -date t >> $DATA/VEN/logs/download-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
+5 6  * * *   mkdir -p $DATA/VEN/logs && flock -n $DATA/VEN/.lock $PYTHON -m meteo.fonti.veneto -date y >> $DATA/VEN/logs/download-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
+
+# --- FRIULI VENEZIA GIULIA: ogni 60 minuti, 24h (flock -n come il Trentino). La fonte ha solo l'ultima
+# ora: quella delle 00 UTC esce fino a :45 ed e' gia' sostituita alle 01:03 UTC, e verso l'01:05 la rete
+# del Pi manca. I giri a :50 fra mezzanotte e le tre (anche con l'ora legale) prendono le ore della notte.
+8 * * * * mkdir -p $DATA/FVG/logs && flock -n $DATA/FVG/.lock $PYTHON -m meteo.fonti.fvg >> $DATA/FVG/logs/download-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
+50 0-2 * * * mkdir -p $DATA/FVG/logs && flock -n $DATA/FVG/.lock $PYTHON -m meteo.fonti.fvg >> $DATA/FVG/logs/download-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
+
+# --- LOMBARDIA (ARPA Lombardia): ogni 30 minuti, 24h. Dato a 10 min, finestra 3h: ogni run riscarica
+# le ultime 3 ore, quindi anche 5 run falliti di fila non lasciano buchi. Il portale Socrata limita le
+# richieste anonime (HTTP 429): lo script ritenta con pause e, se non basta, esce senza scrivere.
+# flock -n: mai due istanze insieme (con i ritentativi un run puo' durare qualche minuto).
+0,30 * * * * mkdir -p $DATA/LOM/logs && flock -n $DATA/LOM/.lock $PYTHON -m meteo.fonti.lombardia >> $DATA/LOM/logs/download-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
+
+# --- EMILIA-ROMAGNA (ARPAE / Allerta Meteo): ogni 15 minuti, 24h (snapshot a 15 min)
+# flock -w 300: come Bolzano, aspetta che recover.py abbia finito di fondere lo storico.
+9,24,39,54 * * * * mkdir -p $DATA/ER/logs && flock -w 300 $DATA/ER/.lock $PYTHON -m meteo.fonti.emilia_romagna >> $DATA/ER/logs/download-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
+
+# --- QUALITA' DELL'ARIA (fonti/aria.py): ogni ora. Un run per tutte le reti (VEN/LOM/BZ/TN/ER); ogni
+# fonte scarica una finestra di piu' giorni, quindi il run ricuce da solo i buchi. Scrive in AQ_<REG>.
+12 * * * * mkdir -p $DATA/logs && $PYTHON -m meteo.fonti.aria -r all >> $DATA/logs/aria-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
+
+# --- IDROMETRIA PROTEZIONE CIVILE (fonti/pc.py): stazioni idrometriche con coordinate
+#   PC_FVG: snapshot (measures/latest), ogni 20 min, la serie si accumula.
+#   PC_TN : ogni serie porta 7 giorni di storico, bastano ogni 2 ore (131 serie/run).
+7,27,47 * * * * mkdir -p $DATA/logs && $PYTHON -m meteo.fonti.pc -r FVG >> $DATA/logs/pc-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
+17 */2 * * *   mkdir -p $DATA/logs && $PYTHON -m meteo.fonti.pc -r TN >> $DATA/logs/pc-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
+
+# --- MAREE E METEO-MARINO (fonti/mare.py -r VEN,ER,FVG): snapshot ogni 10 min, la cadenza della fonte
+#   MAR_VEN (CPSM Venezia) e MAR_ER (ARPAE) aggiornano ogni ~10 min; MAR_FVG (OGS Trieste ERDDAP) e'
+#   oraria, ma si interroga ogni 10 min per ridurre il ritardo (richiesta piccola, finestra 2 giorni).
+# ACQUE MARINO-COSTIERE (fonti/mare.py -r ACQVEN): ARPAV, sorgente oraria con ~1h30 di ritardo, un solo
+#   run l'ora, a :50.
+# AIPO / BACINO DEL PO (fonti/pc.py -r PO): ogni serie porta 7 giorni, quindi ogni 3 ore. Accesso
+#   anonimo, SSL incompleto gestito nello script. Pubblicato completo, anche i doppioni con ER/LOM.
+# Il meteo-marino scrive le stazioni 'A_' nell'archivio di ER: stesso blocco di fonti/emilia_romagna.py.
+3,13,23,33,43,53 * * * * mkdir -p $DATA/logs && flock -w 300 $DATA/ER/.lock $PYTHON -m meteo.fonti.mare -r VEN,ER,FVG >> $DATA/logs/mare-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
+50 * * * *    mkdir -p $DATA/logs && $PYTHON -m meteo.fonti.mare -r ACQVEN >> $DATA/logs/mare-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
+37 */3 * * *   mkdir -p $DATA/logs && $PYTHON -m meteo.fonti.pc -r PO >> $DATA/logs/pc-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
+
+# --- PIEMONTE (fonti/pc.py -r PIE): ARPA Piemonte, API bulk paginata, dati orari. Un solo scarico scrive
+# PIE (~370 stazioni, meteo e livelli) e PC_PIE (~100 idrometri del Po a monte). Finestra 7 h; nel giro
+# delle 03 i 3 giorni interi, per richiudere i buchi.
+# GRANDI LAGHI REGOLATI (fonti/laghi.py): laghi.net (Maggiore/Como/Iseo/Idro/Garda), serie di 3 giorni
+# per sensore, orario a :40. Livello, afflusso, deflusso.
+22 * * * *    mkdir -p $DATA/logs && $PYTHON -m meteo.fonti.pc -r PIE >> $DATA/logs/pc-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
+40 * * * *    mkdir -p $DATA/logs && $PYTHON -m meteo.fonti.laghi >> $DATA/logs/laghi-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
+
+# INVASI ARTIFICIALI (fonti/invasi.py): INV_ER Romagna Acque (Ridracoli e traversa del Conca), JSON
+# anonimo, aggiornato dalla sorgente ogni 30-60 min.
+12,42 * * * * mkdir -p $DATA/logs && $PYTHON -m meteo.fonti.invasi -r all >> $DATA/logs/invasi-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
+
+# LIGURIA (fonti/liguria.py): ARPAL/OMIRL, ora UTC. Istantanee di tutte le classi e serie oraria della
+# pioggia; ogni 3 ore le raffiche; nel giro delle 03:14 le serie complete (~3-4 min).
+14,44 * * * * mkdir -p $DATA/logs && $PYTHON -m meteo.fonti.liguria >> $DATA/logs/liguria-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
+
+# METEONETWORK (fonti/meteonetwork.py): stazioni amatoriali dal servizio ItaliaMeteo, valori orari 20-30 min
+# dopo l'ora, finestra di 6 h. I nomi delle localita' da OpenStreetMap, al massimo 50 stazioni per giro.
+# AEROPORTI (fonti/aeroporti.py): bollettini METAR da aviationweather.gov, ogni 30 min, finestra di 3 h.
+25,55 * * * * mkdir -p $DATA/logs && $PYTHON -m meteo.fonti.meteonetwork >> $DATA/logs/meteonetwork-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
+8,38 * * * *  mkdir -p $DATA/logs && $PYTHON -m meteo.fonti.aeroporti >> $DATA/logs/aeroporti-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
+
+# --- EXPORT 30 GIORNI ("Confronto 30 giorni"): ogni ora. Scrive solo le serie in site/<REG>/series30/,
+# leggendo anche l'archivio compresso (.json.gz); il publish successivo lo pubblica.
+48 * * * * mkdir -p $DATA/logs && $PYTHON -m meteo.sito.export_web -r all --site-dir $DATA/site --days 30 --series-dir series30 --series-only >> $DATA/logs/export30-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
+
+# --- PUBLISH ogni 10 min (a :05,:15,... dopo i download). Dati sul branch 'data', pagina su gh-pages
+# solo se cambia: si puo' pubblicare spesso senza deploy Pages inutili. Il repository (REMOTE) e' in
+# publish.sh; il Pi pubblica via SSH con la sua deploy key.
+5,15,25,35,45,55 * * * * mkdir -p $DATA/logs && /bin/bash $CODE/gestione/publish.sh >> $DATA/logs/publish-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
+
+# --- CHECK UPDATES: una volta al giorno, segnala nuove stazioni e variabili non mappate
+30 6 * * * mkdir -p $DATA/logs && $PYTHON -m meteo.archivio.check_updates -r all >> $DATA/logs/check-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
+
+# --- RECOVER (buchi da blackout): @reboot e 4 volte al giorno. Cerca buchi nell'archivio recente e,
+# solo se ne trova, scarica lo storico dalle fonti (VEN -date, BZ /timeseries, ER get-time-series,
+# LOM Socrata); TN e FVG non hanno storico. Il controllo legge solo file locali: a vuoto costa poco.
+# Lo 'sleep 120' a reboot da' tempo alla rete di salire.
+@reboot sleep 120 && mkdir -p $DATA/logs && $PYTHON -m meteo.archivio.recover -r all >> $DATA/logs/recover-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
+40 0,6,12,18 * * * mkdir -p $DATA/logs && $PYTHON -m meteo.archivio.recover -r all >> $DATA/logs/recover-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
+
+# --- PULIZIA notturna (03:15): log piu' vecchi di 14 giorni e grezzi orfani piu' vecchi di 2 giorni
+# (rimasti da un parse fallito). Non tocca data-parsed/ ne' site/.
+15 3 * * * find $DATA/logs $DATA/*/logs -name '*.log*' -mtime +14 -delete 2>/dev/null ; find $DATA/*/data-downloaded -type f -mtime +2 -delete 2>/dev/null ; find $DATA/*/data-parsed $DATA/site -name '*.tmp' -mtime +1 -delete 2>/dev/null
+
+# --- COMPRESSIONE archivio (03:30): gzip dei file data-parsed piu' vecchi di 8 giorni. L'archivio
+# resta completo; i file recenti, usati da export_web e da recover, restano non compressi. gzip salta
+# i .gz. Per rileggere un file: gunzip <file>.json.gz (o zcat).
+30 3 * * * find $DATA/*/data-parsed -name '*-*.json' -mtime +8 -exec gzip -q {} \; 2>/dev/null
+# Comprime anche i log piu' vecchi di 1 giorno (testo, ~15x): 14 giorni di storico occupano poco.
+35 3 * * * find $DATA/logs $DATA/*/logs -name '*.log' -mtime +1 -exec gzip -q {} \; 2>/dev/null
+
+# --- BACKUP sulla chiavetta USB (04:40: dopo la compressione dei log, prima del riavvio 05:50).
+# backup_usb.sh salva ogni notte una versione completa di codice e dati (senza site/, log, grezzi)
+# in /mnt/usb/backup/AAAA-MM-GG/ e tiene le ultime 30; i file uguali sono hard link. Chiavetta non
+# montata: non scrive nulla. Mai due insieme (flock nello script). Controllo: gestione/check_size.sh.
+40 4 * * * mkdir -p $DATA/logs && /bin/bash $CODE/gestione/backup_usb.sh >> $DATA/logs/backup-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
+
+# --- COPIA FUORI CASA (04:55, dopo il backup: flock aspetta che finisca): copia_fuori_casa.py prepara in
+# /mnt/usb/archivio/ i pacchi per cartella e mese dell'ultima versione; il Mac li porta su iCloud quando e'
+# acceso (copia_fuori_casa.py scarica, launchd).
+55 4 * * * mkdir -p $DATA/logs && flock -w 2400 $DATA/.backup.lock $PYTHON -m meteo.archivio.copia_fuori_casa prepara >> $DATA/logs/copia-fuori-casa-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
+
+# --- STORICO LUNGO (07:20): history.py riassume ogni grandezza dell'archivio in valori giornalieri (per
+# il Veneto anche i giornalieri ARPAV dal 2010, per l'Emilia-Romagna quelli ARPAE dal 2006) e
+# publish_history.sh li pubblica sul branch 'history' (scheda "Storico"). Rielabora i giorni nuovi e gli
+# ultimi 8 (cache in history_cache/).
+# Alle 07:20 il giorno prima e' arrivato anche dalle fonti lente (Lombardia pubblica con 4-5 ore di
+# ritardo). flock: mai due giri insieme.
+20 7 * * * mkdir -p $DATA/logs && flock -n $DATA/.history.lock /bin/bash $CODE/gestione/publish_history.sh >> $DATA/logs/history-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
+
+# --- GIORNALIERI ARPAV (il 26 e il 28 alle 02:10): arpav_storico.py riscarica l'anno in corso e il
+# precedente (ARPAV aggiunge il mese passato la sera del 25; il 28 se il 26 non era ancora pronto), circa
+# mezz'ora; lo Storico delle 07:20 li unisce.
+10 2 26,28 * * mkdir -p $DATA/logs && flock -n $DATA/.arpav_storico.lock nice -n 19 $PYTHON -m meteo.archivio.arpav_storico >> $DATA/logs/arpav_storico-`date +\%Y\%m\%d`.log 2>&1
+
+# --- GIORNALIERI ARPAE (il 5 alle 02:40): er_storico.py rifa' gli ultimi due mesi dell'archivio ARPAE
+# (Emilia-Romagna e mare), che ARPAE continua a completare anche dopo la fine del mese; i mesi vecchi
+# restano. Una ventina di minuti; lo Storico delle 07:20 li unisce.
+40 2 5 * * mkdir -p $DATA/logs && flock -n $DATA/.er_storico.lock nice -n 19 $PYTHON -m meteo.archivio.er_storico >> $DATA/logs/er_storico-`date +\%Y\%m\%d`.log 2>&1
+
+# --- RADAR DPC (fonti/radar.py): radar SRI della Protezione Civile, ultime 6 ore in PNG per la mappa,
+# sul branch 'radar' (letto da web/radar.js). Ogni 5 min a :03/:08/...: il DPC pubblica ogni
+# fotogramma ~7-8 min dopo l'istante. flock -n: mai due insieme. Un log al giorno (288 giri); la
+# pulizia notturna dei log vale anche qui.
+3-58/5 * * * * mkdir -p $DATA/logs && flock -n $DATA/.radar.lock $PYTHON -m meteo.fonti.radar >> $DATA/logs/radar-`date +\%Y\%m\%d`.log 2>&1
+
+# <<< METEO <<<

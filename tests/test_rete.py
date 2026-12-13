@@ -7,7 +7,7 @@
 # Per una differenza voluta: tests/rete.py attesi bash, e il diff di bash.json si guarda riga per riga.
 # Solo sul Mac.
 #   /usr/bin/python3 -m unittest tests.test_rete -v
-import json, os, sys, tempfile, unittest
+import json, os, sys, unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from tests import rete
@@ -25,8 +25,8 @@ class TestExport(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        with tempfile.TemporaryDirectory() as folder:
-            cls.produced = rete.export_outputs(folder)
+        with rete.project() as data:
+            cls.produced = rete.export_outputs(data)
         cls.expected = read_fingerprints(rete.FINGERPRINTS)
 
     def compare(self, part):

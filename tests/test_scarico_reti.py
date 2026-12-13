@@ -8,12 +8,13 @@ import requests
 
 PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, PROJECT)
-import comune
+from meteo import comune
 
 
 def load_file(name):
     """Lo script come modulo nuovo, così una prova può cambiargli le cartelle senza toccare le altre."""
-    spec = importlib.util.spec_from_file_location(os.path.splitext(name)[0], os.path.join(PROJECT, name))
+    path = os.path.join(PROJECT, 'meteo', 'fonti', name)
+    spec = importlib.util.spec_from_file_location(os.path.splitext(name)[0], path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -81,7 +82,7 @@ class TestLombardia(unittest.TestCase):
     def test_orfani_tolti(self):
         # un giro interrotto lascia i suoi file scaricati: un giro riuscito toglie quelli più vecchi di
         # STALE_HOURS ore, non quelli di un giro forse ancora in corso
-        lom = load_file('dati_lombardia.py')
+        lom = load_file('lombardia.py')
         answers = {'latest': (b'', [{'data': '2026-11-05T03:50:00.000'}]), 'window': (b'[]', [])}
         def fetch(url, params, timeout, debug=False):
             return answers['latest' if '$select' in params else 'window']
@@ -95,7 +96,7 @@ class TestLombardia(unittest.TestCase):
             touch(os.path.join(raw, '20261104-203000-dati.json.tmp'), 7)
             touch(os.path.join(raw, '20261105-030000-dati.json'), 1)
             with mock.patch.object(lom, 'fetch_json', side_effect=fetch), \
-                    mock.patch.object(sys, 'argv', ['dati_lombardia.py']), \
+                    mock.patch.object(sys, 'argv', ['lombardia.py']), \
                     contextlib.redirect_stdout(io.StringIO()):
                 lom.main()
             self.assertEqual(os.listdir(raw), ['20261105-030000-dati.json'])
@@ -138,7 +139,7 @@ class TestStazionePersa(unittest.TestCase):
                 return answer(FVG_STATION % ((url[-6:-4],) * 2))
             return answer('<a href="stazioni/A1.xml"> <a href="stazioni/B2.xml"> <a href="stazioni/C3.xml">')
 
-        output, stations = self.run_source('dati_fvg.py', answers)
+        output, stations = self.run_source('fvg.py', answers)
         self.assertEqual(stations, ['A1', 'C3'])
         self.assertIn('SKIP 20', output)
 
@@ -148,7 +149,7 @@ class TestStazionePersa(unittest.TestCase):
                 raise requests.ConnectionError('rete assente')
             return answer(TN_STATION if '=' in url else TN_LIST)
 
-        output, stations = self.run_source('dati_trentino.py', answers)
+        output, stations = self.run_source('trentino.py', answers)
         self.assertEqual(stations, ['T1', 'T3'])
         self.assertIn('SKIP 20', output)
 
@@ -185,9 +186,9 @@ def ven_today(code):
 
 # script -> pagina principale o elenchi (None per un file di stazione), file di una stazione con la TEMP del
 # 2026-11-05, argomenti di parse dopo il prefisso del giro
-SOURCES = {'dati_fvg.py': (fvg_page, lambda code: FVG_STATION % (code, code), ()),
-           'dati_trentino.py': (tn_page, lambda code: TN_STATION, ()),
-           'dati_veneto.py': (ven_page, ven_today, (['2026', '11', '05'],))}
+SOURCES = {'fvg.py': (fvg_page, lambda code: FVG_STATION % (code, code), ()),
+           'trentino.py': (tn_page, lambda code: TN_STATION, ()),
+           'veneto.py': (ven_page, ven_today, (['2026', '11', '05'],))}
 
 
 class TestServerAppeso(unittest.TestCase):
@@ -238,17 +239,17 @@ class TestServerAppeso(unittest.TestCase):
         self.assertNotIn('errori di rete di fila', run.output)
 
     def test_fvg(self):
-        self.check('dati_fvg.py')
+        self.check('fvg.py')
 
     def test_trentino(self):
-        self.check('dati_trentino.py')
+        self.check('trentino.py')
 
     def test_veneto(self):
-        self.check('dati_veneto.py')
+        self.check('veneto.py')
 
     def test_attesa(self):
         # un file di stazione si aspetta 60 s in FVG e TN, 30 s nel Veneto: come prima del contatore
-        for name, wait in (('dati_fvg.py', 60), ('dati_trentino.py', 60), ('dati_veneto.py', 30)):
+        for name, wait in (('fvg.py', 60), ('trentino.py', 60), ('veneto.py', 30)):
             _, station, _ = SOURCES[name]
             run = self.run_source(name, [answer(station(code)) for code in CODES])
             self.assertEqual((name, run.waits), (name, {wait}))
@@ -268,10 +269,10 @@ def ven_station(code, run, sensors):
 
 
 def ven_parse(contents, date, saved=(), stamp='20261105-010600'):
-    """parse di dati_veneto con i file di stazione meteo contents = {codice: testo} e i file PREC saved =
+    """parse di veneto con i file di stazione meteo contents = {codice: testo} e i file PREC saved =
     {nome: contenuto} (un .json.gz si scrive compresso), in una cartella temporanea: le chiamate a ET.parse,
     l'uscita e i file PREC dopo il giro, nome -> contenuto."""
-    ven = load_file('dati_veneto.py')
+    ven = load_file('veneto.py')
     with tempfile.TemporaryDirectory() as folder, \
             mock.patch.object(ven.ET, 'parse', wraps=ven.ET.parse) as parse, \
             contextlib.redirect_stdout(io.StringIO()) as output:
@@ -319,9 +320,9 @@ class TestFileDiStazione(unittest.TestCase):
             self.assertIn('SKIP 20261105-010600-615.xml', output)
 
     def tn_parse(self, contents):
-        """parse di dati_trentino con i file di stazione contents = {codice: testo}: le chiamate a ET.parse,
+        """parse di trentino con i file di stazione contents = {codice: testo}: le chiamate a ET.parse,
         l'uscita e le stazioni nel file della TEMP del 2026-11-05."""
-        tn = load_file('dati_trentino.py')
+        tn = load_file('trentino.py')
         stamp = '20261105-030000'
         with tempfile.TemporaryDirectory() as folder, \
                 mock.patch.object(tn.ET, 'parse', wraps=tn.ET.parse) as parse, \
@@ -388,7 +389,7 @@ class TestVenetoDopoMezzanotte(unittest.TestCase):
         self.assertEqual(measures['ORALEGALE'], [1, 1])
 
     def test_giorni(self):
-        ven = load_file('dati_veneto.py')
+        ven = load_file('veneto.py')
         today = datetime.date(2026, 11, 5)
         yesterday = today - datetime.timedelta(days=1)
         for hour, date, days in [(1, ['t'], [yesterday, today]), (2, ['t'], [today]), (6, ['y'], [yesterday]),
@@ -424,8 +425,8 @@ class TestLettureNuove(unittest.TestCase):
     solo se è entrato qualcosa."""
 
     def bz_run(self, folder, readings, stamp='20261105-041200'):
-        """Un parse di dati_altoadige con le letture readings: i nomi dei file scritti."""
-        bz = load_file('dati_altoadige.py')
+        """Un parse di altoadige con le letture readings: i nomi dei file scritti."""
+        bz = load_file('altoadige.py')
         use_folder(bz, folder)
         raw = os.path.join(bz.DOWNLOAD_DIR, bz.RAW_SUBDIR)
         write_json(os.path.join(raw, stamp + '-stations.json'), {'features': []})
@@ -524,7 +525,7 @@ class TestAriaLombardia(unittest.TestCase):
         return asked
 
     def test_anagrafica_del_giorno(self):
-        aria = load_file('dati_aria.py')
+        aria = load_file('aria.py')
         with tempfile.TemporaryDirectory() as folder:
             aria.LOM_REGISTRY_JSON = os.path.join(folder, 'anagrafica.json')
             # le letture non arrivano: la copia dell'anagrafica non si salva e il giro dopo rifà tutto
@@ -540,7 +541,7 @@ class TestAriaLombardia(unittest.TestCase):
     def test_valore_in_ritardo(self):
         # il PM10 del 1° novembre esce il 4 alle 10, dopo il giro completo delle 09:12: lo prende il giro
         # completo del giorno dopo
-        aria = load_file('dati_aria.py')
+        aria = load_file('aria.py')
         sensor = dict(LOM_SENSOR, nometiposensore='PM10 (SM2005)')
 
         def get_json(url, params=None, **kwargs):

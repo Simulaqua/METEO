@@ -5,7 +5,7 @@
    "giro": "versione nuova",
    "righe": [
     "inizio versione 2026-11-02 (file uguali collegati a 2026-11-01)",
-    "fatto in Ns: versione 2026-11-02, N MB nuovi,        7 file,        2 versioni, liberi 50G"
+    "fatto in Ns: versione 2026-11-02, N MB nuovi,        8 file,        2 versioni, liberi 50G"
    ],
    "stop": null,
    "versioni": {
@@ -21,19 +21,20 @@
     },
     "2026-11-02": {
      "condivisi": [
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261101.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261102.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261103.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261104.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261105.json"
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261101.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261102.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json"
      ],
      "file": [
-      "METEO/.tracking/last_data_hash",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261101.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261102.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261103.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261104.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261105.json",
+      "METEO-dati/.tracking/last_data_hash",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261101.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261102.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
+      "METEO/meteo/comune.py",
       "crontab.txt"
      ]
     }
@@ -44,7 +45,7 @@
    "giro": "stesso giorno",
    "righe": [
     "inizio versione 2026-11-02 (file uguali collegati a 2026-11-02)",
-    "fatto in Ns: versione 2026-11-02, N MB nuovi,        7 file,        2 versioni, liberi 50G"
+    "fatto in Ns: versione 2026-11-02, N MB nuovi,        8 file,        2 versioni, liberi 50G"
    ],
    "stop": null,
    "versioni": {
@@ -60,19 +61,20 @@
     },
     "2026-11-02": {
      "condivisi": [
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261101.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261102.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261103.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261104.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261105.json"
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261101.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261102.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json"
      ],
      "file": [
-      "METEO/.tracking/last_data_hash",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261101.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261102.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261103.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261104.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261105.json",
+      "METEO-dati/.tracking/last_data_hash",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261101.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261102.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
+      "METEO/meteo/comune.py",
       "crontab.txt"
      ]
     }
@@ -84,38 +86,41 @@
    "righe": [
     "inizio versione 2026-11-03 (file uguali collegati a 2026-11-02)",
     "tolta la versione piu' vecchia: 2026-11-01",
-    "fatto in Ns: versione 2026-11-03, N MB nuovi,        7 file,        2 versioni, liberi 50G"
+    "fatto in Ns: versione 2026-11-03, N MB nuovi,        8 file,        2 versioni, liberi 50G"
    ],
    "stop": null,
    "versioni": {
     "2026-11-02": {
      "condivisi": [],
      "file": [
-      "METEO/.tracking/last_data_hash",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261101.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261102.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261103.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261104.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261105.json",
+      "METEO-dati/.tracking/last_data_hash",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261101.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261102.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
+      "METEO/meteo/comune.py",
       "crontab.txt"
      ]
     },
     "2026-11-03": {
      "condivisi": [
-      "METEO/.tracking/last_data_hash",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261101.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261102.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261103.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261104.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261105.json"
+      "METEO-dati/.tracking/last_data_hash",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261101.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261102.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
+      "METEO/meteo/comune.py"
      ],
      "file": [
-      "METEO/.tracking/last_data_hash",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261101.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261102.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261103.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261104.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261105.json",
+      "METEO-dati/.tracking/last_data_hash",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261101.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261102.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
+      "METEO/meteo/comune.py",
       "crontab.txt"
      ]
     }
@@ -126,56 +131,61 @@
    "giro": "archivio sceso",
    "righe": [
     "inizio versione 2026-11-04 (file uguali collegati a 2026-11-03)",
-    "ATTENZIONE: rotazione ferma -- 2026-11-04: archivio METEO sceso da        5 a        3 file, nessuna versione vecchia tolta. Se era voluto: rm <tmp>/usb/backup/.rotazione-ferma",
-    "fatto in Ns: versione 2026-11-04, N MB nuovi,        5 file,        3 versioni, liberi 50G"
+    "ATTENZIONE: rotazione ferma -- 2026-11-04: archivio sceso da        5 a        3 file, nessuna versione vecchia tolta. Se era voluto: rm <tmp>/usb/backup/.rotazione-ferma",
+    "fatto in Ns: versione 2026-11-04, N MB nuovi,        6 file,        3 versioni, liberi 50G"
    ],
    "stop": [
-    "2026-11-04: archivio METEO sceso da        5 a        3 file"
+    "2026-11-04: archivio sceso da        5 a        3 file"
    ],
    "versioni": {
     "2026-11-02": {
      "condivisi": [],
      "file": [
-      "METEO/.tracking/last_data_hash",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261101.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261102.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261103.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261104.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261105.json",
+      "METEO-dati/.tracking/last_data_hash",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261101.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261102.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
+      "METEO/meteo/comune.py",
       "crontab.txt"
      ]
     },
     "2026-11-03": {
      "condivisi": [
-      "METEO/.tracking/last_data_hash",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261101.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261102.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261103.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261104.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261105.json"
+      "METEO-dati/.tracking/last_data_hash",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261101.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261102.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
+      "METEO/meteo/comune.py"
      ],
      "file": [
-      "METEO/.tracking/last_data_hash",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261101.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261102.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261103.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261104.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261105.json",
+      "METEO-dati/.tracking/last_data_hash",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261101.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261102.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
+      "METEO/meteo/comune.py",
       "crontab.txt"
      ]
     },
     "2026-11-04": {
      "condivisi": [
-      "METEO/.tracking/last_data_hash",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261103.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261104.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261105.json"
+      "METEO-dati/.tracking/last_data_hash",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
+      "METEO/meteo/comune.py"
      ],
      "file": [
-      "METEO/.tracking/last_data_hash",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261103.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261104.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261105.json",
+      "METEO-dati/.tracking/last_data_hash",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
+      "METEO/meteo/comune.py",
       "crontab.txt"
      ]
     }
@@ -188,52 +198,57 @@
     "ERRORE: chiavetta assente -- <tmp>/usb non montata, backup saltato"
    ],
    "stop": [
-    "2026-11-04: archivio METEO sceso da        5 a        3 file"
+    "2026-11-04: archivio sceso da        5 a        3 file"
    ],
    "versioni": {
     "2026-11-02": {
      "condivisi": [],
      "file": [
-      "METEO/.tracking/last_data_hash",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261101.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261102.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261103.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261104.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261105.json",
+      "METEO-dati/.tracking/last_data_hash",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261101.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261102.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
+      "METEO/meteo/comune.py",
       "crontab.txt"
      ]
     },
     "2026-11-03": {
      "condivisi": [
-      "METEO/.tracking/last_data_hash",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261101.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261102.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261103.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261104.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261105.json"
+      "METEO-dati/.tracking/last_data_hash",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261101.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261102.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
+      "METEO/meteo/comune.py"
      ],
      "file": [
-      "METEO/.tracking/last_data_hash",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261101.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261102.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261103.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261104.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261105.json",
+      "METEO-dati/.tracking/last_data_hash",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261101.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261102.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
+      "METEO/meteo/comune.py",
       "crontab.txt"
      ]
     },
     "2026-11-04": {
      "condivisi": [
-      "METEO/.tracking/last_data_hash",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261103.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261104.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261105.json"
+      "METEO-dati/.tracking/last_data_hash",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
+      "METEO/meteo/comune.py"
      ],
      "file": [
-      "METEO/.tracking/last_data_hash",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261103.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261104.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261105.json",
+      "METEO-dati/.tracking/last_data_hash",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
+      "METEO/meteo/comune.py",
       "crontab.txt"
      ]
     }
@@ -246,52 +261,57 @@
     "ERRORE: orologio -- data '1970-01-01' non valida (non ancora sincronizzata?), backup saltato"
    ],
    "stop": [
-    "2026-11-04: archivio METEO sceso da        5 a        3 file"
+    "2026-11-04: archivio sceso da        5 a        3 file"
    ],
    "versioni": {
     "2026-11-02": {
      "condivisi": [],
      "file": [
-      "METEO/.tracking/last_data_hash",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261101.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261102.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261103.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261104.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261105.json",
+      "METEO-dati/.tracking/last_data_hash",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261101.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261102.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
+      "METEO/meteo/comune.py",
       "crontab.txt"
      ]
     },
     "2026-11-03": {
      "condivisi": [
-      "METEO/.tracking/last_data_hash",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261101.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261102.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261103.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261104.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261105.json"
+      "METEO-dati/.tracking/last_data_hash",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261101.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261102.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
+      "METEO/meteo/comune.py"
      ],
      "file": [
-      "METEO/.tracking/last_data_hash",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261101.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261102.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261103.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261104.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261105.json",
+      "METEO-dati/.tracking/last_data_hash",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261101.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261102.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
+      "METEO/meteo/comune.py",
       "crontab.txt"
      ]
     },
     "2026-11-04": {
      "condivisi": [
-      "METEO/.tracking/last_data_hash",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261103.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261104.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261105.json"
+      "METEO-dati/.tracking/last_data_hash",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
+      "METEO/meteo/comune.py"
      ],
      "file": [
-      "METEO/.tracking/last_data_hash",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261103.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261104.json",
-      "METEO/VEN/data-parsed/TEMP/TEMP-20261105.json",
+      "METEO-dati/.tracking/last_data_hash",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
+      "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
+      "METEO/meteo/comune.py",
       "crontab.txt"
      ]
     }
@@ -299,18 +319,16 @@
   }
  ],
  "deploy": [
-  "FVG/stazioni_coords.csv",
-  "LOM/zero_idrometrici.json",
-  "PC_PO/zero_idrometrici.json",
-  "VEN/zero_idrometrici.json",
-  "comune.py",
-  "crontab_regioni.txt",
-  "dati_veneto.py",
-  "publish.sh",
-  "site/comune.js",
-  "site/index.html",
-  "site/radar.js",
-  "site/stile.css"
+  "README.md",
+  "config/FVG/stazioni_coords.csv",
+  "config/VEN/zero_idrometrici.json",
+  "gestione/avvisi/watchdog.yml",
+  "gestione/crontab_regioni.txt",
+  "gestione/publish.sh",
+  "meteo/comune.py",
+  "meteo/fonti/veneto.py",
+  "web/index.html",
+  "web/radar.js"
  ],
  "publish": [
   {
@@ -472,7 +490,7 @@
    "tracking": {
     "data_push_fails": null,
     "last_data_hash": true,
-    "last_page_hash": "f0bbca8a600313b31e064aa1dc9b1f28f58bcd2b"
+    "last_page_hash": "dea0c5968fd32cc8864e715df0f45bf4da9c6741"
    },
    "uguale_al_sito": true
   },
@@ -635,7 +653,7 @@
    "tracking": {
     "data_push_fails": null,
     "last_data_hash": true,
-    "last_page_hash": "f0bbca8a600313b31e064aa1dc9b1f28f58bcd2b"
+    "last_page_hash": "dea0c5968fd32cc8864e715df0f45bf4da9c6741"
    },
    "uguale_al_sito": true
   },
@@ -798,7 +816,7 @@
    "tracking": {
     "data_push_fails": null,
     "last_data_hash": true,
-    "last_page_hash": "f0bbca8a600313b31e064aa1dc9b1f28f58bcd2b"
+    "last_page_hash": "dea0c5968fd32cc8864e715df0f45bf4da9c6741"
    },
    "uguale_al_sito": true
   },
@@ -961,7 +979,7 @@
    "tracking": {
     "data_push_fails": null,
     "last_data_hash": true,
-    "last_page_hash": "750fcefe123409f240b2884b44afd01233396c83"
+    "last_page_hash": "fa34dfb387697e708817ed1e98cd9818e0af728a"
    },
    "uguale_al_sito": true
   },
@@ -1124,7 +1142,7 @@
    "tracking": {
     "data_push_fails": null,
     "last_data_hash": true,
-    "last_page_hash": "cdfd0e5c856b0e06ca908e1308f7f1486d13e09c"
+    "last_page_hash": "a409843e9538152da42d499a20ca5f040fb83d9f"
    },
    "uguale_al_sito": true
   },
@@ -1236,7 +1254,7 @@
    "repo_dati": true,
    "righe": [
     "DATI invariati: nessun push.",
-    "ERRORE: index.html carica comune.js, che non c'e' in site/: pagina non pubblicata."
+    "ERRORE: index.html carica comune.js, che non c'e' in web/: pagina non pubblicata."
    ],
    "status": {
     "backup": {
@@ -1286,7 +1304,7 @@
    "tracking": {
     "data_push_fails": null,
     "last_data_hash": true,
-    "last_page_hash": "cdfd0e5c856b0e06ca908e1308f7f1486d13e09c"
+    "last_page_hash": "a409843e9538152da42d499a20ca5f040fb83d9f"
    },
    "uguale_al_sito": true
   },
@@ -1449,7 +1467,7 @@
    "tracking": {
     "data_push_fails": null,
     "last_data_hash": true,
-    "last_page_hash": "f5993a53d91f584f080a3a574cceee987149a109"
+    "last_page_hash": "8732c1a9c7e30accb0c609919de62f2f18117e03"
    },
    "uguale_al_sito": true
   },
@@ -1611,7 +1629,7 @@
    "tracking": {
     "data_push_fails": null,
     "last_data_hash": true,
-    "last_page_hash": "f5993a53d91f584f080a3a574cceee987149a109"
+    "last_page_hash": "8732c1a9c7e30accb0c609919de62f2f18117e03"
    },
    "uguale_al_sito": true
   },
@@ -1774,7 +1792,7 @@
    "tracking": {
     "data_push_fails": null,
     "last_data_hash": false,
-    "last_page_hash": "f5993a53d91f584f080a3a574cceee987149a109"
+    "last_page_hash": "8732c1a9c7e30accb0c609919de62f2f18117e03"
    },
    "uguale_al_sito": false
   },
@@ -1937,7 +1955,7 @@
    "tracking": {
     "data_push_fails": "1",
     "last_data_hash": false,
-    "last_page_hash": "f5993a53d91f584f080a3a574cceee987149a109"
+    "last_page_hash": "8732c1a9c7e30accb0c609919de62f2f18117e03"
    },
    "uguale_al_sito": false
   },
@@ -2100,7 +2118,7 @@
    "tracking": {
     "data_push_fails": "2",
     "last_data_hash": false,
-    "last_page_hash": "f5993a53d91f584f080a3a574cceee987149a109"
+    "last_page_hash": "8732c1a9c7e30accb0c609919de62f2f18117e03"
    },
    "uguale_al_sito": false
   },
@@ -2220,7 +2238,7 @@
    "tracking": {
     "data_push_fails": "3",
     "last_data_hash": false,
-    "last_page_hash": "f5993a53d91f584f080a3a574cceee987149a109"
+    "last_page_hash": "8732c1a9c7e30accb0c609919de62f2f18117e03"
    },
    "uguale_al_sito": false
   },
@@ -2383,7 +2401,7 @@
    "tracking": {
     "data_push_fails": null,
     "last_data_hash": true,
-    "last_page_hash": "f5993a53d91f584f080a3a574cceee987149a109"
+    "last_page_hash": "8732c1a9c7e30accb0c609919de62f2f18117e03"
    },
    "uguale_al_sito": true
   },
@@ -2549,7 +2567,7 @@
    "tracking": {
     "data_push_fails": null,
     "last_data_hash": true,
-    "last_page_hash": "62f9632bf2bc0741306faea63fb0a70e43d248fa"
+    "last_page_hash": "953063bba3af2ef51a0be043010468b216661aaf"
    },
    "uguale_al_sito": true
   }

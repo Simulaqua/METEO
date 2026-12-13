@@ -10,8 +10,8 @@ import tempfile
 import unittest
 from unittest import mock
 
-import comune
-import history
+from meteo import comune
+from meteo.archivio import history
 
 
 def ts_list(day, hours, minutes=(0,)):

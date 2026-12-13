@@ -1,15 +1,15 @@
 # Pubblicazione (publish.sh): lo stato del sito che scrive status.py, letto dal banner della pagina e dagli avvisi
 # GitHub, e l'avviso dello Storico (watchdog_storico.yml). Il resto di publish.sh lo provano gli scenari di
 # tests/test_rete.py (TestBash).
-# Le prove di main() lanciano una copia di status.py in una cartella temporanea: main() lavora nella cartella del suo
-# file, e quella dell'originale è il progetto vero. L'avviso gira con urlopen sostituito e la rete vietata.
+# Le prove di main() mettono una cartella temporanea al posto di quella dei dati, dove main() lavora. L'avviso gira
+# con urlopen sostituito e la rete vietata.
 #   /usr/bin/python3 -m unittest tests.test_pubblica -v
-import datetime, importlib.util, json, os, shutil, subprocess, sys, tempfile, textwrap, unittest, zoneinfo
+import datetime, json, os, shutil, subprocess, sys, tempfile, textwrap, unittest, zoneinfo
 from unittest import mock
 
 PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, PROJECT)
-import status
+from meteo.sito import status
 
 CLOCK = os.path.join(PROJECT, 'tests', 'orologio')
 # lancia il Python di un avviso (sys.argv[1]) con urlopen che risponde il testo di sys.argv[2]
@@ -45,7 +45,7 @@ def listing(folder):
 def watchdog_python(name):
     """Il Python dell'avviso name (il testo fra python3 - <<'PY' e PY), senza il rientro dello YAML: quello che
     gira su GitHub."""
-    with open(os.path.join(PROJECT, name), encoding='utf-8') as fp:
+    with open(os.path.join(PROJECT, 'gestione', 'avvisi', name), encoding='utf-8') as fp:
         lines = fp.read().split('\n')
     stripped = [line.strip() for line in lines]
     start = stripped.index("python3 - <<'PY'") + 1
@@ -68,24 +68,23 @@ def common_part(code):
 
 def skeleton(name):
     """Lo YAML dell'avviso name dalla prova a mano (workflow_dispatch, con 'prova') all'inizio del Python."""
-    with open(os.path.join(PROJECT, name), encoding='utf-8') as fp:
+    with open(os.path.join(PROJECT, 'gestione', 'avvisi', name), encoding='utf-8') as fp:
         text = fp.read()
     return text[text.index('  workflow_dispatch:'):text.index("python3 - <<'PY'")]
 
 
 class TestStato(unittest.TestCase):
 
-    def copy_of_status(self):
-        """Una cartella temporanea con una copia di status.py e il modulo caricato dalla copia; alla fine la prova
-        torna nella sua cartella di lavoro e la cartella temporanea sparisce."""
+    def data_folder(self):
+        """Una cartella temporanea al posto di quella dei dati; alla fine la prova torna nella sua cartella di
+        lavoro e la cartella temporanea sparisce."""
         folder = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, folder)
         self.addCleanup(os.chdir, os.getcwd())
-        shutil.copy(os.path.join(PROJECT, 'status.py'), folder)
-        spec = importlib.util.spec_from_file_location('status_copia', os.path.join(folder, 'status.py'))
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        return folder, module
+        patch = mock.patch.object(status.comune, 'DATA', folder)
+        patch.start()
+        self.addCleanup(patch.stop)
+        return folder
 
     def test_stato_regioni_e_backup(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -142,22 +141,21 @@ class TestStato(unittest.TestCase):
             self.assertEqual(status.offsite_status(stamp), {'last': ''})
 
     def test_main_scrive_status_json(self):
-        folder, copy = self.copy_of_status()
+        folder = self.data_folder()
         write(os.path.join(folder, 'site', 'LAGHI', 'stations.geojson'),
               stations('2026-11-05T12:00', '2026-11-05T08:50'))
         write(os.path.join(folder, 'logs', 'backup-20261105-044000.log'),
               'ATTENZIONE: rotazione ferma -- archivio sceso\nfatto in 12s, è tutto\n')
         os.makedirs(os.path.join(folder, 'usb', '2026-11-05'))
-        copy.BACKUP_ROOT = os.path.join(folder, 'usb')
-        copy.DISKS = ()
         write(os.path.join(folder, '.tracking', 'copia_fuori_casa'), '2026-11-05\n')
         write(os.path.join(folder, '.tracking', 'last_history_hash'), 'abc\n')
         set_mtime(os.path.join(folder, '.tracking', 'last_history_hash'), datetime.datetime(2026, 11, 5, 7, 22))
-        # lanciato da un'altra cartella: lavora comunque nella sua
+        # lanciato da un'altra cartella: lavora comunque in quella dei dati
         elsewhere = os.path.join(folder, 'altrove')
         os.makedirs(elsewhere)
         os.chdir(elsewhere)
-        copy.main()
+        with mock.patch.multiple(status, BACKUP_ROOT=os.path.join(folder, 'usb'), DISKS=()):
+            status.main()
         self.assertEqual(listing(os.path.join(folder, 'site', 'STATUS')), ['status.json'])
         # i byte di json.dump predefinito (", " e ": ", escape ASCII): quelli pubblicati da sempre
         expected = {'latest': '2026-11-05T12:00',
@@ -167,14 +165,14 @@ class TestStato(unittest.TestCase):
         with open(os.path.join(folder, 'site', 'STATUS', 'status.json'), 'rb') as fp:
             self.assertEqual(fp.read(), json.dumps(expected).encode('ascii'))
         # nessuna stazione con l'ultimo dato: nessun file
-        empty, copy = self.copy_of_status()
+        empty = self.data_folder()
         write(os.path.join(empty, 'site', 'LAGHI', 'stations.geojson'),
               json.dumps({'features': [{'properties': {'scode': 'S0'}}]}))
-        copy.main()
+        status.main()
         self.assertEqual(listing(os.path.join(empty, 'site')), ['LAGHI'])
 
     def test_main_scrittura_fallita_senza_temporanei(self):
-        folder, copy = self.copy_of_status()
+        folder = self.data_folder()
         write(os.path.join(folder, 'site', 'LAGHI', 'stations.geojson'), stations('2026-11-05T12:00'))
         os.chdir(folder)
         names = []
@@ -184,9 +182,9 @@ class TestStato(unittest.TestCase):
             fp.write('{"latest": ')
             raise OSError(28, 'No space left on device')
 
-        with mock.patch.object(copy.json, 'dump', disk_full):
+        with mock.patch.object(status.json, 'dump', disk_full):
             with self.assertRaises(OSError):
-                copy.main()
+                status.main()
         # un temporaneo per processo (due publish sovrapposti non scrivono nello stesso file), tolto se la scrittura
         # fallisce
         self.assertEqual(names, ['status.json.%d.tmp' % os.getpid()])

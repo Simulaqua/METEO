@@ -9,9 +9,9 @@ import calendar, datetime, gzip, json, math, os, re, sys, tempfile, time, unitte
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import comune
-import derive
-import export_web as ew
+from meteo import comune
+from meteo import derive
+from meteo.sito import export_web as ew
 from tests import rete
 
 LAKE_LEVEL = {'LIVLAGO': [('202611051200', 65.2)]}          # una lettura dentro la finestra di rete.EPOCH
@@ -29,17 +29,14 @@ def station(lat, lon):
 
 
 def export(folder, archive, epoch=rete.EPOCH, args=(), hidden=None):
-    """L'export di tutte le regioni in folder, con l'orologio fermo a epoch, sull'archivio
+    """L'export di tutte le regioni nella cartella dei dati folder di un progetto di prova (rete.project), con
+    l'orologio fermo a epoch, sull'archivio
     {regione: {scode: (record di stazioni.json, {variabile: [(istante, valore)]})}}; le letture di una variabile vanno
     nel file del loro giorno. args = opzioni in piu' di export_web.py; hidden = le fonti nascoste
     al posto di quelle di comune.py (set() le riaccende tutte). Le stazioni OSMER sono quelle vere,
     se la prova non scrive le sue in FVG/stazioni_coords.csv. Ritorna il processo."""
-    rete.copy_programs(folder)
     if hidden is not None:
-        set_hidden(folder, hidden)
-    coords = os.path.join(folder, 'FVG', 'stazioni_coords.csv')
-    if not os.path.exists(coords):
-        rete.copy(os.path.join(rete.PROJECT, 'FVG', 'stazioni_coords.csv'), coords)
+        set_hidden(rete.code_of(folder), hidden)
     for region, stations in archive.items():
         parsed = os.path.join(folder, region, 'data-parsed')
         write_json(os.path.join(parsed, 'stazioni.json'), {scode: meta for scode, (meta, _) in stations.items()})
@@ -55,13 +52,13 @@ def export(folder, archive, epoch=rete.EPOCH, args=(), hidden=None):
                                    comune.value_key(region): [value for _, value in day_points]}}
         for path, records in day_files.items():
             write_json(path, records)
-    return rete.run([sys.executable, 'export_web.py', '-r', 'all', '--site-dir', 'site'] + list(args), folder,
-                    epoch=epoch)
+    return rete.python(rete.EXPORT + list(args), folder, epoch=epoch)
 
 
-def set_hidden(folder, hidden):
-    """Nel comune.py copiato in folder le fonti nascoste diventano hidden: è la riga che le riaccende."""
-    path = os.path.join(folder, 'comune.py')
+def set_hidden(code, hidden):
+    """Nel comune.py della copia dei programmi code le fonti nascoste diventano hidden: è la riga che le
+    riaccende."""
+    path = os.path.join(code, 'meteo', 'comune.py')
     with open(path, encoding='utf-8') as fp:
         text, n = re.subn(r'^HIDDEN_SOURCES = .*$', 'HIDDEN_SOURCES = ' + repr(set(hidden)), fp.read(),
                           flags=re.M)
@@ -94,7 +91,7 @@ class TestOraLegaleExport(unittest.TestCase):
         # i fotogrammi del cursore sono le ore tonde solari, con l'epoch dell'ora civile "naive come UTC": il 25/10
         # alle 03:30 UTC gli ultimi cinque sono le 00:00-04:00 solari, cioe' 01:00 e 02:00 CEST e poi 02:00 (di nuovo),
         # 03:00 e 04:00 CET
-        with tempfile.TemporaryDirectory() as folder:
+        with rete.project() as folder:
             rete.check(export(folder, {'LAGHI': {'S1': (station(45.6, 10.6), {'TEMP': [('202610250400', 10.0)]})}},
                               epoch=calendar.timegm((2026, 10, 25, 3, 30, 0))))
             with open(os.path.join(folder, 'site', 'LAGHI', 'snap', 'TEMP.json'), encoding='utf-8') as fp:
@@ -111,7 +108,7 @@ class TestSerie30(unittest.TestCase):
         # giorno, senza le altre derivate (rugiada, gradi-giorno, cumulate della pioggia)
         temp = [(day + '%02d00' % h, 10.0 + h / 2.0) for day in ('20261103', '20261104') for h in range(24)]
         rain = [(moment, 0.2) for moment, _ in temp]
-        with tempfile.TemporaryDirectory() as folder:
+        with rete.project() as folder:
             rete.check(export(folder, {'LIG': {'A': (station(44.4, 8.9), {'TEMP': temp, 'PREC': rain,
                                                                             'UMID': [(m, 70) for m, _ in temp]})}},
                               args=['--days', '30', '--series-dir', 'series30', '--series-only']))
@@ -130,7 +127,7 @@ class TestSerie30(unittest.TestCase):
         for args, cut, after, names in (((), '20261112', '20261113', ('ET0', 'GDD', 'HDD', 'CDD')),
                                         (('--days', '30', '--series-dir', 'series30', '--series-only'),
                                          '20261020', '20261021', ('ET0',))):
-            with tempfile.TemporaryDirectory() as folder:
+            with rete.project() as folder:
                 rete.check(export(folder, archive, epoch=MORNING, args=args))
                 path = os.path.join(folder, 'site', 'LIG', args[3] if args else 'series', 'A.csv')
                 with open(path, encoding='utf-8') as fp:
@@ -149,7 +146,7 @@ class TestSerie30(unittest.TestCase):
         archive = {'TN': {'T1': (trento, temp)},
                    'FVG': {'101': ({'station_name': 'Prova', 'station_altitude': '136'}, temp)}}
         for args in ((), ('--days', '30', '--series-dir', 'series30', '--series-only')):
-            with tempfile.TemporaryDirectory() as folder:
+            with rete.project() as folder:
                 os.makedirs(os.path.join(folder, 'FVG'))
                 with open(os.path.join(folder, 'FVG', 'stazioni_coords.csv'), 'w', encoding='utf-8') as fp:
                     fp.write('scode,lat,lon,nome,match\n101,45.97707,13.59432,Prova,sigla\n')
@@ -163,7 +160,7 @@ class TestSerie30(unittest.TestCase):
         # LOM 1986 ha latitudine e longitudine 0 in stazioni.json: l'ET0 si calcolava all'equatore
         temp = {'TEMP': every('202611030000', '202611042300', 60, lambda i: 10.0 + (i % 24) / 2.0)}
         for args in ((), ('--days', '30', '--series-dir', 'series30', '--series-only')):
-            with tempfile.TemporaryDirectory() as folder:
+            with rete.project() as folder:
                 rete.check(export(folder, {'LOM': {'1986': (station(0, 0), temp)}}, args=args))
                 path = os.path.join(folder, 'site', 'LOM', args[3] if args else 'series', '1986.csv')
                 with open(path, encoding='utf-8') as fp:
@@ -189,7 +186,7 @@ class TestPm10Anno(unittest.TestCase):
                       # una sola oraria nel giorno (l'ora 24 del giorno prima, d'inverno): non e' una media
                       'T2': (station(46.2, 11.2), {'PM10': [('202611050000', 70.0)]})},
         }
-        with tempfile.TemporaryDirectory() as folder:
+        with rete.project() as folder:
             rete.check(export(folder, archive))
             got = dict((r, comune.load_json(os.path.join(folder, 'site', r, 'pm10_anno.json'))) for r in archive)
         day = lambda d: datetime.date(2026, 11, d).timetuple().tm_yday - 1
@@ -232,7 +229,7 @@ class TestMappa(unittest.TestCase):
         # json.dump scrive NaN e Infinity, che non sono JSON: il sito non leggerebbe la mappa della regione
         lakes = {'S1': (station('nan', '10.5'), LAKE_LEVEL), 'S2': (station('inf', '10.5'), LAKE_LEVEL),
                  'S3': (station('45.6', '-inf'), LAKE_LEVEL), 'S4': (station('45.6', '10.6'), LAKE_LEVEL)}
-        with tempfile.TemporaryDirectory() as folder:
+        with rete.project() as folder:
             rete.check(export(folder, {'LAGHI': lakes}))
             with open(os.path.join(folder, 'site', 'LAGHI', 'stations.geojson'), encoding='utf-8') as fp:
                 text = fp.read()
@@ -254,7 +251,7 @@ class TestMappa(unittest.TestCase):
         temp = [('202611051100', 12.0), ('202611051200', 12.5)]
         ligurian = {'A': (station(44.4, 8.9), {'TEMP': temp, 'UMID': [(moment, 0) for moment, _ in temp]}),
                     'B': (station(44.5, 9.0), {'TEMP': temp, 'UMID': [(moment, 80) for moment, _ in temp]})}
-        with tempfile.TemporaryDirectory() as folder:
+        with rete.project() as folder:
             proc = export(folder, {'LIG': ligurian, 'LAGHI': {'S1': (station(45.6, 10.6), LAKE_LEVEL)}})
             self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
             first = stations_on_map(folder, 'LIG')
@@ -272,7 +269,7 @@ class TestMappa(unittest.TestCase):
         while moment <= datetime.datetime(2026, 7, 10, 11):
             hours.append((moment.strftime('%Y%m%d%H%M'), 20.0))
             moment += datetime.timedelta(hours=1)
-        with tempfile.TemporaryDirectory() as folder:
+        with rete.project() as folder:
             rete.check(export(folder, {'LAGHI': {'S1': (station(45.6, 10.6), {'TEMP': hours})}}, epoch=1783677600))
             with open(os.path.join(folder, 'site', 'LAGHI', 'series', 'S1.csv'), encoding='utf-8') as fp:
                 rows = fp.read().splitlines()
@@ -291,7 +288,7 @@ class TestMappa(unittest.TestCase):
             'BZ': {'B': ({'NAME_I': 'Vetta', 'LAT': 46.7, 'LONG': 11.3, 'ALT': 1448.7}, temp)},
             'LIG': {'C': (station(44.4, 8.9), temp)},
             'TN': {'D': ({'nome': 'Passo', 'latitudine': 46.1, 'longitudine': 11.1, 'quota': '-'}, temp)}}
-        with tempfile.TemporaryDirectory() as folder:
+        with rete.project() as folder:
             rete.check(export(folder, archive))
             got = {region: stations_on_map(folder, region) for region in archive}
         place = lambda p: {k: p[k] for k in ('quota', 'comune', 'prov') if k in p}
@@ -304,7 +301,7 @@ class TestMappa(unittest.TestCase):
 
     def test_stazioni_senza_coordinate_nel_log(self):
         lakes = {'S1': (station(45.6, 10.6), LAKE_LEVEL), 'S2': (station('', ''), LAKE_LEVEL)}
-        with tempfile.TemporaryDirectory() as folder:
+        with rete.project() as folder:
             proc = export(folder, {'LAGHI': lakes})
             self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
             files = os.listdir(os.path.join(folder, 'site', 'LAGHI'))
@@ -335,7 +332,7 @@ def every(start, end, minutes, value=1.0):
 
 def map_properties(archive, epoch, region='LIG'):
     """Le proprietà in mappa delle stazioni di region dopo l'export di archive con l'orologio a epoch."""
-    with tempfile.TemporaryDirectory() as folder:
+    with rete.project() as folder:
         rete.check(export(folder, archive, epoch=epoch))
         return stations_on_map(folder, region)
 
@@ -532,7 +529,7 @@ class TestRiferimenti(unittest.TestCase):
     def test_giorno_di_ieri_nella_mappa(self):
         # la pagina riconosce i valori "di ieri" di un altro giorno (copia vecchia, o l'ora fra mezzanotte e
         # l'una d'estate, quando il giorno solare e' ancora quello prima)
-        with tempfile.TemporaryDirectory() as folder:
+        with rete.project() as folder:
             rete.check(export(folder, {'LIG': {'A': (station(44.4, 8.9), {'TEMP': [('202611190700', 8.0)]})}},
                               epoch=MORNING))
             with open(os.path.join(folder, 'site', 'LIG', 'stations.geojson'), encoding='utf-8') as fp:
@@ -545,7 +542,7 @@ class TestRiferimenti(unittest.TestCase):
         gusts = [(m, 14.0 if m == '202611190620' else 5.0)
                  for m, _ in every('202611190610', '202611190700', 10)]
         archive = {'LIG': {'A': (station(44.4, 8.9), {'VVENTOMAX': gusts})}}
-        with tempfile.TemporaryDirectory() as folder:
+        with rete.project() as folder:
             rete.check(export(folder, archive, epoch=MORNING))
             with open(os.path.join(folder, 'site', 'LIG', 'snap', 'VVENTOMAX.json'), encoding='utf-8') as fp:
                 frames = json.load(fp)
@@ -801,10 +798,9 @@ class TestRegioniSenzaNovita(unittest.TestCase):
         # una regione con gli stessi file, nella stessa ora, non si riesporta; l'ora nuova, un file cambiato o
         # --tutte la riesportano
         skipped = 'LAGHI: nessun file nuovo'
-        again = lambda folder, epoch, *args: rete.run(
-            [sys.executable, 'export_web.py', '-r', 'all', '--site-dir', 'site'] + list(args), folder, epoch=epoch)
+        again = lambda folder, epoch, *args: rete.python(rete.EXPORT + list(args), folder, epoch=epoch)
         later = rete.EPOCH + 3600
-        with tempfile.TemporaryDirectory() as folder:
+        with rete.project() as folder:
             rete.check(export(folder, {'LAGHI': {'S1': (station(45.6, 10.6), LAKE_LEVEL)}}))
             self.assertIn(skipped, again(folder, rete.EPOCH).stdout)
             self.assertNotIn(skipped, again(folder, later).stdout)
@@ -850,7 +846,7 @@ class TestFontiNascoste(unittest.TestCase):
     def test_osmer_niente_sul_sito(self):
         # i file di prima spariscono (anche le serie a 30 giorni); restano una mappa e delle unità
         # vuote, cosi' la pagina non va a cercarli nella copia di riserva
-        with tempfile.TemporaryDirectory() as folder:
+        with rete.project() as folder:
             for path in ('series/A1.csv', 'series30/A1.csv', 'snap/TEMP.json', 'vecchio.json'):
                 rete.write(os.path.join(folder, 'site', 'FVG', path), b'x')
             self.export_friuli(folder)
@@ -862,7 +858,7 @@ class TestFontiNascoste(unittest.TestCase):
                 self.assertEqual(json.load(fp), {})
 
     def test_protezione_civile_sulle_stazioni_osmer_solo_acque(self):
-        with tempfile.TemporaryDirectory() as folder:
+        with rete.project() as folder:
             self.export_friuli(folder)
             self.export_friuli(folder, self.THIRTY)
             on_map = stations_on_map(folder, 'PC_FVG')
@@ -878,7 +874,7 @@ class TestFontiNascoste(unittest.TestCase):
 
     def test_riaccesa_torna_tutto(self):
         # la riga di comune.py senza FVG: OSMER e le stazioni in comune tornano intere, dallo stesso archivio
-        with tempfile.TemporaryDirectory() as folder:
+        with rete.project() as folder:
             self.export_friuli(folder)
             self.export_friuli(folder, hidden=set())
             self.assertEqual(sorted(stations_on_map(folder, 'FVG')), ['A1'])

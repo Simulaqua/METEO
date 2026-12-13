@@ -1,4 +1,4 @@
-# Test di dati_radar.py (radar SRI della Protezione Civile -> fotogrammi PNG per la mappa).
+# Test di fonti/radar.py (radar SRI della Protezione Civile -> fotogrammi PNG per la mappa).
 # Solo libreria standard + numpy/Pillow: gira sul Mac e sul Pi (Python 3.7, numpy 1.16, Pillow 5.4).
 #   python3 -m unittest tests.test_dati_radar -v
 import contextlib, glob, io, json, os, shutil, subprocess, sys, tempfile, unittest, urllib.error
@@ -8,15 +8,15 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import comune
-import dati_radar as dr
+from meteo import comune
+from meteo.fonti import radar as dr
 
 FIXTURE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures', 'SRI_202610220820.tif')
 with open(FIXTURE, 'rb') as _fp:
     FIXTURE_BYTES = _fp.read()
 # valori grezzi letti SENZA il codice in prova (per ricavare a mano i risultati attesi)
 RAW = np.array(Image.open(io.BytesIO(FIXTURE_BYTES)), dtype=np.float32)
-PREC1_STEPS = (0.1, 0.5, 1, 2, 5, 10, 20, 30, 50)            # RAIN_STEPS.PREC1 di site/mappa.js
+PREC1_STEPS = (0.1, 0.5, 1, 2, 5, 10, 20, 30, 50)            # RAIN_STEPS.PREC1 di web/mappa.js
 PALETTE_HEX = ['#a9d6f2', '#6db3e6', '#3a8fd9', '#2a62c4', '#4b3fb8', '#8a2fb0', '#d0238c', '#e5412d', '#8e0b0b']
 WINDOW_N = 72                                                 # SRI: ultime 6 ore, un fotogramma ogni 5 minuti
 

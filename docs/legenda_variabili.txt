@@ -43,7 +43,7 @@ Note sulle fonti:
 
 
 ===========================================================================================
-QUALITA' DELL'ARIA (dati_aria.py) - reti separate, codice archivio AQ_<REG>. Stazioni con lat/lon.
+QUALITA' DELL'ARIA (fonti/aria.py) - reti separate, codice archivio AQ_<REG>. Stazioni con lat/lon.
 ===========================================================================================
 +-------------------------------+--------+---------+------------------+--------+--------+--------+
 | Inquinante                    | Sigla  | VEN     | LOM (ARPA)       | BZ     | TN     | ER     |
@@ -70,7 +70,7 @@ Note sulle fonti aria:
 
 
 ===========================================================================================
-MAREE / METEO-MARINO / ACQUE MARINO-COSTIERE (dati_mare.py) - codice archivio per fonte.
+MAREE / METEO-MARINO / ACQUE MARINO-COSTIERE (fonti/mare.py) - codice archivio per fonte.
 Raggruppate nel frontend sotto la voce geografica (MAR_VEN+ACQ_VEN -> Veneto, MAR_ER -> Emilia-R.,
 MAR_FVG -> Friuli V.G.).
 ===========================================================================================
@@ -105,13 +105,13 @@ Note sulle fonti marino-costiere:
             3 ondametri DWRG1/2/3, sensore di portata alla foce Isonzo CURRISO, piezometro/livello
             alla foce Tagliamento PIEZTAG). Solo MAMBO1 e' di OGS (Copernicus); le altre 5 sono della
             Protezione Civile FVG, CC BY 4.0 (attributi institution e license dei dataset): il sito le
-            cita cosi' (STATION_SOURCES in site/comune.js). Coordinate fisse hardcoded (confermate dal
+            cita cosi' (STATION_SOURCES in web/comune.js). Coordinate fisse hardcoded (confermate dal
             .das). QC SeaDataNet L20, accettati 0/1/2. time UTC 'Z' -> ora solare. RVFL (portata) a CURRISO
             puo' essere negativa (risalita di marea alla foce): valore reale, non filtrato.
 
 
 ===========================================================================================
-PIEMONTE (PIE, dati_pc.py -r PIE) e LIGURIA (LIG, dati_liguria.py) - aggiunti/estesi il 2026-11-02
+PIEMONTE (PIE, fonti/pc.py -r PIE) e LIGURIA (LIG, fonti/liguria.py) - aggiunti/estesi il 2026-11-02
 ===========================================================================================
 +-------------------------------+--------------+----------------------------+-----------------------------+
 | Variabile (nome esteso)       | Sigla comune | PIE (ARPA Piemonte API)    | LIG (ARPAL OMIRL, classe)   |

@@ -9,8 +9,8 @@ import types
 import unittest
 from unittest import mock
 
-import comune
-import recover
+from meteo import comune
+from meteo.archivio import recover
 
 
 class LongBackfillTest(unittest.TestCase):
