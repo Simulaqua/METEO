@@ -148,6 +148,7 @@ body.hist-mode #refresh, body.view-compare #refresh, body.clima-mode #refresh { 
 .cl-v.l { transform:translateX(calc(-100% - 8px)); }
 .cl-v .k { display:inline-block; width:10px; height:2px; margin-right:5px; border-radius:1px;
            vertical-align:middle; }
+.cl-v .k.dot { width:7px; height:7px; margin:0 6px 0 2px; border-radius:50%; }
 /* chiave del grafico (codici, profondita', classi dell'aria): in alto a destra come gli anni dello Storico;
    se non sta in una riga va sopra il grafico. Nelle Impilate nella testata della fascia */
 .ck { position:absolute; top:3px; left:64px; right:12px; display:flex; flex-wrap:wrap;
@@ -157,6 +158,7 @@ body.hist-mode #refresh, body.view-compare #refresh, body.clima-mode #refresh { 
 .ck i { display:inline-block; width:11px; height:11px; border-radius:3px; }
 .ck i.ln { width:14px; height:3px; border-radius:2px; }
 .ck i.lim { width:18px; height:0; border-top:1.5px dashed; border-radius:0; }
+.ck i.dot { width:8px; height:8px; border-radius:50%; }
 .ck.rows { position:static; padding:0 12px 4px; }
 .stk-h .ck { position:static; margin-left:auto; }
 /* riquadro al passaggio dello Storico (.hv-tip) */
@@ -231,7 +233,12 @@ body.dark #windrose .wr-calm { fill:var(--soft2); stroke:var(--line); }
 body.dark #windrose .wr-p { stroke:var(--bg); }
 /* la Climatologia come la rosa: al posto del grafico, grande come lui */
 #climaview { display:none; }
-body.clima-mode #climaview { display:block; flex:1 1 auto; min-height:200px; }
+body.clima-mode #climaview { display:flex; flex-direction:column; gap:12px; flex:1 1 auto; min-height:200px; }
+body.clima-mode #climaview.side { flex-direction:row; gap:28px; }
+.clima-plot { flex:1 1 0; min-width:0; min-height:0; }
+/* uno sotto l'altro anche su uno schermo basso: non sotto i 220 px l'uno, il pannello scorre */
+body.clima-mode #climaview.two:not(.side) { flex-shrink:0; }
+#climaview.two:not(.side) .clima-plot { min-height:220px; }
 body.clima-mode #chartwrap { display:none; }
 .wdir { white-space:nowrap; }
 .wd-ar { display:inline-block; font-style:normal; font-weight:400; line-height:1; width:.9em;
@@ -769,6 +776,8 @@ body.sheet-open #dock, body.sheet-open #prodMenu { display:none; }
   #chart { flex:0 0 auto; width:100%; height:46vh; min-height:220px; overflow:hidden; }
   body.rose-mode #windrose { flex:0 0 auto; min-height:0; }
   body.clima-mode #climaview { flex:0 0 auto; height:46vh; min-height:220px; }
+  body.clima-mode #climaview.two { height:auto; }
+  #climaview.two .clima-plot { flex:0 0 auto; height:36vh; min-height:220px; }
   #windrose .wr-plot { flex:0 0 auto; height:46vh; min-height:220px; }
   #chartlegend { width:100%; flex:0 0 auto; font-size:12px; padding-top:8px; overflow-y:visible;
                  display:flex; flex-wrap:wrap; gap:4px 16px; }

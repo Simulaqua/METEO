@@ -323,6 +323,7 @@ function chartKeyEl(items){
   items.forEach(it => {
     const s = document.createElement('span'), i = document.createElement('i');
     if(it.line) i.className = 'ln';
+    if(it.dot) i.className = 'dot';
     if(it.dash){
       i.className = 'lim';
       i.style.borderColor = it.color;
@@ -432,7 +433,7 @@ function cursorLabels(u){
   const ev = xv == null ? null : evs.find(e => xv >= e.a && xv <= e.b), extra = u._extra && u._extra(gi);
   const key = c => '<i class="k" style="background:' + c + '"></i>';
   const evTag = ev && key(varColor(m.s1.v)) + eventTxt(ev, m.s1.unit);
-  const col = [evTag, extra].filter(Boolean).concat(tags);
+  const col = [evTag, extra].filter(Boolean).concat(tags, u._tail ? u._tail(gi) : []);
   // l'ora dell'intervallo della prima serie; dopo l'ultima lettura, quello del radar
   const j1 = at(1), x1 = j1 != null ? u.data[0][j1] : null, jr = m && m.iRadar ? at(m.iRadar) : null;
   const tt = u._top ? u._top(gi) : u._days ? (u.data[0][gi] != null ? hhmm(u.data[0][gi]) : '')
@@ -446,10 +447,21 @@ function cursorLabels(u){
     `<span class="cl-v${side}" style="left:${left}px;top:${Math.min(top0 + 16 * k, H - 16)}px">${h}</span>`)
     .join('');
   box.hidden = false;
+  if(u._fit) return fitColumn(box, left, W);
   // righe lunghe (coi nomi delle profondita'): se a destra escono dal grafico, a sinistra della linea
   if(side) return;
   const vs = [...box.querySelectorAll('.cl-v')], wd = Math.max(0, ...vs.map(e => e.offsetWidth));
   if(left + 8 + wd > W && left > W / 2) vs.forEach(e => e.classList.add('l'));
+}
+// Colonna di righe lunghe (u._fit): allineata a sinistra, coi segni uno sotto l'altro, accanto alla linea dal
+// lato dove ci sta; se in nessuno dei due, dentro il grafico
+function fitColumn(box, left, W){
+  const vs = [...box.querySelectorAll('.cl-v')], wd = Math.max(0, ...vs.map(e => e.offsetWidth));
+  const x = left + 8 + wd <= W ? left + 8 : left - 8 - wd >= 0 ? left - 8 - wd : Math.max(0, W - wd);
+  vs.forEach(e => {
+    e.classList.remove('l');
+    e.style.left = (x - 8) + 'px';
+  });
 }
 
 // Modo "Confronto": x = secondi da mezzanotte, trattati come epoch 1970 (ora del giorno)

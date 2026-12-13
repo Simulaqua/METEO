@@ -2975,7 +2975,75 @@
     finish();
   }
 
-  // Climatologia: climogramma in "Altro" dai dati dello Storico (campione vero: Valdagno, VEN/79)
+  // Climatologia attesa, calcolata qui dal file: mesi completi (interi e col 90% dei giorni con almeno 20 ore),
+  // media fra gli anni e il valore di ogni anno (yt temperatura media, yp pioggia: [anno, valore])
+  function climaWant(raw){
+    const d0 = Date.UTC(+raw.d0.slice(0, 4), +raw.d0.slice(4, 6) - 1, +raw.d0.slice(6, 8)), n = raw.p.length;
+    const r1 = v => Math.round(v * 10) / 10, first = a => a.findIndex(v => v != null);
+    const months = (i0, cb) => {
+      const M = {};
+      for(let i = i0; i < n; i++){
+        const d = new Date(d0 + i * 864e5), y = d.getUTCFullYear(), k = y + '-' + d.getUTCMonth();
+        const o = M[k] || (M[k] = { y, m:d.getUTCMonth(), dim:new Date(Date.UTC(y, d.getUTCMonth() + 1, 0)).getUTCDate(),
+                                     span:0, have:0, s:0, x:0, nx:0, t:0, nt:0 });
+        o.span++;
+        cb(o, i);
+      }
+      return Object.values(M).filter(o => o.span === o.dim && o.have >= 0.9 * o.dim);
+    };
+    const T = months(first(raw.tm), (o, i) => {
+      if(raw.tm[i] == null || !(raw.ht[i] >= 20)) return;
+      o.have++; o.s += raw.tm[i];
+      if(raw.tx[i] != null){ o.x += raw.tx[i]; o.nx++; }
+      if(raw.tn[i] != null){ o.t += raw.tn[i]; o.nt++; }
+    });
+    const P = months(first(raw.p), (o, i) => {
+      if(raw.p[i] == null) return;
+      o.s += raw.p[i];
+      if(raw.hp[i] >= 20) o.have++;
+    });
+    const avg = a => a.length ? r1(a.reduce((s, v) => s + v, 0) / a.length) : null, by = (A, m) => A.filter(o => o.m === m);
+    return [...Array(12).keys()].map(m => {
+      const yt = by(T, m).map(o => [o.y, r1(o.s / o.have)]), yp = by(P, m).map(o => [o.y, r1(o.s)]);
+      return {
+        tm:avg(yt.map(p => p[1])), tx:avg(by(T, m).filter(o => o.nx).map(o => o.x / o.nx)),
+        tn:avg(by(T, m).filter(o => o.nt).map(o => o.t / o.nt)), p:avg(yp.map(p => p[1])),
+        nt:yt.length, np:yp.length, yt, yp
+      };
+    });
+  }
+  // minimo e massimo con l'anno (il primo a pari valore); da otto anni mediana e quartili lineari, come numpy
+  function climaSpreadWant(ys){
+    if(!ys.length) return null;
+    const v = ys.map(p => p[1]).sort((a, b) => a - b), n = v.length;
+    const q = f => { const i = (n - 1) * f, k = Math.floor(i); return v[k] + (v[Math.min(k + 1, n - 1)] - v[k]) * (i - k); };
+    const lo = ys.reduce((a, p) => p[1] < a[1] ? p : a), hi = ys.reduce((a, p) => p[1] > a[1] ? p : a);
+    return Object.assign({ lo, hi }, n >= 8 ? { med:q(0.5), q1:q(0.25), q3:q(0.75) } : {});
+  }
+  // righe attese al cursore sotto le medie
+  function climaLinesWant(ys, num, unit){
+    const s = ys.length > 1 ? climaSpreadWant(ys) : null, u = ' ' + unit;
+    if(!s) return [];
+    return (s.med == null ? [] : ['mediana ' + num(s.med) + u, 'metà degli anni ' + num(s.q1) + '–' + num(s.q3) + u])
+      .concat('min ' + num(s.lo[1]) + u + ' (' + s.lo[0] + ')', 'max ' + num(s.hi[1]) + u + ' (' + s.hi[0] + ')');
+  }
+  const climaTopWant = (m, ys) => MESI_BR[m] + (ys.length === 1 ? ' · ' + ys[0][0] : ys.length ? ' · ' + ys.length + ' anni' : '');
+  const climaPlotOf = k => climaPlots.find(u => u.series[1] && u.series[1].scale === (k === 'p' ? 'mm' : 'y'));
+  const climaLabs = u => [...u._labs.querySelectorAll('.cl-v')].map(e => e.textContent.trim());
+  const roundTxt = v => String(Math.round(v));
+  // due grafici della stessa misura: affiancati se #climaview e' largo almeno 900 px, se no uno sotto l'altro
+  function climaPlaced(tag){
+    const R = e => e.getBoundingClientRect(), a = R(climaPlotOf('t').root), b = R(climaPlotOf('p').root);
+    const side = el('climaview').clientWidth >= 900, same = Math.abs(a.width - b.width) < 2 && Math.abs(a.height - b.height) < 2;
+    const ok = side ? Math.abs(a.top - b.top) < 1 && a.right < b.left : a.bottom <= b.top && Math.abs(a.left - b.left) < 1;
+    log(same && ok, tag + ': temperatura e pioggia della stessa misura, ' + (side ? 'affiancate' : 'una sotto l\'altra') + ' a ' + innerWidth + ' px',
+        JSON.stringify([a, b].map(r => [r.left, r.top, r.width, r.height].map(Math.round))));
+    // anche su uno schermo basso (telefono in orizzontale): non schiacciati, il pannello scorre
+    if(!side) log(Math.min(a.height, b.height) >= 219, tag + ': uno sotto l\'altro, ognuno alto almeno 220 px a ' + innerWidth + '×' + innerHeight,
+                  JSON.stringify([a.height, b.height].map(Math.round)));
+  }
+
+  // Climatologia: in "Altro", temperatura e pioggia dai dati dello Storico (campione vero: Valdagno, VEN/79)
   async function suiteClima(){
     const vis = e => !!e && e.getClientRects().length > 0 && e.getBoundingClientRect().width > 0;
     const R = e => e.getBoundingClientRect(), phone = innerWidth <= 720;
@@ -2990,79 +3058,121 @@
       await sleep(300);
     };
     const acts = () => ['refresh', 'expBtn'].filter(id => vis(el(id)));
-    // atteso, calcolato qui dal file: mesi completi (interi e col 90% dei giorni con almeno 20 ore), media fra gli anni
-    const raw = await (await fetch('./_radar_test/_HIST/VEN/79.json')).json();
-    const want = (() => {
-      const d0 = Date.UTC(+raw.d0.slice(0, 4), +raw.d0.slice(4, 6) - 1, +raw.d0.slice(6, 8)), n = raw.p.length;
-      const r1 = v => Math.round(v * 10) / 10, first = a => a.findIndex(v => v != null);
-      const months = (i0, cb) => {
-        const M = {};
-        for(let i = i0; i < n; i++){
-          const d = new Date(d0 + i * 864e5), k = d.getUTCFullYear() + '-' + d.getUTCMonth();
-          const o = M[k] || (M[k] = { m:d.getUTCMonth(), dim:new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate(),
-                                       span:0, have:0, s:0, x:0, nx:0, t:0, nt:0 });
-          o.span++;
-          cb(o, i);
-        }
-        return Object.values(M).filter(o => o.span === o.dim && o.have >= 0.9 * o.dim);
-      };
-      const T = months(first(raw.tm), (o, i) => {
-        if(raw.tm[i] == null || !(raw.ht[i] >= 20)) return;
-        o.have++; o.s += raw.tm[i];
-        if(raw.tx[i] != null){ o.x += raw.tx[i]; o.nx++; }
-        if(raw.tn[i] != null){ o.t += raw.tn[i]; o.nt++; }
-      });
-      const P = months(first(raw.p), (o, i) => {
-        if(raw.p[i] == null) return;
-        o.s += raw.p[i];
-        if(raw.hp[i] >= 20) o.have++;
-      });
-      const avg = a => a.length ? r1(a.reduce((s, v) => s + v, 0) / a.length) : null, by = (A, m) => A.filter(o => o.m === m);
-      return [...Array(12).keys()].map(m => ({
-        tm:avg(by(T, m).map(o => r1(o.s / o.have))), tx:avg(by(T, m).filter(o => o.nx).map(o => o.x / o.nx)),
-        tn:avg(by(T, m).filter(o => o.nt).map(o => o.t / o.nt)), p:avg(by(P, m).map(o => r1(o.s))),
-        nt:by(T, m).length, np:by(P, m).length
-      }));
-    })();
+    const want = climaWant(await (await fetch('./_radar_test/_HIST/VEN/79.json')).json());
     const near = (a, b) => a == null ? b == null : b != null && Math.abs(a - b) < 0.1001;
-    const col = lab => { const i = climaU.series.findIndex(s => s.label === lab); return i > 0 ? climaU.data[i] : null; };
+    const col = lab => {
+      const u = climaPlots.find(p => p.series.some(s => s.label === lab));
+      return u ? u.data[u.series.findIndex(s => s.label === lab)] : null;
+    };
 
     await open(V);
     el('altBtn').click(); await sleep(100);
     const item = el('altMenu').querySelector('[data-var="CLIMATOLOGIA"]');
     eq('Altro: la Climatologia, in fondo', item ? [item.textContent.trim(), item === el('altMenu').lastElementChild] : null, ['Climatologia', true]);
     item.click();
-    await until(() => climaU && document.body.classList.contains('clima-mode'), 10000); await sleep(300);
-    log(!vis(el('chartwrap')) && vis(el('climaview')) && vis(climaU.root), 'Climatologia al posto del grafico', '');
+    await until(() => climaPlots.length === 2 && document.body.classList.contains('clima-mode'), 10000); await sleep(300);
+    log(!vis(el('chartwrap')) && vis(el('climaview')) && climaPlots.length === 2 && climaPlots.every(u => vis(u.root)),
+        'Climatologia al posto del grafico, in due grafici', JSON.stringify(climaPlots.length));
     eq('link della vista', location.hash, '#VEN/79/CLIMATOLOGIA');
+    climaPlaced('Valdagno');
+    eq('prima la temperatura, poi la pioggia', climaPlots.map(u => u.series[1].scale), ['y', 'mm']);
+    if(phone){
+      const hs = climaPlots.map(u => Math.round(R(u.root).height)), want36 = Math.max(220, 0.36 * innerHeight);
+      log(hs.every(hh => Math.abs(hh - want36) < 3), 'telefono: ogni grafico alto 36vh', JSON.stringify([hs, innerHeight]));
+    }
     const bad = [['Pioggia (mm)', 'p'], ['Temperatura massima (°C)', 'tx'], ['Temperatura minima (°C)', 'tn'], ['Temperatura media (°C)', 'tm']]
       .flatMap(([lab, k]) => { const c = col(lab); return want.map((w, m) => !c || !near(c[m], w[k]) ? lab + ' ' + (m + 1) + ': ' + (c && c[m]) + ' atteso ' + w[k] : null); })
       .filter(Boolean);
     eq('medie dei soli mesi completi, uguali a quelle calcolate dal file', bad.slice(0, 6), []);
     log(want.some(w => w.nt >= 2) && want.some(w => w.tm == null || w.nt < 2), 'campione: mesi con più anni e mesi con meno', JSON.stringify(want.map(w => w.nt)));
-    eq('anni per mese (temperatura, pioggia)', climaStats(await histLoad(V)).map(o => [o.nt, o.np]),
-       want.map(w => [w.nt, w.np]));
-    log(climaU._labs && climaU._labs.hidden && !el('climaview').querySelector('.hv-key, .hv-hint'), 'a riposo nessun numero né scritta sul grafico', '');
+    const S = climaStats(await histLoad(V));
+    // un mese oltre i 1000 mm: l'asse della pioggia si allarga e la tacca piu' lunga non esce dal grafico
+    const Sx = S.map(o => Object.assign({}, o, { yp:(o.yp || []).concat(o === S[10] ? [[2014, 1234]] : []) }));
+    const hostX = document.createElement('div');
+    hostX.style.cssText = 'position:fixed;left:0;top:0;width:400px;height:300px';
+    document.body.appendChild(hostX);
+    const ux = new uPlot(climaOpts(Sx, 'p', { w:400, h:300 }), climaSeries(Sx, 'p'), hostX);
+    await sleep(150);                                           // uPlot disegna al giro dopo
+    const ax1 = ux.axes[1], tk = (ax1._values || []).filter(t => t != null && t !== '').map(String);
+    const need = Math.max(0, ...tk.map(t => textW(t, 12))) + ax1.ticks.size + ax1.gap;
+    log(tk.some(t => t.replace(/\D/g, '').length >= 4) && ux.bbox.left * ux.width / ux.ctx.canvas.width >= need,
+        'pioggia oltre i 1000 mm: l\'asse fa posto alla tacca più lunga', JSON.stringify([tk, ux.bbox.left, ux.ctx.canvas.width / ux.width, need]));
+    ux.destroy(); hostX.remove();
+    eq('anni per mese (temperatura, pioggia)', S.map(o => [o.nt, o.np]), want.map(w => [w.nt, w.np]));
+    eq('valori di ogni anno: i mesi completi del file', S.map(o => [o.yt, o.yp]), want.map(w => [w.yt, w.yp]));
+    log(climaPlots.every(u => u._labs && u._labs.hidden) && !el('climaview').querySelector('.hv-key, .hv-hint'), 'a riposo nessun numero né scritta sul grafico', '');
     log(![...document.querySelectorAll('#modes .mode')].some(b => b.classList.contains('active')), 'nessun periodo acceso', '');
     eq('azioni: solo Esporta', acts(), ['expBtn']);
-    {
-      const m = want.findIndex(w => w.tx != null && w.p != null);
-      climaU.setCursor({ left:climaU.valToPos(m, 'x'), top:20 }); await sleep(120);
-      const labs = [...climaU._labs.querySelectorAll('.cl-v')].map(e => e.textContent.trim()).sort();
-      const w = want[m], yrs = [...new Set([w.nt, w.np].filter(Boolean))].sort((a, b) => a - b);
-      eq('al cursore: il mese e quanti anni', climaU._labs.querySelector('.cl-t').textContent,
-         MESI_BR[m] + ' · ' + yrs.join('–') + (Math.max(...yrs) === 1 ? ' anno' : ' anni'));
-      eq('al cursore: massima, media, minima e pioggia', labs,
-         [w.tx, w.tm, w.tn].map(v => v.toFixed(1) + ' °C').concat(Math.round(w.p) + ' mm').sort());
+    {                                                           // un asse per grafico, a sinistra, col colore degli assi
+      const ax = u => { const a = u.axes[1]; return [a.scale, a.side, a.unit, typeof a.stroke === 'function' ? a.stroke(u, 1) : a.stroke]; };
+      eq('assi: °C e mm, ognuno a sinistra del suo grafico, col colore degli assi', climaPlots.map(u => [u.axes.length].concat(ax(u))),
+         [[2, 'y', 3, '°C', AXTX()], [2, 'mm', 3, 'mm', AXTX()]]);
     }
-    {                                                           // alta come il grafico delle misure
-      const hc = R(climaU.root).height;
+    {                                                           // la scala comprende i punti di ogni anno
+      const all = k => want.flatMap(w => w[k].map(p => p[1])), T = climaPlotOf('t').scales.y, P = climaPlotOf('p').scales.mm;
+      log(T.min <= Math.min(...all('yt')) && T.max >= Math.max(...all('yt')) && P.min === 0 && P.max >= Math.max(...all('yp')),
+          'le scale comprendono i punti di ogni anno, la pioggia da 0', JSON.stringify([T.min, T.max, P.min, P.max, Math.max(...all('yp'))]));
+    }
+    {                                                           // un punto per anno, al suo valore
+      const dotAt = (u, d) => {
+        const cw = u.valToPos(1, 'x', true) - u.valToPos(0, 'x', true), j = d.n > 1 ? ((d.y * 7) % 9 - 4) / 4 * cw * 0.17 : 0;
+        const px = u.ctx.getImageData(Math.round(u.valToPos(d.m, 'x', true) + j), Math.round(u.valToPos(d.v, u.series[1].scale, true)), 1, 1).data;
+        return [0, 1, 2].map(i => Math.round(px[i] * px[3] / 255 + 255 * (1 - px[3] / 255)));   // sul fondo bianco
+      };
+      const far = (k, ref) => want.flatMap((w, m) => w[k].map(([y, v]) => ({ m, y, v, n:w[k].length, d:Math.abs(v - w[ref]) })))
+        .sort((a, b) => b.d - a.d)[0];
+      const t = far('yt', 'tm'), p = far('yp', 'p'), ct = dotAt(climaPlotOf('t'), t), cp = dotAt(climaPlotOf('p'), p);
+      log(ct.every(x => x >= 125 && x <= 195) && Math.max(...ct) - Math.min(...ct) < 30, 'temperatura: un punto grigio per anno, al suo valore', JSON.stringify([t, ct]));
+      log(Math.abs(cp[0] - 31) + Math.abs(cp[1] - 111) + Math.abs(cp[2] - 209) < 45, 'pioggia: un punto blu per anno, al suo valore', JSON.stringify([p, cp]));
+    }
+    {                                                           // chiave «un anno» in alto a destra, col colore dei punti
+      const keys = climaPlots.map(u => {
+        const k = u.root.querySelector('.ck'), i = k && k.querySelector('i.dot');
+        if(!i) return null;
+        const c = getComputedStyle(i).backgroundColor.match(/[\d.]+/g).map(Number), o = R(u.over);
+        return [k.textContent.trim(), c.slice(0, 3), Math.round((c[3] == null ? 1 : c[3]) * 100) / 100,
+                R(k).right <= R(u.root).right + 1 && R(k).right >= o.right - 3 && R(k).bottom <= o.top + 2];
+      });
+      eq('chiave: «un anno» in alto a destra, col colore dei punti', keys,
+         [['un anno', [28, 39, 51], 0.42, true], ['un anno', [31, 111, 209], 1, true]]);
+    }
+    {                                                           // al cursore, su tutti e due i grafici
+      const T = climaPlotOf('t'), P = climaPlotOf('p'), m = want.findIndex(w => w.tx != null && w.p != null && w.yt.length > 1 && w.yp.length > 1);
+      log(m >= 0, 'campione: un mese con due anni di temperatura e pioggia', '');
+      const w = want[m];
+      T.setCursor({ left:T.valToPos(m, 'x'), top:20 }, true, true); await sleep(150);
+      eq('al cursore, temperatura: il mese e quanti anni', T._labs.querySelector('.cl-t').textContent, climaTopWant(m, w.yt));
+      eq('al cursore, temperatura: massima, minima, media, poi minimo e massimo con l\'anno', climaLabs(T),
+         [w.tx, w.tn, w.tm].map(v => fmt1(v) + ' °C').concat(climaLinesWant(w.yt, fmt1, '°C')));
+      log(!P._labs.hidden, 'il cursore passa anche sulla pioggia', '');
+      eq('al cursore, pioggia: il mese e quanti anni', P._labs.querySelector('.cl-t') && P._labs.querySelector('.cl-t').textContent, climaTopWant(m, w.yp));
+      eq('al cursore, pioggia: la media, poi minimo e massimo con l\'anno', climaLabs(P),
+         [roundTxt(w.p) + ' mm'].concat(climaLinesWant(w.yp, roundTxt, 'mm')));
+      const m1 = want.findIndex(x => x.yt.length === 1);
+      if(m1 >= 0){
+        T.setCursor({ left:T.valToPos(m1, 'x'), top:20 }, true, true); await sleep(150);
+        eq('con un anno solo: l\'anno al posto del numero di anni', [T._labs.querySelector('.cl-t').textContent, climaLabs(T).length],
+           [MESI_BR[m1] + ' · ' + want[m1].yt[0][0], [want[m1].tx, want[m1].tn, want[m1].tm].filter(v => v != null).length]);
+      }
+      T.setCursor({ left:-10, top:-10 }, true, true); await sleep(100);
+      log(climaPlots.every(u => u._labs.hidden), 'fuori dal grafico: niente numeri', '');
+    }
+    {                                                           // mediana, quartili, minimo e massimo
+      const ys = [[2010, 4], [2011, 1], [2012, 9], [2013, 2], [2014, 8], [2015, 3], [2016, 7], [2017, 5]];
+      eq('otto anni: mediana, quartili, minimo e massimo con l\'anno', climaSpread(ys), { lo:[2011, 1], hi:[2012, 9], med:4.5, q1:2.75, q3:7.25 });
+      eq('sette anni: solo minimo e massimo', climaSpread(ys.slice(0, 7)), { lo:[2011, 1], hi:[2012, 9] });
+      eq('cursore, otto anni', climaLines(ys, fmt1, '°C'), ['mediana 4.5 °C', 'metà degli anni 2.8–7.3 °C', 'min 1.0 °C (2011)', 'max 9.0 °C (2012)']);
+      eq('cursore, pioggia di due anni', climaLines([[2012, 4.2], [2014, 207.9]], roundTxt, 'mm'), ['min 4 mm (2012)', 'max 208 mm (2014)']);
+      eq('cursore, un anno: nessuna riga in più', climaLines([[2026, 14.2]], fmt1, '°C'), []);
+    }
+    if(!phone){                                                 // alti come il grafico delle misure
+      const hc = R(climaPlotOf('t').root).height;
       drawVar('TEMP'); await sleep(300);
       const hm = R(el('chart')).height;
-      drawVar('CLIMATOLOGIA'); await until(() => climaU, 8000); await sleep(300);
-      log(Math.abs(hc - hm) < 40 && Math.abs(R(climaU.root).height - hc) < 2, 'grande come il grafico delle misure', JSON.stringify([hc, hm]));
+      drawVar('CLIMATOLOGIA'); await until(() => climaPlots.length === 2, 8000); await sleep(300);
+      log(Math.abs(hc - hm) < 40 && climaPlots.every(u => Math.abs(R(u.root).height - hc) < 2), 'alti come il grafico delle misure', JSON.stringify([hc, hm]));
     }
-    {                                                           // CSV: una riga per mese
+    {                                                           // CSV: una riga per mese, con i valori degli anni
       let csvText = null; const OB = window.Blob, oclick = HTMLAnchorElement.prototype.click, oc = URL.createObjectURL;
       window.Blob = function(parts, o){ csvText = (parts || []).join(''); return new OB(parts, o); };
       URL.createObjectURL = () => 'blob:test';
@@ -3070,21 +3180,33 @@
       await exportCsv();
       window.Blob = OB; HTMLAnchorElement.prototype.click = oclick; URL.createObjectURL = oc;
       const lines = csvText ? csvText.trim().split('\n') : [];
-      eq('CSV: intestazione e dodici mesi', [lines[0], lines.length], ['mese;anni_temperatura;tmin;tmedia;tmax;anni_pioggia;pioggia_mm', 13]);
-      const w = want[7], c = v => v == null ? '' : String(v);
+      const more = k => ['mediana', 'p25', 'p75', 'min', 'min_anno', 'max', 'max_anno'].map(n => k + '_' + n);
+      eq('CSV: intestazione e dodici mesi', [lines[0], lines.length],
+         [['mese', 'anni_temperatura', 'tmin', 'tmedia', 'tmax', 'anni_pioggia', 'pioggia_mm'].concat(more('tmedia'), more('pioggia')).join(';'), 13]);
+      const w = want[7], c = v => v == null ? '' : String(v), r1 = v => v == null ? '' : String(Math.round(v * 10) / 10);
+      const ex = ys => { const s = climaSpreadWant(ys) || {}, lo = s.lo || [], hi = s.hi || [];
+                         return [r1(s.med), r1(s.q1), r1(s.q3), r1(lo[1]), c(lo[0]), r1(hi[1]), c(hi[0])]; };
       eq('CSV: agosto', (lines[8] || '').split(';').map((s, k) => k === 0 ? s : s === '' ? '' : String(+s)),
-         ['ago', String(w.nt), c(w.tn), c(w.tm), c(w.tx), String(w.np), c(w.p)]);
+         ['ago', String(w.nt), c(w.tn), c(w.tm), c(w.tx), String(w.np), c(w.p)].concat(ex(w.yt), ex(w.yp)));
     }
-    {                                                           // PNG
-      const pngs = [], real = window.deliverPNG;
-      window.deliverPNG = async (b, f) => { pngs.push({ f, kb:Math.round(b.size / 1024), type:b.type }); };
+    {                                                           // PNG: i due grafici, nella legenda anche i punti
+      const pngs = [], real = window.deliverPNG, row = window.pngLegendRow;
+      let legend = null;
+      window.pngLegendRow = function(ctx, series, x, y, draw){
+        if(draw) legend = series.slice(1).map(s => [s.label, s.kind]);
+        return row.apply(this, arguments);
+      };
+      window.deliverPNG = async (b, f) => { pngs.push({ f, kb:Math.round(b.size / 1024), type:b.type, b }); };
       await exportPNG(); await until(() => pngs.length, 8000);
-      window.deliverPNG = real;
-      const p = pngs[0];
-      log(!!p && p.kb > 30 && p.type === 'image/png' && /_climatologia\.png$/.test(p.f), 'PNG della climatologia', JSON.stringify(p || null));
+      window.deliverPNG = real; window.pngLegendRow = row;
+      const p = pngs[0], img = p && await createImageBitmap(p.b);
+      log(!!p && p.kb > 30 && p.type === 'image/png' && /_climatologia\.png$/.test(p.f) && img.width === 1524 * PNG_R,
+          'PNG della climatologia', JSON.stringify(p ? [p.f, p.kb, img.width, img.height] : null));
+      eq('PNG: legenda con un anno per grafico', legend, [['Temperatura massima (°C)', 'line'], ['Temperatura minima (°C)', 'line'],
+         ['Temperatura media (°C)', 'line'], ['Un anno (°C)', 'dots'], ['Pioggia (mm)', 'bars'], ['Un anno (mm)', 'dots']]);
     }
     el('themeBtn').click(); await sleep(300);
-    log(!!climaU && document.body.classList.contains('dark'), 'tema scuro: si ridisegna', '');
+    log(climaPlots.length === 2 && document.body.classList.contains('dark'), 'tema scuro: si ridisegna', '');
     el('themeBtn').click(); await sleep(300);
     if(phone) noOverflow('telefono, Climatologia');
     document.querySelector('#modes [data-mode="day3"]').click(); await sleep(400);
@@ -3092,18 +3214,60 @@
         'un periodo torna al grafico', JSON.stringify([currentVar, chartMode]));
     document.querySelector('#modes [data-mode="week"]').click(); await sleep(200);
     history.replaceState(null, '', '#VEN/79/CLIMATOLOGIA'); await applyHash();
-    await until(() => climaU && document.body.classList.contains('clima-mode'), 8000);
+    await until(() => climaPlots.length === 2 && document.body.classList.contains('clima-mode'), 8000);
     log(document.body.classList.contains('clima-mode') && currentVar === 'CLIMATOLOGIA', 'il link apre la Climatologia', location.hash);
-    // solo pioggia o solo temperatura: un asse solo, a sinistra
+    // solo pioggia o solo temperatura: un grafico, il suo asse a sinistra
     {
-      const s = want.map(w => Object.assign({}, w, { tm:null, tx:null, tn:null, nt:0 }));
-      const o = climaOpts(s, { w:600, h:300 }), ys = o.axes.slice(1);
-      eq('solo pioggia: le barre sull\'asse di sinistra', [o.series.length, ys.map(a => [a.scale, a.side || 3])], [2, [['mm', 3]]]);
-      const t = want.map(w => Object.assign({}, w, { p:null, np:0 })), ot = climaOpts(t, { w:600, h:300 });
-      eq('solo temperatura: niente barre né asse dei mm', [ot.series.length, ot.axes.slice(1).map(a => a.scale)], [4, ['y']]);
+      const s = want.map(w => Object.assign({}, w, { tm:null, tx:null, tn:null, nt:0, yt:[] }));
+      const o = climaOpts(s, 'p', { w:600, h:300 });
+      eq('solo pioggia: un grafico, le barre sull\'asse di sinistra', [climaKinds(s), o.series.length, o.axes.slice(1).map(a => [a.scale, a.side])],
+         [['p'], 2, [['mm', 3]]]);
+      const t = want.map(w => Object.assign({}, w, { p:null, np:0, yp:[] })), ot = climaOpts(t, 't', { w:600, h:300 });
+      eq('solo temperatura: un grafico, niente barre', [climaKinds(t), ot.series.length, ot.axes.slice(1).map(a => [a.scale, a.side])],
+         [['t'], 4, [['y', 3]]]);
     }
     await open(N);
     log(!stationVars.includes('CLIMATOLOGIA') && !document.body.classList.contains('clima-mode'), 'senza pioggia né temperatura: niente Climatologia', '');
+    showMapView();
+    eq('errori JS', window.__errs, []);
+    finish();
+  }
+
+  // Climatologia con tanti anni (Padova, VEN/234, dati veri dal 2010): mediana e meta' degli anni al cursore
+  async function suiteClimaLive(){
+    const R = e => e.getBoundingClientRect();
+    const P = (allFeatures.find(f => f.properties._region === 'VEN' && f.properties.scode === '234') || {}).properties;
+    log(!!P, 'Padova trovata', '');
+    if(!P) return finish();
+    await selectStation(P);
+    await until(() => currentStation === P && !!el('chart').querySelector('canvas'), 15000);
+    drawVar('CLIMATOLOGIA');
+    await until(() => climaPlots.length === 2, 20000); await sleep(300);
+    climaPlaced('Padova');
+    const want = climaWant(await (await fhist('VEN/234.json')).json()), w = want[6], T = climaPlotOf('t'), Pp = climaPlotOf('p');
+    log(w.yt.length >= 8 && w.yp.length >= 8, 'luglio: almeno otto anni', JSON.stringify([w.yt.length, w.yp.length]));
+    eq('valori di ogni anno: i mesi completi del file', climaStats(climaData.h).map(o => [o.yt, o.yp]), want.map(x => [x.yt, x.yp]));
+    T.setCursor({ left:T.valToPos(6, 'x'), top:20 }, true, true); await sleep(150);
+    eq('al cursore, luglio: temperatura con mediana e metà degli anni', climaLabs(T),
+       [w.tx, w.tn, w.tm].map(v => fmt1(v) + ' °C').concat(climaLinesWant(w.yt, fmt1, '°C')));
+    eq('al cursore, luglio: pioggia con mediana e metà degli anni', climaLabs(Pp),
+       [roundTxt(w.p) + ' mm'].concat(climaLinesWant(w.yp, roundTxt, 'mm')));
+    const inside = u => {
+      const o = R(u.over);
+      return [...u._labs.querySelectorAll('.cl-v, .cl-t')].filter(e => R(e).left < o.left - 1 || R(e).right > o.right + 1).length;
+    };
+    // le righe in colonna, coi segni allineati, a destra o a sinistra della linea (se non ci stanno, sopra)
+    const ragged = u => new Set([...u._labs.querySelectorAll('.cl-v')].map(e => Math.round(R(e).left))).size > 1;
+    const out = [], rag = [];
+    for(let m = 0; m < 12; m++){
+      T.setCursor({ left:T.valToPos(m, 'x'), top:20 }, true, true); await sleep(60);
+      if(inside(T) || inside(Pp)) out.push(MESI_BR[m]);
+      if(ragged(T) || ragged(Pp)) rag.push(MESI_BR[m]);
+    }
+    eq('i numeri del cursore restano dentro il grafico, in ogni mese', out, []);
+    eq('i numeri del cursore in colonna, coi segni allineati, in ogni mese', rag, []);
+    T.setCursor({ left:-10, top:-10 }, true, true); await sleep(80);
+    if(innerWidth <= 720) noOverflow('telefono, Climatologia di Padova');
     showMapView();
     eq('errori JS', window.__errs, []);
     finish();
@@ -5169,7 +5333,7 @@
   ready().then(() => ({ cursor:suiteCursor, radar:suiteRadar, hash:suiteHash, layout:suiteLayout, resilience:suiteResilience, prodotti:suiteProdotti,
             dock:suiteDock, buffer:suiteBuffer, oralegale:suiteOraLegale, search:suiteSearch, hover:suiteHover,
             hoverradar:suiteHoverRadar, stazione:suiteStazione, storico:suiteStorico, schede:suiteSchede,
-            pulizia:suitePulizia, clima:suiteClima, rifinitura:suiteRifinitura, nuove:suiteNuove,
+            pulizia:suitePulizia, clima:suiteClima, climalive:suiteClimaLive, rifinitura:suiteRifinitura, nuove:suiteNuove,
             valori:suiteValori, aggiorna:suiteAggiorna, amatoriali:suiteAmatoriali, aria:suiteAria,
             revisione:suiteRevisione, revisioneradar:suiteRevisioneRadar, variabili:suiteVariabili })[suite]())
          .catch(e => { log(false, 'eccezione', e && e.stack || e); finish(); });
