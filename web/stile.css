@@ -235,7 +235,20 @@ body.dark #windrose .wr-p { stroke:var(--bg); }
 #climaview { display:none; }
 body.clima-mode #climaview { display:flex; flex-direction:column; gap:12px; flex:1 1 auto; min-height:200px; }
 body.clima-mode #climaview.side { flex-direction:row; gap:28px; }
+.clima-col { flex:1 1 0; min-width:0; display:flex; flex-direction:column; gap:6px; }
 .clima-plot { flex:1 1 0; min-width:0; min-height:0; }
+/* sotto ogni grafico la tabellina del mese al cursore */
+.clima-below { flex:0 0 auto; margin-left:var(--clima-left, 0); }
+.clima-tab { border-collapse:collapse; font-size:12px; line-height:17px; color:var(--fg);
+             font-variant-numeric:tabular-nums; }
+.clima-tab th { padding:0 14px 1px 0; font-weight:400; color:var(--muted); text-align:left;
+                vertical-align:bottom; }
+.clima-tab td { padding:0 14px 0 0; vertical-align:top; }
+.clima-tab th:last-child, .clima-tab td:last-child { padding-right:0; }
+.clima-tab .n { text-align:right; }
+.clima-tab .nw, .clima-tab td:first-child { white-space:nowrap; }
+.clima-tab i { display:inline-block; width:10px; height:10px; margin-right:5px; border-radius:2px;
+               vertical-align:-1px; }
 /* uno sotto l'altro anche su uno schermo basso: non sotto i 220 px l'uno, il pannello scorre */
 body.clima-mode #climaview.two:not(.side) { flex-shrink:0; }
 #climaview.two:not(.side) .clima-plot { min-height:220px; }
@@ -778,6 +791,13 @@ body.sheet-open #dock, body.sheet-open #prodMenu { display:none; }
   body.clima-mode #climaview { flex:0 0 auto; height:46vh; min-height:220px; }
   body.clima-mode #climaview.two { height:auto; }
   #climaview.two .clima-plot { flex:0 0 auto; height:36vh; min-height:220px; }
+  #climaview.two .clima-col { flex:0 0 auto; }
+  /* sul telefono la tabellina prende tutta la larghezza, non solo quella del grafico */
+  .clima-below { margin-left:0; }
+  /* la chiave della temperatura (tre scatole e un anno) in una riga anche a 320 px */
+  #climaview .ck { left:20px; gap:2px 7px; }
+  .clima-tab { font-size:11px; line-height:15px; }
+  .clima-tab th, .clima-tab td { padding-right:6px; }
   #windrose .wr-plot { flex:0 0 auto; height:46vh; min-height:220px; }
   #chartlegend { width:100%; flex:0 0 auto; font-size:12px; padding-top:8px; overflow-y:visible;
                  display:flex; flex-wrap:wrap; gap:4px 16px; }
