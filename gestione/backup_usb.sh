@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # backup_usb.sh - backup notturno dell'archivio sulla chiavetta USB (/mnt/usb, ext4).
 #   - ogni notte una versione completa in /mnt/usb/backup/AAAA-MM-GG/:
-#       METEO/       il codice, senza .git
-#       METEO-dati/  i dati, senza cio' che si rigenera o sta altrove (site/, radar_out/, history_out/,
-#                    history_cache/, log, grezzi)
+#       METEO/       la cartella METEO del Pi senza DATI: il codice (SRC/, senza .git) e OLD/
+#       METEO-dati/  i dati (sul Pi METEO/DATI), senza cio' che si rigenera o sta altrove (site/, radar_out/,
+#                    history_out/, history_cache/, log, grezzi). Il nome resta quello di prima: cosi' ogni
+#                    versione si collega alla precedente
 #       crontab.txt  il blocco METEO del crontab
 #   - i file uguali alla versione precedente sono hard link: occupano spazio una volta sola
 #   - tiene le ultime KEEP versioni (30); ognuna contiene l'archivio intero, togliere la piu'
@@ -20,7 +21,7 @@
 # Righe d'avviso nel log: 'ERRORE|ATTENZIONE: <etichetta> -- <dettagli>'. publish.sh porta solo
 # l'etichetta nell'avviso GitHub 'Warning - backup off'.
 #
-# Uso:        ~/METEO/gestione/backup_usb.sh   (cron 04:40, vedi crontab_regioni.txt)
+# Uso:        ~/METEO/SRC/gestione/backup_usb.sh   (cron 04:40, vedi crontab_regioni.txt)
 # Test:       BACKUP_MNT, BACKUP_DEST, BACKUP_METEO, BACKUP_DATI, BACKUP_KEEP, BACKUP_DAY
 #             sostituiscono i valori qui sotto.
 # Ripristino: cp -a / rsync -a da /mnt/usb/backup/<giorno>/
@@ -29,8 +30,8 @@ set -uo pipefail
 CODE="$(cd "$(dirname "$0")/.." && pwd)"
 MNT="${BACKUP_MNT:-/mnt/usb}"
 DEST="${BACKUP_DEST:-$MNT/backup}"
-SRC_CODE="${BACKUP_METEO:-$CODE}"
-SRC_DATA="${BACKUP_DATI:-${METEO_DATI:-$(dirname "$CODE")/METEO-dati}}"
+SRC_CODE="${BACKUP_METEO:-$(dirname "$CODE")}"
+SRC_DATA="${BACKUP_DATI:-${METEO_DATI:-$(dirname "$CODE")/DATI}}"
 KEEP="${BACKUP_KEEP:-30}"
 DAY="${BACKUP_DAY:-$(date +%F)}"
 STOP="$DEST/.rotazione-ferma"
@@ -99,7 +100,7 @@ copy() {
     NEWB=$((NEWB + ${b:-0}))
 }
 
-copy METEO "$SRC_CODE" --exclude='/.git/' --exclude='__pycache__/'
+copy METEO "$SRC_CODE" --exclude='/DATI/' --exclude='.git/' --exclude='__pycache__/'
 copy METEO-dati "$SRC_DATA" \
     --exclude='/site/' --exclude='/logs/' --exclude='/*/logs/' --exclude='/*/data-downloaded/' \
     --exclude='/radar_out/' --exclude='/history_out/' --exclude='/history_cache/' \

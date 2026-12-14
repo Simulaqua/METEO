@@ -5,7 +5,7 @@
 # Si puo' lanciare ogni 10 minuti: salta i push se nulla e' cambiato.
 set -euo pipefail
 CODE="$(cd "$(dirname "$0")/.." && pwd)"
-DATA="${METEO_DATI:-$(dirname "$CODE")/METEO-dati}"
+DATA="${METEO_DATI:-$(dirname "$CODE")/DATI}"
 WEB="$CODE/web"
 export PYTHONPATH="$CODE${PYTHONPATH:+:$PYTHONPATH}"
 cd "$DATA"

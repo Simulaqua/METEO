@@ -11,9 +11,10 @@ import zlib
 
 import requests
 
-# Codice e dati in due cartelle sorelle: un'installazione sostituisce il codice senza toccare i dati
+# Codice e dati in due cartelle sorelle (sul Pi METEO/SRC e METEO/DATI): un'installazione sostituisce il
+# codice senza toccare i dati
 CODE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA = os.environ.get('METEO_DATI') or os.path.join(os.path.dirname(CODE), 'METEO-dati')
+DATA = os.environ.get('METEO_DATI') or os.path.join(os.path.dirname(CODE), 'DATI')
 USER_AGENT = 'Mozilla/5.0 (compatible; meteo.simulaqua.it)'
 
 

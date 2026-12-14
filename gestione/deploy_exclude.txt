@@ -1,7 +1,7 @@
 # Cosa deploy.sh NON copia sul Pi (rsync --exclude-from). Una riga per modello.
-# Per il codice vince sempre il Mac (niente --update). I dati stanno in un'altra cartella (METEO-dati).
+# Per il codice vince sempre il Mac (niente --update). I dati stanno accanto, in METEO/DATI.
 
-# Il sistema ARPAV (sul Pi ~/METEO/old) non si tocca mai
+# Il vecchio sistema ARPAV (old/ sul Mac, ~/METEO/OLD sul Pi) non si copia e non si tocca mai
 /old/
 
 # Cartelle che il Pi non usa (tests/ ha le registrazioni delle prove; docs/ e' documentazione)

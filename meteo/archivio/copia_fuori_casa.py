@@ -12,7 +12,8 @@
 # Se l'archivio (i file di data-parsed) scende sotto il 90% dell'ultima volta, i pacchi non si toccano.
 #
 # Uso:        python3 -m meteo.archivio.copia_fuori_casa prepara|scarica
-# Ripristino: in una cartella vuota, tar -xzf di ogni pacco: insieme ricompongono METEO-dati/.
+# Ripristino: in una cartella vuota, tar -xzf di ogni pacco: insieme ricompongono METEO-dati/ (sul Pi
+# METEO/DATI).
 
 import glob
 import hashlib
@@ -30,7 +31,7 @@ USB = '/mnt/usb'
 BACKUP_ROOT = os.path.join(USB, 'backup')
 PACKS = os.path.join(USB, 'archivio')
 PI = 'pitail'
-STAMP_ON_PI = 'METEO-dati/.tracking/copia_fuori_casa'
+STAMP_ON_PI = 'METEO/DATI/.tracking/copia_fuori_casa'
 WORK = os.path.expanduser('~/Library/Application Support/meteo-archivio')
 DEST = os.path.expanduser('~/Library/Mobile Documents/com~apple~CloudDocs/METEO-archivio')
 SSH = ['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=20', '-o', 'LogLevel=ERROR']

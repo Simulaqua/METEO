@@ -101,11 +101,11 @@ class TestPiccoli(unittest.TestCase):
         self.assertEqual(comune.aux_path('VEN', 'zero_idrometrici.json', data), written)
 
     def test_dati_accanto_al_codice(self):
-        # senza METEO_DATI i dati stanno nella cartella sorella METEO-dati
+        # senza METEO_DATI i dati stanno nella cartella sorella DATI
         code = 'from meteo import comune; print(comune.CODE); print(comune.DATA)'
         env = {k: v for k, v in os.environ.items() if k != 'METEO_DATI'}
         out = subprocess.run([sys.executable, '-c', code], cwd=RADICE, env=env, capture_output=True, text=True)
-        self.assertEqual(out.stdout.split(), [RADICE, os.path.join(os.path.dirname(RADICE), 'METEO-dati')])
+        self.assertEqual(out.stdout.split(), [RADICE, os.path.join(os.path.dirname(RADICE), 'DATI')])
 
 
 class TestJson(unittest.TestCase):

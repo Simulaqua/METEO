@@ -9,9 +9,9 @@
 #   Bolzano ogni 10 min (fonte a snapshot), Trentino ogni 15, Veneto ogni 30 (+ run 'ieri'
 #   giornaliero), Friuli ogni 60.
 
-CODE=/home/manuel/METEO
-DATA=/home/manuel/METEO-dati
-PYTHONPATH=/home/manuel/METEO
+CODE=/home/manuel/METEO/SRC
+DATA=/home/manuel/METEO/DATI
+PYTHONPATH=/home/manuel/METEO/SRC
 PYTHON=/usr/bin/python3
 
 # --- ALTO ADIGE / BOLZANO: ogni 10 minuti, 24h

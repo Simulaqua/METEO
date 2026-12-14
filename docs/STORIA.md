@@ -42,7 +42,7 @@ Il codice e' il pacchetto Python `meteo/`; ogni programma si lancia con `python3
   spazio) che leggono `status.json`; `gestione/watchdog_mac.sh` fa lo stesso dal Mac con una notifica, lanciato
   da launchd.
 
-I dati non stanno nel progetto ma nella cartella accanto, `METEO-dati/` (o quella indicata da `METEO_DATI`):
+I dati non stanno nel progetto ma nella cartella accanto, `DATI/` (o quella indicata da `METEO_DATI`):
 archivio delle regioni, esportazioni del sito, Storico, radar, log e stato.
 
 ## Come passano i dati
@@ -53,7 +53,7 @@ archivio delle regioni, esportazioni del sito, Storico, radar, log e stato.
 2. `publish.sh` lancia `export_web.py` e `status.py`, poi pubblica sul repository `Simulaqua/METEO` (via SSH, con
    una deploy key che non scade) quattro rami:
    - `data`: i dati del sito, letti dalla pagina via raw.githubusercontent.com. Il push e' incrementale: un
-     repository locale persistente in `METEO-dati/site/.git` manda solo i file cambiati (poche centinaia di KB a
+     repository locale persistente in `DATI/site/.git` manda solo i file cambiati (poche centinaia di KB a
      giro).
    - `gh-pages`: la pagina e gli avvisi, solo quando cambiano.
    - `history`: lo Storico, ricreato ogni giorno.
@@ -65,7 +65,7 @@ Esiste anche un ramo `sources` con una copia del codice, aggiornata a mano.
 
 ## Regole del Raspberry
 
-- Il codice sta in `/home/manuel/METEO`, i dati in `/home/manuel/METEO-dati`; si raggiunge con `ssh pitail`
+- Tutto sta in `/home/manuel/METEO`: il codice in `SRC/`, i dati in `DATI/`; si raggiunge con `ssh pitail`
   (Tailscale, funziona anche fuori casa). Python 3.7, niente `zoneinfo` (l'ora legale si calcola a mano), OpenSSH
   7.9, git 2.20.
 - Il codice si installa solo con `gestione/deploy.sh`, in un minuto in cui il cron non parte (i minuti liberi si
@@ -74,10 +74,10 @@ Esiste anche un ramo `sources` con una copia del codice, aggiornata a mano.
   dal Pi.
 - Il crontab si cambia solo fra i marcatori `# >>> METEO` e `# <<< METEO`: `deploy.sh` sostituisce quel blocco e
   lascia tutte le altre righe. Mai `crontab <file>`: cancellerebbe le righe che non sono nostre.
-- Mai toccare `old/` (sul Pi `~/METEO/old`) ne' il vecchio sistema ARPAV (`/home/manuel/dati/arpav`, i suoi dati,
+- Mai toccare `old/` (sul Pi `~/METEO/OLD`) ne' il vecchio sistema ARPAV (`/home/manuel/dati/arpav`, i suoi dati,
   le sue righe di cron fuori dal blocco): e' un progetto personale a parte, resta com'e'. Nessun programma di
   METEO lo legge, nemmeno lo Storico o il backup: le sue misure del Veneto dal 6 maggio 2022 al 4 luglio 2026 sono
-  state copiate una volta, il 1 dicembre 2026, in `METEO-dati/VEN/data-parsed/`.
+  state copiate una volta, il 1 dicembre 2026, in `DATI/VEN/data-parsed/`.
 - Non riscrivere in loco uno script che il cron sta eseguendo (bash lo legge mentre gira): usare un file
   temporaneo e `mv`, o intervenire a minuti liberi.
 

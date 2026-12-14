@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # check_size.sh - spazio occupato dal progetto sul Pi.
-# Uso:  ~/METEO/gestione/check_size.sh
+# Uso:  ~/METEO/SRC/gestione/check_size.sh
 # Mostra le voci che devono restare piccole (data-downloaded, logs) e quelle che crescono piano
 # (data-parsed, l'archivio).
 CODE="$(cd "$(dirname "$0")/.." && pwd)"
-cd "${METEO_DATI:-$(dirname "$CODE")/METEO-dati}"
+cd "${METEO_DATI:-$(dirname "$CODE")/DATI}"
 
 echo "== TOTALE dati e codice =="
 du -sh . "$CODE" 2>/dev/null

@@ -45,7 +45,7 @@ tests/               solo Mac: giri registrati delle fonti (~45 MB) e prove di o
 docs/                documentazione, solo Mac: STORIA.md (come funziona e perche'), legenda_variabili.txt,
                      Zero_idrometri_ARPAV_2011-2025.pdf (fonte degli zeri idrometrici)
 ```
-I dati non stanno nel progetto ma nella cartella accanto, `METEO-dati/` (o in quella di `METEO_DATI`): le cartelle
+I dati non stanno nel progetto ma nella cartella accanto, `DATI/` (o in quella di `METEO_DATI`): le cartelle
 delle regioni (`VEN/`, `FVG/`, `PC_PO/`, ...) con `data-parsed/` e `data-downloaded/`, `site/` (l'export),
 `history_out/` e `history_cache/` (Storico), `radar_out/`, `logs/` e `.tracking/`. I `logs/` sono nella cartella
 della regione solo per sei downloader (VEN, FVG, TN, BZ, LOM, ER); gli altri scrivono in `logs/` della cartella
@@ -64,7 +64,7 @@ dei dati.
 ## Pubblicazione (branch del repository Simulaqua/METEO)
 `gestione/publish.sh` gira dal cron ogni 10 minuti sul Pi e separa i dati dalla pagina:
 - `data`: i dati del sito (e lo stato), letti dalla pagina via raw.githubusercontent.com. Il push e' incrementale
-  (repository locale persistente in `METEO-dati/site/.git`, solo i file cambiati), cosi' pesa poche centinaia di KB
+  (repository locale persistente in `DATI/site/.git`, solo i file cambiati), cosi' pesa poche centinaia di KB
   a giro.
 - `gh-pages`: la pagina (GitHub Pages: `index.html`, `stile.css` e i `.js` di `web/`) e gli avvisi, pushata solo
   quando cambia. L'`index.html` pubblicato differisce da quello del repo solo per `DATA_BASE` (l'indirizzo raw del
@@ -76,20 +76,20 @@ Il Pi pubblica via SSH con una deploy key (`~/.ssh/meteo_github`, non scade); l'
 in `publish.sh`.
 
 ## Requisiti ed esecuzione manuale
-Dalla cartella del progetto; i dati vanno in `../METEO-dati/`.
+Dalla cartella del progetto; i dati vanno in `../DATI/`.
 ```
 python3 -m pip install -r requirements.txt                 # requests
 python3 -m meteo.fonti.veneto                              # scarica + parsa una regione
-python3 -m meteo.sito.export_web -r all --site-dir ../METEO-dati/site
+python3 -m meteo.sito.export_web -r all --site-dir ../DATI/site
 python3 tests/web/anteprima.py 8770                        # apri http://localhost:8770
 ```
 
 ## Sul Raspberry
-`gestione/deploy.sh [host]` (di solito `pitail`) copia il codice in `/home/manuel/METEO` e sostituisce solo il blocco
-fra `# >>> METEO` e `# <<< METEO` del crontab: le altre righe del crontab restano come sono. I dati stanno in
-`/home/manuel/METEO-dati` e non si toccano. Le raccolte e le pubblicazioni partono dal cron
+`gestione/deploy.sh [host]` (di solito `pitail`) copia il codice in `/home/manuel/METEO/SRC` e sostituisce solo il
+blocco fra `# >>> METEO` e `# <<< METEO` del crontab: le altre righe del crontab restano come sono. I dati stanno
+accanto, in `/home/manuel/METEO/DATI`, e non si toccano. Le raccolte e le pubblicazioni partono dal cron
 (`gestione/crontab_regioni.txt`: `CODE` e `DATA` sono le due cartelle). Controllo veloce dello spazio:
-`~/METEO/gestione/check_size.sh`.
+`~/METEO/SRC/gestione/check_size.sh`.
 
 ## Prove (solo Mac)
 ```

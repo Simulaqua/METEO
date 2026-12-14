@@ -9,7 +9,7 @@
 # da site/: publish.sh non le vede.
 set -euo pipefail
 CODE="$(cd "$(dirname "$0")/.." && pwd)"
-DATA="${METEO_DATI:-$(dirname "$CODE")/METEO-dati}"
+DATA="${METEO_DATI:-$(dirname "$CODE")/DATI}"
 export PYTHONPATH="$CODE${PYTHONPATH:+:$PYTHONPATH}"
 cd "$DATA"
 

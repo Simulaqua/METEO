@@ -3,7 +3,7 @@
 # stanno in tests/fixtures/rete/impronte.txt e tests/test_rete.py le confronta.
 # Il campione sono gli attesi delle prove di scarico, un giro per fonte, più cinque file costruiti: tre .json.gz, uno
 # vuoto, uno rotto.
-# Ogni prova ha il suo progetto in una cartella temporanea, come sul Pi: i programmi in METEO/, i dati in METEO-dati/.
+# Ogni prova ha il suo progetto in una cartella temporanea, come METEO sul Pi: i programmi in SRC/, i dati in DATI/.
 # I bash (publish.sh, publish_history.sh, backup_usb.sh) girano lì: GitHub è un repository nudo
 # locale, gli strumenti del Pi che il Mac non ha sono i sostituti di tests/shims/ (dove curl rifiuta di partire: niente
 # rete); i loro effetti stanno in tests/fixtures/rete/bash.json, con i file che deploy.sh copierebbe da un albero di
@@ -32,7 +32,7 @@ GZIPPED = ['PC_PO/data-parsed/LIVIDRO/LIVIDRO-20261030.json', 'LIG/data-parsed/T
 BROKEN = {'LAGHI/data-parsed/LIVLAGO/LIVLAGO-20261101.json': b'',
           'INV_ER/data-parsed/LIVLAGO/LIVLAGO-20261102.json': b'{rotto'}
 PROGRAMS = ['meteo/*.py', 'meteo/*/*.py', 'config/*/*', 'gestione/*', 'gestione/avvisi/*', 'web/*']
-CODE, DATA = 'METEO', 'METEO-dati'                         # le due cartelle di un progetto di prova
+CODE, DATA = 'SRC', 'DATI'                                 # le due cartelle di un progetto di prova
 PAGES = ['index.html', 'radar.js', 'stile.css', 'comune.js']
 OUTPUTS = ['site', 'history_out', 'history_cache']
 EXPORT = ['-m', 'meteo.sito.export_web', '-r', 'all', '--site-dir', 'site']
@@ -91,7 +91,7 @@ def build_archive(dest, regions=None):
 
 
 def make_project(root, commit=None):
-    """Un progetto di prova in root, come sul Pi: i programmi in METEO/ e accanto METEO-dati/, vuota, che i
+    """Un progetto di prova in root, come METEO sul Pi: i programmi in SRC/ e accanto DATI/, vuota, che i
     programmi trovano da soli. Ritorna la cartella dei dati."""
     root = os.path.realpath(root)
     copy_programs(os.path.join(root, CODE), commit)
@@ -554,11 +554,11 @@ def backup_versions(dest):
 
 
 def backup_run(root, name, **extra):
-    """Un giro di backup_usb.sh con chiavetta, sorgenti (codice e dati del Pi) e versioni in root, più le variabili
+    """Un giro di backup_usb.sh con chiavetta, sorgenti (la cartella METEO del Pi) e versioni in root, più le variabili
     extra, e i suoi effetti."""
     dest = os.path.join(root, 'usb', 'backup')
     env = bash_env(root, BACKUP_MNT=os.path.join(root, 'usb'), BACKUP_DEST=dest, BACKUP_KEEP='30',
-                   BACKUP_METEO=os.path.join(root, 'pi', CODE), BACKUP_DATI=os.path.join(root, 'pi', DATA))
+                   BACKUP_METEO=os.path.join(root, 'pi'), BACKUP_DATI=os.path.join(root, 'pi', DATA))
     env.update(extra)
     proc = run([os.path.join(root, CODE, 'gestione', 'backup_usb.sh')], root, env=env)
     stop = read_text(os.path.join(dest, '.rotazione-ferma'))

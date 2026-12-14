@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Anteprima della pagina sul Mac: serve i file di web/ e, per tutto il resto, la cartella del sito nei dati
-# (METEO-dati/site: export locale, _radar_test/ delle prove), come se fossero una cartella sola.
+# (DATI/site: export locale, _radar_test/ delle prove), come se fossero una cartella sola.
 #   python3 tests/web/anteprima.py [porta]        (8772 se manca)
 import functools, http.server, os, sys
 

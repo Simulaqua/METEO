@@ -34,7 +34,7 @@
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
-      "METEO/meteo/comune.py",
+      "METEO/SRC/meteo/comune.py",
       "crontab.txt"
      ]
     }
@@ -74,7 +74,7 @@
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
-      "METEO/meteo/comune.py",
+      "METEO/SRC/meteo/comune.py",
       "crontab.txt"
      ]
     }
@@ -99,7 +99,7 @@
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
-      "METEO/meteo/comune.py",
+      "METEO/SRC/meteo/comune.py",
       "crontab.txt"
      ]
     },
@@ -111,7 +111,7 @@
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
-      "METEO/meteo/comune.py"
+      "METEO/SRC/meteo/comune.py"
      ],
      "file": [
       "METEO-dati/.tracking/last_data_hash",
@@ -120,7 +120,7 @@
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
-      "METEO/meteo/comune.py",
+      "METEO/SRC/meteo/comune.py",
       "crontab.txt"
      ]
     }
@@ -147,7 +147,7 @@
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
-      "METEO/meteo/comune.py",
+      "METEO/SRC/meteo/comune.py",
       "crontab.txt"
      ]
     },
@@ -159,7 +159,7 @@
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
-      "METEO/meteo/comune.py"
+      "METEO/SRC/meteo/comune.py"
      ],
      "file": [
       "METEO-dati/.tracking/last_data_hash",
@@ -168,7 +168,7 @@
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
-      "METEO/meteo/comune.py",
+      "METEO/SRC/meteo/comune.py",
       "crontab.txt"
      ]
     },
@@ -178,14 +178,14 @@
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
-      "METEO/meteo/comune.py"
+      "METEO/SRC/meteo/comune.py"
      ],
      "file": [
       "METEO-dati/.tracking/last_data_hash",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
-      "METEO/meteo/comune.py",
+      "METEO/SRC/meteo/comune.py",
       "crontab.txt"
      ]
     }
@@ -210,7 +210,7 @@
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
-      "METEO/meteo/comune.py",
+      "METEO/SRC/meteo/comune.py",
       "crontab.txt"
      ]
     },
@@ -222,7 +222,7 @@
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
-      "METEO/meteo/comune.py"
+      "METEO/SRC/meteo/comune.py"
      ],
      "file": [
       "METEO-dati/.tracking/last_data_hash",
@@ -231,7 +231,7 @@
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
-      "METEO/meteo/comune.py",
+      "METEO/SRC/meteo/comune.py",
       "crontab.txt"
      ]
     },
@@ -241,14 +241,14 @@
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
-      "METEO/meteo/comune.py"
+      "METEO/SRC/meteo/comune.py"
      ],
      "file": [
       "METEO-dati/.tracking/last_data_hash",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
-      "METEO/meteo/comune.py",
+      "METEO/SRC/meteo/comune.py",
       "crontab.txt"
      ]
     }
@@ -273,7 +273,7 @@
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
-      "METEO/meteo/comune.py",
+      "METEO/SRC/meteo/comune.py",
       "crontab.txt"
      ]
     },
@@ -285,7 +285,7 @@
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
-      "METEO/meteo/comune.py"
+      "METEO/SRC/meteo/comune.py"
      ],
      "file": [
       "METEO-dati/.tracking/last_data_hash",
@@ -294,7 +294,7 @@
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
-      "METEO/meteo/comune.py",
+      "METEO/SRC/meteo/comune.py",
       "crontab.txt"
      ]
     },
@@ -304,14 +304,14 @@
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
-      "METEO/meteo/comune.py"
+      "METEO/SRC/meteo/comune.py"
      ],
      "file": [
       "METEO-dati/.tracking/last_data_hash",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261103.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261104.json",
       "METEO-dati/VEN/data-parsed/TEMP/TEMP-20261105.json",
-      "METEO/meteo/comune.py",
+      "METEO/SRC/meteo/comune.py",
       "crontab.txt"
      ]
     }

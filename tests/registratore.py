@@ -1,6 +1,6 @@
 # Registratore delle risposte delle fonti: la rete di sicurezza della pulizia dei programmi di scarico.
-# Il programma gira in una copia del progetto in una cartella temporanea, come sul Pi: il codice in METEO/, i dati
-# in METEO-dati/ (i suoi dati non toccano il progetto), e ogni sua richiesta HTTP passa di qui:
+# Il programma gira in una copia del progetto in una cartella temporanea, come sul Pi: il codice in SRC/, i dati
+# in DATI/ (i suoi dati non toccano il progetto), e ogni sua richiesta HTTP passa di qui:
 #   registra  il programma gira dal vivo: l'ora di partenza va in CARTELLA_GIRO/ora.json, ogni risposta in
 #             CARTELLA_GIRO/risposte/; i file che scrive si buttano
 #   attesi    il programma gira due volte di fila sulle risposte registrate, senza rete, in una copia nuova; i file
@@ -51,7 +51,7 @@ def copy_seeds(run_dir, data):
 def sandbox(run_dir):
     """(codice, dati): una copia del progetto in una cartella temporanea, con i file di partenza del giro."""
     with tempfile.TemporaryDirectory() as root:
-        code, data = os.path.join(root, 'METEO'), os.path.join(root, 'METEO-dati')
+        code, data = os.path.join(root, 'SRC'), os.path.join(root, 'DATI')
         copy_project(code)
         os.makedirs(data)
         copy_seeds(run_dir, data)
