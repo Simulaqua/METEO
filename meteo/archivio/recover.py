@@ -54,8 +54,8 @@ REGION_MODULE = {'VEN': 'meteo.fonti.veneto', 'BZ': 'meteo.fonti.altoadige', 'LO
 # recupera il passato, ma riprende la serie.
 # La coda massima segue la pubblicazione della fonte. Le reti AQ orarie le riscarica gia' ogni ora il cron:
 # il recupero serve solo dopo un fermo lungo. AQ_ER pubblica una volta al giorno il giorno prima. AQ_TN lo
-# pubblica solo nei giorni feriali: il lunedi' mattina l'ultimo valore e' di giovedi', e venerdi' e sabato
-# non arrivano mai (un buco di 49 ore ogni fine settimana, da cui la cadenza di un giorno).
+# pubblica solo nei giorni feriali: venerdi', sabato e domenica arrivano il lunedi' mattina, e fino ad allora
+# l'ultimo valore e' di giovedi' (da cui la coda di 84 ore).
 EXTRA = {
     'AQ_VEN': ('meteo.fonti.aria', 'VEN', 60, 30),   'AQ_LOM': ('meteo.fonti.aria', 'LOM', 60, 30),
     'AQ_BZ':  ('meteo.fonti.aria', 'BZ', 60, 30),    'AQ_TN':  ('meteo.fonti.aria', 'TN', 1440, 84),

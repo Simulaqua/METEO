@@ -570,6 +570,68 @@ class TestAriaLombardia(unittest.TestCase):
         self.assertEqual(found, [('202611010000', 40.0)])
 
 
+def tn_payload(day, hours):
+    """Il bollettino APPA di un giorno: una stazione, il PM10 uguale al numero dell'ora."""
+    return {'stazione': [{'nome': 'Parco S. Chiara', 'dati': {day: {h: {'pm10': int(h)} for h in hours}}}]}
+
+
+class TestAriaTrento(unittest.TestCase):
+    """Il bollettino dell'ultimo giorno esce solo nei feriali e salta venerdì e sabato: ogni giro chiede per
+    data gli ultimi sette giorni, e il lunedì arrivano anche quelli."""
+
+    def run_tn(self, aria, fail=()):
+        """download_tn di lunedì 14 dicembre con il bollettino finto (fail: i giorni che non rispondono)."""
+        asked = []
+
+        def get_json(url, params=None, **kwargs):
+            day = url.split('/')[-2]
+            asked.append(day)
+            if day in fail:
+                raise requests.HTTPError('503 Server Error')
+            return tn_payload(day, ['01', '24'])
+
+        monday = datetime.datetime(2026, 12, 14, 13, 0)
+        with mock.patch.object(comune, 'get_json', side_effect=get_json), \
+                mock.patch.object(comune, 'now_solar', return_value=monday), \
+                contextlib.redirect_stdout(io.StringIO()) as output:
+            result = aria.download_tn()
+        return asked, result, output.getvalue()
+
+    def test_ultimi_sette_giorni(self):
+        aria = load_file('aria.py')
+        asked, (stations, readings, _), _ = self.run_tn(aria)
+        self.assertEqual(asked, ['2026-12-%02d' % d for d in range(7, 14)])
+        chiara = {'NOME': 'Parco S. Chiara', 'LAT': 46.0633, 'LON': 11.1262}
+        self.assertEqual(stations, {'Parco_S__Chiara': chiara})
+        pm10 = readings['PM10']['Parco_S__Chiara']
+        # venerdì e sabato ci sono; l'ora 24 è la mezzanotte del giorno dopo
+        self.assertIn(('202612110100', 1), pm10)
+        self.assertIn(('202612130000', 24), pm10)
+        self.assertEqual(pm10[-1], ('202612140000', 24))
+
+    def test_giorno_che_non_arriva(self):
+        aria = load_file('aria.py')
+        asked, (_, readings, _), output = self.run_tn(aria, fail={'2026-12-11'})
+        self.assertEqual(len(asked), 7)
+        pm10 = readings['PM10']['Parco_S__Chiara']
+        self.assertNotIn(('202612110100', 1), pm10)
+        self.assertIn(('202612120100', 1), pm10)
+        self.assertIn('2026-12-11', output)
+
+    def test_nessun_giorno(self):
+        aria = load_file('aria.py')
+        with self.assertRaises(requests.HTTPError):
+            self.run_tn(aria, fail={'2026-12-%02d' % d for d in range(7, 14)})
+
+    def test_estate(self):
+        # in estate l'ora civile è avanti di una: l'ora 24 del 17 luglio è il 17 alle 23 solari
+        aria = load_file('aria.py')
+        stations, readings, units = {}, {}, {}
+        with mock.patch.object(comune, 'get_json', return_value=tn_payload('2026-07-17', ['01', '24'])):
+            aria.tn_day('2026-07-17', stations, readings, units, set())
+        self.assertEqual(readings['PM10']['Parco_S__Chiara'], [('202607170000', 1), ('202607172300', 24)])
+
+
 class TestComune(unittest.TestCase):
 
     def test_fetch(self):

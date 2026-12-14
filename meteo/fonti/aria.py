@@ -63,8 +63,10 @@ ER_STATIONS_CSV = ('https://docs.google.com/spreadsheets/d/1-4wgZ8JeLeg0bODTSFUr
                    'export?format=csv')
 
 # TN: il feed non dà le coordinate e le 8 stazioni sono fisse: tabella (geocodifica OSM degli indirizzi
-# ufficiali). Il codice stazione è lo slug del nome.
+# ufficiali). Il codice stazione è lo slug del nome. L'ultimo giorno (TN_URL, letto da check_updates) esce
+# solo nei feriali e salta venerdì e sabato; per data si ha ogni giorno.
 TN_URL = 'https://bollettino.appa.tn.it/aria/opendata/json/last/2,4,6,8,9,15,22,23'
+TN_DAY_URL = 'https://bollettino.appa.tn.it/aria/opendata/json/%s/2,4,6,8,9,15,22,23'
 TN_COORDS = {
     'Parco S. Chiara':  (46.0633, 11.1262), 'Via Bolzano':     (46.0957, 11.1130),
     'Rovereto':         (45.8905, 11.0398), 'Borgo Valsugana': (46.0518, 11.4555),
@@ -249,22 +251,23 @@ def download_er(days=5):
     return stations, readings, units
 
 
-def download_tn():
-    d = comune.get_json(TN_URL)
-    stations, readings, units = {}, {}, {}
+def tn_day(day, stations, readings, units, unknown):
+    """Le letture del giorno AAAA-MM-GG, aggiunte a stations, readings e units; in unknown i nomi delle
+    stazioni senza coordinate."""
+    d = comune.get_json(TN_DAY_URL % day)
     for s in d.get('stazione', []):
         name = s.get('nome')
         co = TN_COORDS.get(name)
         if not co:
-            print('WARN: [TN] stazione senza coordinate: %s' % name)
+            unknown.add(name)
             continue
         sc = comune.slug(name)
         stations[sc] = {'NOME': name, 'LAT': co[0], 'LON': co[1]}
-        for day, hours in (s.get('dati') or {}).items():
+        for date, hours in (s.get('dati') or {}).items():
             for hour, vals in hours.items():
                 try:
                     # le ore 1..24 sono la fine dell'ora: la 24 è la mezzanotte del giorno dopo
-                    dt = datetime.datetime.strptime(day, '%Y-%m-%d') + datetime.timedelta(hours=int(hour))
+                    dt = datetime.datetime.strptime(date, '%Y-%m-%d') + datetime.timedelta(hours=int(hour))
                 except (ValueError, TypeError):
                     continue
                 moment = comune.civil_to_solar(dt)
@@ -274,6 +277,22 @@ def download_tn():
                         continue
                     readings.setdefault(var, {}).setdefault(sc, []).append((moment, v))
                     units.setdefault(var, POLLUTANTS.get(var))
+
+
+def download_tn(days=7):
+    stations, readings, units, unknown = {}, {}, {}, set()
+    today, failed = comune.now_solar(), None
+    for back in range(days, 0, -1):
+        day = (today - datetime.timedelta(days=back)).strftime('%Y-%m-%d')
+        try:
+            tn_day(day, stations, readings, units, unknown)
+        except Exception as e:
+            print('WARN: [TN] giorno %s non scaricato (%s)' % (day, e))
+            failed = e
+    for name in sorted(n for n in unknown if n):
+        print('WARN: [TN] stazione senza coordinate: %s' % name)
+    if failed is not None and not stations:
+        raise failed
     return stations, readings, units
 
 
