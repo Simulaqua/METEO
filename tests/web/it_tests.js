@@ -3164,16 +3164,14 @@
       log(dx[2] === 0 && dx.every(x => Math.abs(x) <= 6) && Math.hypot(dx[0] - dx[1], 1) >= 4.6,
           'punti vicini affiancati senza toccarsi, mai fuori dalla scatola; uno lontano resta in mezzo', JSON.stringify(dx));
     }
-    {                                                           // chiave: le scatole e «un anno», in alto a destra
+    {                                                           // chiave: solo le tre scatole, in alto a destra
       const keys = climaPlots.map(u => {
-        const k = u.root.querySelector('.ck'), i = k && k.querySelector('i.dot');
-        if(!i) return null;
-        const c = getComputedStyle(i).backgroundColor.match(/[\d.]+/g).map(Number), o = R(u.over);
-        return [[...k.children].map(e => e.textContent.trim()), c.slice(0, 3), Math.round((c[3] == null ? 1 : c[3]) * 100) / 100,
-                R(k).right <= R(u.root).right + 1 && R(k).right >= o.right - 3 && R(k).bottom <= o.top + 2];
+        const k = u.root.querySelector('.ck'), o = R(u.over);
+        return k && [[...k.children].map(e => e.textContent.trim()),
+                     R(k).right <= R(u.root).right + 1 && R(k).right >= o.right - 3 && R(k).bottom <= o.top + 2];
       });
-      eq('chiave: le tre scatole e «un anno», in alto a destra, col colore dei punti', keys,
-         [[['minime', 'media', 'massime', 'un anno'], [28, 39, 51], 1, true], [['un anno'], [31, 111, 209], 1, true]]);
+      eq('chiave: le tre scatole in una riga in alto a destra, senza «un anno»; la pioggia senza chiave', keys,
+         [[['minime', 'media', 'massime'], true], null]);
     }
     {                                                           // al cursore, su tutti e due i grafici: le tabelline
       const T = climaPlotOf('t'), m = want.findIndex(w => w.tx != null && w.p != null && w.yt.length > 1 && w.yp.length > 1);
@@ -3254,9 +3252,8 @@
       const p = pngs[0], img = p && await createImageBitmap(p.b);
       log(!!p && p.kb > 30 && p.type === 'image/png' && /_climatologia\.png$/.test(p.f) && img.width === 1524 * PNG_R,
           'PNG della climatologia', JSON.stringify(p ? [p.f, p.kb, img.width, img.height] : null));
-      eq('PNG: legenda con le scatole e un anno per grafico', legend, [['Temperatura minima (°C)', 'bars'],
-         ['Temperatura media (°C)', 'bars'], ['Temperatura massima (°C)', 'bars'], ['Un anno (°C)', 'dots'],
-         ['Pioggia (mm)', 'bars'], ['Un anno (mm)', 'dots']]);
+      eq('PNG: legenda con le scatole, senza «un anno»', legend, [['Temperatura minima (°C)', 'bars'],
+         ['Temperatura media (°C)', 'bars'], ['Temperatura massima (°C)', 'bars'], ['Pioggia (mm)', 'bars']]);
     }
     el('themeBtn').click(); await sleep(300);
     log(climaPlots.length === 2 && document.body.classList.contains('dark'), 'tema scuro: si ridisegna', '');

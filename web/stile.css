@@ -794,8 +794,6 @@ body.sheet-open #dock, body.sheet-open #prodMenu { display:none; }
   #climaview.two .clima-col { flex:0 0 auto; }
   /* sul telefono la tabellina prende tutta la larghezza, non solo quella del grafico */
   .clima-below { margin-left:0; }
-  /* la chiave della temperatura (tre scatole e un anno) in una riga anche a 320 px */
-  #climaview .ck { left:20px; gap:2px 7px; }
   .clima-tab { font-size:11px; line-height:15px; }
   .clima-tab th, .clima-tab td { padding-right:6px; }
   #windrose .wr-plot { flex:0 0 auto; height:46vh; min-height:220px; }

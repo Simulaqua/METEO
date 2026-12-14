@@ -234,15 +234,10 @@ function climaTabHtml(s, k, groups, m){
   return '<thead><tr>' + head.map((t, i) => '<th' + (i && i <= right ? ' class="n"' : '') + '>' + t + '</th>')
     .join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody>';
 }
-// la chiave: le scatole della temperatura (quadratino col bordo del loro colore) e il punto di un anno
-function climaKeyEl(k, groups){
-  const rain = k === 'p';
-  const items = (rain ? [] : groups.map(g => ({ label:g.name, color:withAlpha(g.color, g.fill * 2) })))
-    .concat({ label:'un anno', color:rain ? groups[0].color : AXTX(), dot:true });
-  const ck = chartKeyEl(items);
-  if(!rain) [...ck.querySelectorAll('i')].slice(0, groups.length).forEach((i, n) => {
-    i.style.boxShadow = 'inset 0 0 0 1.2px ' + groups[n].color;
-  });
+// la chiave della temperatura: le tre scatole (quadratino col bordo del loro colore)
+function climaKeyEl(groups){
+  const ck = chartKeyEl(groups.map(g => ({ label:g.name, color:withAlpha(g.color, g.fill * 2) })));
+  ck.querySelectorAll('i').forEach((i, n) => { i.style.boxShadow = 'inset 0 0 0 1.2px ' + groups[n].color; });
   return ck;
 }
 
@@ -292,7 +287,7 @@ async function renderClima(){
       const want = m == null ? now : m;
       if(want !== shown) tab.innerHTML = climaTabHtml(s, k, groups, shown = want);
     };
-    u.over.parentNode.appendChild(climaKeyEl(k, groups));
+    if(k !== 'p') u.over.parentNode.appendChild(climaKeyEl(groups));
     return u;
   });
   // Le tabelline partono dove parte il grafico, in uno spazio alto quanto il mese piu' lungo da scrivere e
@@ -340,9 +335,7 @@ async function climaPNG(){
   const plots = [];
   for(let i = 0; i < ks.length; i++) plots.push(await offPlot(opts[i], climaSeries(s, ks[i]), w, H));
   const legend = [{}].concat(...ks.map(k => climaGroups(k, true)
-    .map(g => ({ label:g.label, kind:'bars', fill:withAlpha(g.color, k === 'p' ? 0.28 : 0.45) }))
-    .concat({ label:'Un anno (' + CLIMA_UNIT[k] + ')', kind:'dots',
-              stroke:k === 'p' ? varColor('PREC', false, true) : '#22303c' })));
+    .map(g => ({ label:g.label, kind:'bars', fill:withAlpha(g.color, k === 'p' ? 0.28 : 0.45) }))));
   const day = ts => new Date(ts * 1000).toISOString().slice(0, 10).split('-').reverse().join('/');
   const { cv, ctx, top } = pngFrame(L + W + 12, H, {
     title: prettyName(currentStation.name || currentStation.scode) + ' — Climatologia',
