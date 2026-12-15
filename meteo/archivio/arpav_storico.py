@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-# arpav_storico.py - copia locale dei dati giornalieri ARPAV del Veneto dal 2010 (pagina «Dati meteorologici
+# arpav_storico.py - copia locale dei dati giornalieri ARPAV del Veneto dal 2000 (pagina «Dati meteorologici
 # ultimi anni», API pubblica di api.arpa.veneto.it): per variabile e anno un file con tutte le stazioni e il
 # valore di ogni giorno cosi' come lo da' ARPAV (minimo, media e massimo; per la pioggia il totale).
 #
@@ -13,7 +13,7 @@
 # ARPAV aggiunge un mese il 25 di ogni mese: gli anni chiusi si scaricano una volta, l'anno in corso e il
 # precedente a ogni giro.
 #
-# Uso: python3 -m meteo.archivio.arpav_storico [--vars PREC,TEMP] [--anni 2010-2026] [--forza]
+# Uso: python3 -m meteo.archivio.arpav_storico [--vars PREC,TEMP] [--anni 2000-2026] [--forza]
 
 import argparse
 import datetime
@@ -30,7 +30,8 @@ API = 'https://api.arpa.veneto.it/REST/v1/'
 # codice del sensore nell'API; prima le variabili dello Storico
 SENSORI = {'PREC': 23, 'TEMP': 18, 'LIVIDRO': 20005, 'PORTATA': 10001, 'UMID': 19, 'RADSOL': 22,
            'VVENTO': 20036, 'DVENTO': 20026, 'RAFF': 20027, 'PRESS': 20}
-PRIMO_ANNO = 2010
+# la pagina dice dal 2010, ma l'API risponde dal 2000; per gli anni prima non da' nessuna stazione
+PRIMO_ANNO = 2000
 PAUSA = 0.3                                                    # secondi fra due richieste
 
 
@@ -88,7 +89,7 @@ def scrivi(obj, path):
 
 def main():
     oggi = datetime.date.today()
-    ap = argparse.ArgumentParser(description='Copia locale dei dati giornalieri ARPAV dal 2010.')
+    ap = argparse.ArgumentParser(description='Copia locale dei dati giornalieri ARPAV dal %d.' % PRIMO_ANNO)
     ap.add_argument('--out', default=os.path.join(comune.DATA, 'arpav_storico'), help='cartella di uscita')
     ap.add_argument('--vars', default=','.join(SENSORI), help='variabili separate da virgole')
     ap.add_argument('--anni', default='%d-%d' % (PRIMO_ANNO, oggi.year), help='anno o intervallo AAAA-AAAA')

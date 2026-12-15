@@ -15,7 +15,7 @@
 # poche ore. Tutto passa da quality.py. Restano fuori i codici (PREC_TYPE): un codice non si media.
 #
 # Sorgente: l'archivio, <regione>/data-parsed/.
-# Per il Veneto ci sono anche i giornalieri ufficiali ARPAV dal 2010 (arpav_storico/, di arpav_storico.py),
+# Per il Veneto ci sono anche i giornalieri ufficiali ARPAV dal 2000 (arpav_storico/, di arpav_storico.py),
 # per l'Emilia-Romagna e il suo mare quelli dell'archivio ARPAE dal 2006 (er_storico/, di er_storico.py):
 # dove ci sono valgono loro; il mese in corso viene sempre dall'archivio. Le letture di ER e MAR_ER piu'
 # vecchie dello scarico in tempo reale (LIVE_FROM) vengono dallo stesso archivio ARPAE: non si rielaborano.
@@ -44,7 +44,7 @@ from meteo import comune
 from meteo import quality
 
 BASE = comune.DATA                                            # l'archivio
-ARPAV_DIR = os.path.join(BASE, 'arpav_storico')               # giornalieri ARPAV dal 2010
+ARPAV_DIR = os.path.join(BASE, 'arpav_storico')               # giornalieri ARPAV dal 2000
 ER_DIR = os.path.join(BASE, 'er_storico')                     # giornalieri dall'archivio ARPAE dal 2006
 # primo giorno dello scarico in tempo reale: le letture di prima vengono dall'archivio ARPAE, i cui
 # giornalieri sono gia' in ER_DIR, e rifarli gonfierebbe la cache
@@ -259,7 +259,7 @@ def process_region(region, cache_dir, full=False, verbose=False, today=None):
         comune.save_json(cache, cpath)
     return days, len(todo), meta
 
-# ---- giornalieri ARPAV del Veneto dal 2010 ----
+# ---- giornalieri ARPAV del Veneto dal 2000 ----
 # cartella di arpav_storico.py -> (variabile dell'archivio, tipo, unita')
 ARPAV_VARS = {'PREC': ('PREC', 'sum', 'mm'), 'TEMP': ('TEMP', 'band', '°C'), 'UMID': ('UMID', 'band', '%'),
               'RADSOL': ('RADSOL', 'sum', 'MJ/m²'), 'VVENTO': ('VVENTO', 'band', 'm/s'),

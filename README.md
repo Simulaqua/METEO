@@ -14,9 +14,9 @@ meteo/               il pacchetto Python: ogni programma si lancia con python3 -
                      pc (Protezione Civile + Piemonte), aria, mare, laghi, invasi, radar (radar DPC),
                      meteonetwork (stazioni amatoriali), aeroporti (bollettini METAR)
   archivio/          history.py: aggregati giornalieri di ogni grandezza di tutto l'archivio (Storico e
-                     Climatologia); per il Veneto anche i giornalieri ARPAV dal 2010, per l'Emilia-Romagna quelli
+                     Climatologia); per il Veneto anche i giornalieri ARPAV dal 2000, per l'Emilia-Romagna quelli
                      ARPAE dal 2006
-                     arpav_storico.py: giornalieri ARPAV del Veneto dal 2010 (il 26 e il 28 del mese)
+                     arpav_storico.py: giornalieri ARPAV del Veneto dal 2000 (il 26 e il 28 del mese)
                      er_storico.py: giornalieri ARPAE (Emilia-Romagna e mare) dal 2006 (il 5 del mese)
                      recover.py: riempie i buchi (dopo un blackout) scaricando lo storico dalle fonti; con --da
                      recupera anni interi (Alto Adige dal 2022, Lombardia da aprile 2026)

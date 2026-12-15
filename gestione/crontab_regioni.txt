@@ -130,7 +130,7 @@ PYTHON=/usr/bin/python3
 55 4 * * * mkdir -p $DATA/logs && flock -w 2400 $DATA/.backup.lock $PYTHON -m meteo.archivio.copia_fuori_casa prepara >> $DATA/logs/copia-fuori-casa-`date +\%Y\%m\%d\%H\%M\%S`.log 2>&1
 
 # --- STORICO LUNGO (07:20): history.py riassume ogni grandezza dell'archivio in valori giornalieri (per
-# il Veneto anche i giornalieri ARPAV dal 2010, per l'Emilia-Romagna quelli ARPAE dal 2006) e
+# il Veneto anche i giornalieri ARPAV dal 2000, per l'Emilia-Romagna quelli ARPAE dal 2006) e
 # publish_history.sh li pubblica sul branch 'history' (scheda "Storico"). Rielabora i giorni nuovi e gli
 # ultimi 8 (cache in history_cache/).
 # Alle 07:20 il giorno prima e' arrivato anche dalle fonti lente (Lombardia pubblica con 4-5 ore di

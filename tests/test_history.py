@@ -372,7 +372,7 @@ class AllVariablesTest(HistoryBase):
 
 
 class ArpavDailyTest(HistoryBase):
-    """Giornalieri ARPAV dal 2010 (arpav_storico.py) uniti allo storico del Veneto."""
+    """Giornalieri ARPAV dal 2000 (arpav_storico.py) uniti allo storico del Veneto."""
 
     def setUp(self):
         super().setUp()
