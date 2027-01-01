@@ -62,11 +62,12 @@ ER_DATA = ('https://dati.arpae.it/api/explore/v2.1/catalog/datasets/dati_qualita
 ER_STATIONS_CSV = ('https://docs.google.com/spreadsheets/d/1-4wgZ8JeLeg0bODTSFUrshPY-_y9mERUu0FJtSFr78s/'
                    'export?format=csv')
 
-# TN: il feed non dà le coordinate e le 8 stazioni sono fisse: tabella (geocodifica OSM degli indirizzi
-# ufficiali). Il codice stazione è lo slug del nome. L'ultimo giorno (TN_URL, letto da check_updates) esce
-# solo nei feriali e salta venerdì e sabato; per data si ha ogni giorno.
-TN_URL = 'https://bollettino.appa.tn.it/aria/opendata/json/last/2,4,6,8,9,15,22,23'
-TN_DAY_URL = 'https://bollettino.appa.tn.it/aria/opendata/json/%s/2,4,6,8,9,15,22,23'
+# TN: il feed non dà le coordinate: tabella (geocodifica OSM degli indirizzi ufficiali). Il codice stazione
+# è lo slug del nome. L'ultimo giorno (TN_URL, letto da check_updates) esce solo nei feriali e salta venerdì
+# e sabato; per data si ha ogni giorno. Le stazioni non si elencano nell'indirizzo: se una non c'è più, la
+# fonte rifiuta tutta la richiesta.
+TN_URL = 'https://bollettino.appa.tn.it/aria/opendata/json/last'
+TN_DAY_URL = 'https://bollettino.appa.tn.it/aria/opendata/json/%s'
 TN_COORDS = {
     'Parco S. Chiara':  (46.0633, 11.1262), 'Via Bolzano':     (46.0957, 11.1130),
     'Rovereto':         (45.8905, 11.0398), 'Borgo Valsugana': (46.0518, 11.4555),
@@ -264,6 +265,8 @@ def tn_day(day, stations, readings, units, unknown):
         sc = comune.slug(name)
         stations[sc] = {'NOME': name, 'LAT': co[0], 'LON': co[1]}
         for date, hours in (s.get('dati') or {}).items():
+            # dopo l'ultimo giorno convalidato lo 0 delle polveri è un segnaposto: il valore arriva più tardi
+            provisional = date > (s.get('data_ultima_acquisizione') or date)
             for hour, vals in hours.items():
                 try:
                     # le ore 1..24 sono la fine dell'ora: la 24 è la mezzanotte del giorno dopo
@@ -273,7 +276,7 @@ def tn_day(day, stations, readings, units, unknown):
                 moment = comune.civil_to_solar(dt)
                 for key, var in TN_POLLMAP.items():
                     v = comune.to_float(vals.get(key))
-                    if v is None:
+                    if v is None or (provisional and v == 0 and var in ('PM10', 'PM25')):
                         continue
                     readings.setdefault(var, {}).setdefault(sc, []).append((moment, v))
                     units.setdefault(var, POLLUTANTS.get(var))
@@ -314,7 +317,9 @@ def main():
             stations, readings, units = NETWORKS[name]()
             # l'unità di un inquinante senza unità dalla fonte è quella della tabella
             units = dict(POLLUTANTS, **units)
-            comune.write_parsed('AQ_' + name, stations, readings, units, days=None)
+            # Trento corregge i giorni già dati: lì il valore nuovo sostituisce quello salvato
+            replace = readings if name == 'TN' else ()
+            comune.write_parsed('AQ_' + name, stations, readings, units, days=None, replace=replace)
         except Exception as e:
             print('[%s] ERRORE: %s' % (name, e))
 

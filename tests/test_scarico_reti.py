@@ -584,7 +584,7 @@ class TestAriaTrento(unittest.TestCase):
         asked = []
 
         def get_json(url, params=None, **kwargs):
-            day = url.split('/')[-2]
+            day = url.split('/json/')[1].split('/')[0]
             asked.append(day)
             if day in fail:
                 raise requests.HTTPError('503 Server Error')
@@ -622,6 +622,52 @@ class TestAriaTrento(unittest.TestCase):
         aria = load_file('aria.py')
         with self.assertRaises(requests.HTTPError):
             self.run_tn(aria, fail={'2026-12-%02d' % d for d in range(7, 14)})
+
+    def test_stazione_chiusa(self):
+        # se la richiesta nomina una stazione che non c'è più, la fonte risponde con una frase e nessun dato
+        def get(url, **kwargs):
+            day, _, codes = url.split('/json/')[1].partition('/')
+            if '23' in codes.split(','):
+                return answer('Stazione 23 non trovata')
+            return answer(json.dumps(tn_payload(day, ['01'])))
+
+        aria = load_file('aria.py')
+        readings = {}
+        with mock.patch.object(comune, 'get', side_effect=get):
+            aria.tn_day('2026-12-30', {}, readings, {}, set())
+        self.assertEqual(readings['PM10']['Parco_S__Chiara'], [('202612300100', 1)])
+
+    def test_zeri_provvisori(self):
+        # dopo l'ultimo giorno convalidato la fonte mette 0 dove mancano le polveri; prima lo 0 è una misura
+        def values(day):
+            hours = {'01': {'pm10': 0, 'pm25': 0, 'no2': 0}, '02': {'pm10': 12, 'pm25': 7, 'no2': 3}}
+            station = {'nome': 'Parco S. Chiara', 'data_ultima_acquisizione': '2026-12-30',
+                       'dati': {day: hours}}
+            readings = {}
+            with mock.patch.object(comune, 'get_json', return_value={'stazione': [station]}):
+                aria.tn_day(day, {}, readings, {}, set())
+            return {var: [value for _, value in per['Parco_S__Chiara']] for var, per in readings.items()}
+
+        aria = load_file('aria.py')
+        self.assertEqual(values('2026-12-30'), {'PM10': [0, 12], 'PM25': [0, 7], 'NO2': [0, 3]})
+        self.assertEqual(values('2026-12-31'), {'PM10': [12], 'PM25': [7], 'NO2': [0, 3]})
+
+    def test_valori_corretti_dalla_fonte(self):
+        # un giorno si richiede per una settimana: se intanto la fonte lo corregge, vale l'ultimo valore
+        aria = load_file('aria.py')
+        monday = datetime.datetime(2026, 12, 14, 13, 0)
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(comune, 'DATA', folder), \
+                mock.patch.object(comune, 'now_solar', return_value=monday), \
+                mock.patch.object(sys, 'argv', ['aria', '-r', 'TN']), \
+                contextlib.redirect_stdout(io.StringIO()):
+            for value in (10, 52):
+                hours = {'01': {'pm10': value}}
+                payload = {'stazione': [{'nome': 'Parco S. Chiara', 'dati': {'2026-12-11': hours}}]}
+                with mock.patch.object(comune, 'get_json', return_value=payload):
+                    aria.main()
+            path = os.path.join(comune.region_dir('AQ_TN'), 'data-parsed', 'PM10', 'PM10-20261211.json')
+            saved = comune.load_json(path)
+        self.assertEqual(saved['Parco_S__Chiara']['MISURE'], {'ISTANTE': ['202612110100'], 'VALORE': [52]})
 
     def test_estate(self):
         # in estate l'ora civile è avanti di una: l'ora 24 del 17 luglio è il 17 alle 23 solari
